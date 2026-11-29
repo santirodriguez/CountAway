@@ -522,6 +522,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 drain()
                 scenario.onActivity { activity ->
                     prepare(activity.window.decorView)
+                    val cancel = activity.findViewById<View>(R.id.widgetPinSetupCancelButton)
+                    cancel.requestRectangleOnScreen(Rect(0, 0, cancel.width, cancel.height), true)
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupPreviewFrame),
                         "Classic widget preview")
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupAddButton),
@@ -638,9 +643,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
     private fun assertEntirelyVisible(view: View, label: String) {
         val visibleBounds = Rect()
         val hasVisibleRect = view.getGlobalVisibleRect(visibleBounds)
-        if (hasVisibleRect &&
-            visibleBounds.width() == view.width &&
-            visibleBounds.height() == view.height
+        // Widget previews are scaled to fit their host. Compare in rendered pixels.
+        val rendered = android.graphics.RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())
+        view.matrix.mapRect(rendered)
+        if (hasVisibleRect && view.width > 0 && view.height > 0 &&
+            kotlin.math.abs(visibleBounds.width() - rendered.width()) <= 1f &&
+            kotlin.math.abs(visibleBounds.height() - rendered.height()) <= 1f
         ) return
         val origin = IntArray(2)
         view.getLocationOnScreen(origin)
