@@ -429,8 +429,12 @@ class TimeWidgetNativeInstrumentedTest {
                     for ((width, height) in listOf(140 to 48, 150 to 50, 160 to 75, 280 to 210)) {
                         val configuration = WidgetConfiguration(trip.id, WidgetAppearance.DARK,
                             WidgetBackground.HORIZON, timeFormat = format)
+                        val reference = if (format == TimeWidgetFormat.FULL_COUNTER)
+                            ZonedDateTime.of(2032, 11, 28, 17, 37, 0, 0, snapshot.zone) else now
+                        val formatTarget = reference.plusHours(77).plusMinutes(42)
+                        val item = trip.copy(date = formatTarget.toLocalDate(), eventTime = formatTarget.toLocalTime())
                         val rendered = TimeWidgetRenderer.render(context, context, 1234,
-                            configuration, trip, null, CountdownTimeSnapshot(now), width, height,
+                            configuration, item, null, CountdownTimeSnapshot(reference), width, height,
                             hashMapOf(), interactive = false)
                         val root = rendered.apply(context, FrameLayout(context)) as FrameLayout
                         layout(root, context, width, height)
@@ -454,8 +458,8 @@ class TimeWidgetNativeInstrumentedTest {
                             }
                             val essentialFields = mutableListOf(title, value, date)
                             val expectedDate = if (TimeWidgetLayoutPlanner.plan(width, height, scale).showDate) {
-                                EventTimeText.dateTime(context, target)
-                            } else target.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(Locale.US))
+                                EventTimeText.dateTime(context, formatTarget)
+                            } else formatTarget.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(Locale.US))
                             assertEquals("Event · $expectedDate", date.text.toString())
                             assertEquals(static, date.contentDescription.contains("Last calculated"))
                             assertEquals(View.GONE, root.findViewById<View>(R.id.timeWidgetDetailHint).visibility)

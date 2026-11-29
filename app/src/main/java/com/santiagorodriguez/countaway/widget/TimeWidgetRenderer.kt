@@ -392,11 +392,14 @@ internal object TimeWidgetRenderer {
                 if (counter.remaining) R.string.widget_snapshot_remaining else R.string.widget_snapshot_elapsed,
                 listOf(calendarLabel, clockLabel).filter(String::isNotEmpty).joinToString(", "),
             )
-            val subdayHeight = if (separateClock) valueHeight / 3 else 0
+            // Two stacked readings can use taller fallback glyphs than Paint reports.
+            // Leave one secondary line of headroom for the final date row.
+            val readingHeight = if (separateClock) (valueHeight - dateHeight).coerceAtLeast(1) else valueHeight
+            val subdayHeight = if (separateClock) readingHeight / 3 else 0
             views.setTextViewText(R.id.timeWidgetLongDays, value)
             views.setContentDescription(R.id.timeWidgetLongDays, spokenValue)
             views.setTextViewTextSize(R.id.timeWidgetLongDays, TypedValue.COMPLEX_UNIT_SP,
-                fitTextSp(value, mainFace, metrics, widthPx, valueHeight - subdayHeight, maxClock))
+                fitTextSp(value, mainFace, metrics, widthPx, readingHeight - subdayHeight, maxClock))
             if (separateClock) {
                 views.setViewVisibility(R.id.timeWidgetSubday, View.VISIBLE)
                 views.setTextViewText(R.id.timeWidgetSubday, clockLabel)
