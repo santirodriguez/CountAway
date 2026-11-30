@@ -1,7 +1,6 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.app.LocaleManager
-import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -36,7 +35,6 @@ import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
 import com.santiagorodriguez.countaway.model.RepeatRule
-import com.santiagorodriguez.countaway.widget.TimeWidgetConfigActivity
 import com.santiagorodriguez.countaway.widget.TimeWidgetProvider
 import com.santiagorodriguez.countaway.widget.WidgetPinning
 import com.santiagorodriguez.countaway.widget.WidgetAppearance
@@ -392,10 +390,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
         val originalDensity = shell("wm density")
         val densityOverride = Regex("Override density: ([0-9]+)")
             .find(originalDensity)?.groupValues?.get(1)
-        val host = AppWidgetHost(app, 1_250_125)
-        val manager = AppWidgetManager.getInstance(app)
-        val userId = shell("am get-current-user").toInt()
-        val widgetIds = mutableListOf<Int>()
         try {
             // Use a more legible full-screen display density for genuine review
             // captures. This changes emulator settings, never screenshot pixels.
@@ -515,6 +509,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             // The v1.2.4 third capture was the REAL pin-style chooser, not the
             // home-screen widget selection list used in the previous attempt.
+            // Give the entire chooser room while preserving native 1080x1920 pixels.
+            shell("wm density 200")
+            SystemClock.sleep(500)
             ActivityScenario.launch<WidgetPinSetupActivity>(
                 Intent(app, WidgetPinSetupActivity::class.java)
                     .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, trip.id)
@@ -522,11 +519,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 drain()
                 scenario.onActivity { activity ->
                     prepare(activity.window.decorView)
-                    val cancel = activity.findViewById<View>(R.id.widgetPinSetupCancelButton)
-                    cancel.requestRectangleOnScreen(Rect(0, 0, cancel.width, cancel.height), true)
+                    activity.findViewById<ScrollView>(R.id.widgetPinSetupRoot).scrollTo(0, 0)
                 }
                 instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupEventTitle),
+                        "Classic widget event title")
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupPreviewFrame),
                         "Classic widget preview")
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupAddButton),
@@ -538,6 +536,8 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 capture("3-classic-widget-style")
             }
 
+            shell("wm density 280")
+            SystemClock.sleep(500)
             prefs.edit().putString("theme", "LIGHT").commit()
             ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
                 drain()
@@ -556,45 +556,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 capture("5-home-light")
             }
 
-            // The sixth slot requires actual launcher widgets for historical
-            // equivalence. Until those are captured, keep an honestly labeled
-            // time-widget configuration alternative (not store-approved).
-            prefs.edit().putString("theme", "DARK").remove("language").commit()
-            repository.save(homeEvents + concert)
-            drain()
-            assertTrue("Widget bind permission failed",
-                shell("appwidget grantbind --package ${app.packageName} --user $userId").isBlank())
-            host.deleteHost()
-            val timeId = host.allocateAppWidgetId()
-            widgetIds.add(timeId)
-            assertTrue(manager.bindAppWidgetIdIfAllowed(timeId,
-                ComponentName(app, TimeWidgetProvider::class.java), Bundle().apply {
-                    putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 240)
-                    putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180)
-                }))
-            widgets.save(timeId, concert.id, WidgetAppearance.DARK,
-                WidgetBackground.HORIZON, WidgetEventSelection.FIXED)
-            ActivityScenario.launch<TimeWidgetConfigActivity>(
-                Intent(app, TimeWidgetConfigActivity::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, timeId)
-            ).use { scenario ->
-                drain()
-                scenario.onActivity { activity ->
-                    prepare(activity.window.decorView)
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPreviewFrame),
-                        "Timed widget preview")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetSaveButton),
-                        "Timed widget save")
-                }
-                capture("6-timed-widget-alternative")
-            }
-
             reviewFile("REVIEW_ONLY.txt").writeText(
                 "versionName=$candidateVersion\nversionCode=$candidateVersionCode\n" +
-                "source=real Android API36 UI at 1080x1920, density=280\n" +
+                "source=real Android API36 UI at 1080x1920, density=280 (chooser: 200)\n" +
                 "status=UNAPPROVED; no cropping, editing, or pixel reconstruction\n" +
                 "slots=1 dark Home; 2 unsaved timed-event copy draft; 3 classic pin-style chooser; " +
-                "4 About; 5 light Home; 6 time-widget configuration ALTERNATIVE, NOT launcher\n" +
+                "4 About; 5 light Home; 6 native launcher from the launcher capture test\n" +
                 "No canonical Fastlane screenshot was replaced. Human review required.\n"
             )
             val geometryReport = reviewFile("VISIBILITY_FINDINGS.txt")
@@ -602,17 +569,13 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 if (visibilityFindings.isEmpty()) "PASS: all checked controls fully visible\n"
                 else visibilityFindings.joinToString(separator = "\n", postfix = "\n")
             )
-            // Retain all six real review PNGs and their detailed geometry
+            // Retain all five in-app review PNGs and their detailed geometry
             // even when a UI is clipped. The overall test still fails closed.
             assertTrue(
                 "Review capture has clipped controls: " + visibilityFindings.joinToString(" | "),
                 visibilityFindings.isEmpty(),
             )
         } finally {
-            widgetIds.forEach(widgets::remove)
-            runCatching { host.stopListening() }
-            runCatching { host.deleteHost() }
-            runCatching { shell("appwidget revokebind --package ${app.packageName} --user $userId") }
             repository.save(previous)
             defaults.save(oldDefaults)
             prefs.edit().apply {
