@@ -14,7 +14,6 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
-import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -35,6 +34,7 @@ import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
 import com.santiagorodriguez.countaway.model.RepeatRule
+import com.santiagorodriguez.countaway.widget.TimeWidgetFormat
 import com.santiagorodriguez.countaway.widget.TimeWidgetProvider
 import com.santiagorodriguez.countaway.widget.WidgetPinning
 import com.santiagorodriguez.countaway.widget.WidgetAppearance
@@ -138,10 +138,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
             val today = LocalDate.now(zone)
             val labels = demoLabels()
             val day = event("launcher-day", labels.trip, today.plusDays(12), EventType.TRIP)
-            val weekend = event("launcher-weekend", labels.beach, today.plusDays(36), EventType.TRIP)
+            val weekend = event("launcher-weekend", labels.beach, today.plusDays(3), EventType.TRIP)
+                .copy(eventTime = LocalTime.NOON, eventZone = zone)
             // Stable historical date used for a real count-up (not a countdown).
             val born = event("launcher-born", labels.born, LocalDate.of(1969, 12, 28), EventType.BIRTHDAY)
-                .copy(countMode = CountMode.COUNT_UP)
+                .copy(countMode = CountMode.COUNT_UP, eventTime = LocalTime.NOON, eventZone = zone)
             val timed = event("launcher-time", labels.concert, today.plusDays(12), EventType.CONCERT)
                 .copy(eventTime = LocalTime.of(18, 30), eventZone = ZoneId.of("Europe/Madrid"), repeatRule = RepeatRule.WEEKLY)
             repository.save(listOf(day, weekend, born, timed))
@@ -149,39 +150,27 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
-            val classicSamples = listOf(
-                Triple(day, WidgetAppearance.DARK, WidgetBackground.MONOGRAM),
-                Triple(weekend, WidgetAppearance.LIGHT, WidgetBackground.SUNSET),
-                Triple(born, WidgetAppearance.DARK, WidgetBackground.FOREST),
-            )
-            val classicIds = mutableListOf<Int>()
-            for ((sample, appearance, background) in classicSamples) {
-                val id = requestLauncherWidget(classicProvider, notes, sample, appearance, background, false) ?: run {
-                    notes += "status=NOT_CAPTURED; reason=classic_pin_failed_${sample.id}"
-                    return
-                }
-                widgets.save(id, sample.id, appearance, background, WidgetEventSelection.FIXED)
-                com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(
-                    app, manager, id)
-                classicIds += id
-                notes += "classic_widget_id=$id; event=${sample.title}; style=$background; appearance=$appearance"
-            }
-
+            val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes, day,
+                WidgetAppearance.DARK, WidgetBackground.MONOGRAM, false))
+            widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM, WidgetEventSelection.FIXED)
+            com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(app, manager, dayId)
             val timeProvider = ComponentName(app, TimeWidgetProvider::class.java)
-            val timeId = requestLauncherWidget(timeProvider, notes, timed, WidgetAppearance.DARK, WidgetBackground.HORIZON, true)
-            val timeConfigured = if (timeId != null) {
-                // Initialize an actual Android launcher widget through the same
-                // persisted configuration used by the shipping widget settings.
-                widgets.save(timeId, timed.id, WidgetAppearance.DARK,
-                    WidgetBackground.HORIZON, WidgetEventSelection.FIXED)
-                TimeWidgetProvider.updateWidget(app, manager, timeId)
-                widgets.get(timeId)?.eventId == timed.id
-            } else false
-            notes += "timed_widget_id=$timeId; native_configuration_verified=$timeConfigured"
-            if (!timeConfigured) {
-                notes += "status=NOT_CAPTURED; reason=timed_widget_not_configured"
-                return
+            val timedIds = listOf(
+                Triple(timed, TimeWidgetFormat.DAYS_HOURS, WidgetBackground.HORIZON),
+                Triple(weekend, TimeWidgetFormat.HOURS, WidgetBackground.SUNSET),
+                Triple(born, TimeWidgetFormat.FULL_COUNTER, WidgetBackground.FOREST),
+            ).map { (sample, format, background) ->
+                val id = requireNotNull(requestLauncherWidget(timeProvider, notes, sample,
+                    WidgetAppearance.DARK, background, true))
+                widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED, format)
+                TimeWidgetProvider.updateWidget(app, manager, id)
+                check(widgets.get(id)?.timeFormat == format && widgets.get(id)?.eventId == sample.id)
+                notes += "widget_id=$id format=${format.key}"
+                id
             }
+            check(dayId in manager.getAppWidgetIds(classicProvider))
+            check(timedIds.all { it in manager.getAppWidgetIds(timeProvider) })
+            notes += "native_configuration_verified=true"
             shell("input keyevent KEYCODE_HOME")
             SystemClock.sleep(1_800)
             val foreground = instrumentation.uiAutomation.rootInActiveWindow
@@ -192,16 +181,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 return
             }
             verifiedLauncherPackage = foreground
-            val classicStillBound = classicIds.all { it in manager.getAppWidgetIds(classicProvider) }
-            val timedStillBound = timeId != null && timeId in manager.getAppWidgetIds(timeProvider)
-            notes += "bound_classics=${classicIds.size}; expected=3"
-            if (!classicStillBound) {
-                notes += "status=NOT_CAPTURED; reason=classic_widget_binding_lost"
-                return
-            }
-            if (!timedStillBound) {
-                notes += "timed_widget_binding_incomplete; launcher_images_are_partial"
-            }
             val launcherTree = instrumentation.uiAutomation.rootInActiveWindow
             val classicVisible = launcherTree?.findAccessibilityNodeInfosByText(day.title)
                 ?.any { it.isVisibleToUser } == true
@@ -215,23 +194,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
             shell("input swipe 840 880 160 880 460")
             SystemClock.sleep(950)
             capture("7-launcher-page-1-before-setup-review-only")
-            val configured = timeConfigured
-            notes += "time_configured_from_native_settings=$configured"
-            shell("input keyevent KEYCODE_HOME")
-            SystemClock.sleep(750)
-            shell("input swipe 840 880 160 880 460")
-            SystemClock.sleep(1_000)
-            capture("7-launcher-page-1-after-setup-review-only")
-            // Target the observed widget centres of this 1080x1920 emulator.
-            // Real touch gestures are used; final placement still needs review.
-            notes += "classic_second_drag_injected=" +
-                dragLauncherWidget(315f, 275f, 330f, 815f)
-            notes += "classic_third_drag_injected=" +
-                dragLauncherWidget(520f, 275f, 475f, 1090f)
-            shell("input keyevent KEYCODE_HOME")
-            SystemClock.sleep(850)
-            shell("input swipe 840 880 160 880 460")
-            SystemClock.sleep(1_050)
             capture("7-launcher-review-only")
             // Slot six is a full-screen capture of real Android launcher widgets;
             // the in-app preview can never be substituted for this screenshot.
@@ -260,36 +222,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
             }
             file.writeText(notes.joinToString("\n", postfix = "\n"))
         }
-    }
-
-    // Android input gestures reposition actual launcher widgets, not pixels.
-    private fun dragLauncherWidget(
-        fromX: Float, fromY: Float, toX: Float, toY: Float,
-    ): Boolean {
-        val automation = instrumentation.uiAutomation
-        val downTime = SystemClock.uptimeMillis()
-        fun send(action: Int, x: Float, y: Float): Boolean {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
-            return try {
-                automation.injectInputEvent(event, true)
-            } finally {
-                event.recycle()
-            }
-        }
-        var ok = send(MotionEvent.ACTION_DOWN, fromX, fromY)
-        SystemClock.sleep(850)
-        for (step in 1..18) {
-            val f = step.toFloat() / 18f
-            ok = send(
-                MotionEvent.ACTION_MOVE,
-                fromX + (toX - fromX) * f,
-                fromY + (toY - fromY) * f,
-            ) && ok
-            SystemClock.sleep(45)
-        }
-        ok = send(MotionEvent.ACTION_UP, toX, toY) && ok
-        SystemClock.sleep(850)
-        return ok
     }
 
     private fun requestLauncherWidget(
