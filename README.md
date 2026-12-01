@@ -47,7 +47,7 @@ CountAway skips all that. It counts the days and leaves you alone.
     </td>
     <td width="33%" valign="top">
       <strong>Keep it on Home</strong><br /><br />
-      Classic day-count widgets, plus a dedicated live-hours widget for events with a time.
+      Four home-screen widget formats for dates and timed events.
     </td>
     <td width="33%" valign="top">
       <strong>Keep it yours</strong><br /><br />
@@ -61,7 +61,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Count both ways:** count down to future dates or count up from a start date.
 - **Start fresh when needed:** reset eligible date-only count-up events to today from Home, with confirmation and Undo.
 - **Optional event times:** show live hours, minutes, and seconds; event clock labels follow your device's 12/24-hour setting.
-- **Two kinds of widgets:** classic day-count widgets and a dedicated live-hours widget for timed events, with a compact 2×1 option on compatible launchers.
+- **Four widget formats:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
 - **Widget-first:** long-press an event, choose a style, preview it, and add it to Home.
 - **Flexible recurrence:** weekly, monthly, or yearly count-down events.
 - **Nine widget backgrounds:** from clean Classic to Mist, Horizon, Sunset, Ember, Ridge, and more.
@@ -81,7 +81,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="CountAway classic day-widget style configuration" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway About screen with version information and local backups" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="CountAway Home in light mode" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="CountAway classic and live-hours widgets on an Android home screen" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="All four CountAway widget formats on an Android home screen" height="265" /></a></td>
 </tr>
 <tr>
 <td align="center"><strong>Home</strong></td>
