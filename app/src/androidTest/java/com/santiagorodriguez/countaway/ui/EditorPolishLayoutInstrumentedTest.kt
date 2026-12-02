@@ -16,6 +16,8 @@ import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.Button
 import android.widget.GridLayout
 import android.widget.ScrollView
@@ -33,6 +35,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
+import com.santiagorodriguez.countaway.data.CountdownRepository
+import com.santiagorodriguez.countaway.model.CountMode
+import com.santiagorodriguez.countaway.model.CountdownEvent
+import com.santiagorodriguez.countaway.model.EventType
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +53,54 @@ import kotlin.math.roundToInt
 class EditorPolishLayoutInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    @Test fun progressExposesItsGoalAndRecordingControlsAtDoubleFontScale() {
+        val repository = CountdownRepository(context)
+        val event = CountdownEvent(id = java.util.UUID.randomUUID().toString(), title = "Morning walk",
+            date = java.time.LocalDate.now().minusDays(3), type = EventType.EVENT,
+            createdAt = java.time.Instant.now(), countMode = CountMode.COUNT_UP)
+        val original = Settings.System.getString(context.contentResolver, Settings.System.FONT_SCALE)
+        val effective = context.resources.configuration.fontScale
+        repository.saveEvent(null, event)
+        try {
+            shell("settings put system font_scale 2.0")
+            waitForFontScale(2f)
+            val intent = Intent(context, ProgressActivity::class.java).putExtra("event", event.id)
+            ActivityScenario.launch<ProgressActivity>(intent).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                    val scroll = root.getChildAt(0) as ScrollView
+                    val form = scroll.getChildAt(0) as ViewGroup
+                    val fields = (0 until form.childCount).map(form::getChildAt)
+                    val goal = fields.filterIsInstance<EditText>().single()
+                    val label = fields.filterIsInstance<TextView>().single { it.labelFor == goal.id }
+                    assertEquals(activity.getString(R.string.progress_goal), label.text.toString())
+                    val recording = fields.filterIsInstance<CheckBox>().single()
+                    val node = recording.createAccessibilityNodeInfo()
+                    assertTrue(node.isCheckable && node.isEnabled)
+                    assertEquals(activity.getString(R.string.progress_record), node.text.toString())
+                    val presets = fields.filterIsInstance<ViewGroup>().single { it is android.widget.LinearLayout }
+                    for (i in 0 until presets.childCount) {
+                        val button = presets.getChildAt(i) as Button
+                        assertTrue(button.isFocusable && button.isClickable)
+                        assertEquals(activity.resources.getQuantityString(R.plurals.progress_days,
+                            button.text.toString().toInt(), button.text.toString().toInt()), button.contentDescription)
+                        val layout = requireNotNull(button.layout)
+                        assertTrue(layout.height <= button.height - button.compoundPaddingTop - button.compoundPaddingBottom)
+                    }
+                    capture(form, "progress-large-text")
+                }
+                onView(androidx.test.espresso.matcher.ViewMatchers.withText(R.string.action_cancel))
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), androidx.test.espresso.action.ViewActions.click())
+            }
+        } finally {
+            repository.deleteEvent(event)
+            if (original == null) shell("settings delete system font_scale")
+            else shell("settings put system font_scale $original")
+            waitForFontScale(effective)
+        }
+    }
 
     @Test fun actualControlsFitNarrowWidthAndLargeTextInEveryLanguage() {
         val preferences = context.getSharedPreferences("countaway_ui", Context.MODE_PRIVATE)
