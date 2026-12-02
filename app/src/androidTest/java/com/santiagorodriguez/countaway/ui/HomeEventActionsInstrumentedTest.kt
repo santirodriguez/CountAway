@@ -34,6 +34,8 @@ import com.santiagorodriguez.countaway.data.CountdownIo
 import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.EventRevision
+import com.santiagorodriguez.countaway.model.CompletedInterval
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventIcon
@@ -322,7 +324,13 @@ class HomeEventActionsInstrumentedTest {
 
     @Test fun dateOnlyCountUpResetCanBeCancelledThenUndoneAfterRotation() = isolated {
         val today = CountdownTime.snapshot().today
-        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = today.minusDays(45))
+        val start = today.minusDays(45)
+        val history = List(12) { index ->
+            val end = start.minusDays(index.toLong())
+            CompletedInterval(end.minusDays(1), end)
+        }
+        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = start,
+            progress = CountUpProgress(goalDays = 30, recording = true, history = history))
         repository.save(listOf(source))
         val originalBytes = File(context.filesDir, "countaways.json").readBytes()
         ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
@@ -347,7 +355,8 @@ class HomeEventActionsInstrumentedTest {
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             drain()
             val reset = events().single()
-            assertEquals(source.copy(date = CountdownTime.snapshot().today), reset)
+            val expectedHistory = listOf(CompletedInterval(start, today)) + history.dropLast(1)
+            assertEquals(source.copy(date = today, progress = source.progress.copy(history = expectedHistory)), reset)
             onView(withId(R.id.homeResetUndoBar)).check(matches(isDisplayed()))
             onView(withId(R.id.homeResetUndoBar)).check { view, error ->
                 if (error != null) throw error
@@ -360,6 +369,8 @@ class HomeEventActionsInstrumentedTest {
             onView(withId(R.id.homeResetUndoButton)).perform(click())
             drain()
             assertEquals("Undo must restore all prior fields", listOf(source), events())
+            assertArrayEquals("Undo must recover the evicted interval and original backup bytes",
+                originalBytes, File(context.filesDir, "countaways.json").readBytes())
             onView(withId(R.id.homeResetUndoBar)).check { view, error ->
                 if (error != null) throw error
                 assertEquals(View.GONE, view.visibility)
