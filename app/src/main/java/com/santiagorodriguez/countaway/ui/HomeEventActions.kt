@@ -99,6 +99,13 @@ internal class HomeEventActions(
             }
         }
         action(R.id.home_event_widget) { addWidget(event) }
+        content.findViewById<View>(R.id.home_event_progress).visibility =
+            if (event.countMode == com.santiagorodriguez.countaway.model.CountMode.COUNT_UP &&
+                event.eventTime == null) View.VISIBLE else View.GONE
+        action(R.id.home_event_progress) {
+            activity.startActivity(Intent(activity, ProgressActivity::class.java)
+                .putExtra("event", EventTransport.wireId(event.id)))
+        }
         action(R.id.home_event_edit) { edit(event) }
         content.findViewById<View>(R.id.home_event_reset_today).visibility =
             if (DateOnlyResetPolicy.canReset(event, CountdownTime.snapshot().today)) View.VISIBLE else View.GONE

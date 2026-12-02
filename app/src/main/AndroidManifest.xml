@@ -37,6 +37,8 @@
             android:name=".ui.AboutActivity"
             android:exported="false" />
 
+        <activity android:name=".ui.ProgressActivity" android:exported="false" />
+
         <activity
             android:name=".ui.EditorActivity"
             android:exported="false" />

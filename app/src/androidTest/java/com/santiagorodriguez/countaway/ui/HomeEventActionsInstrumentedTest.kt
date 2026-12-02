@@ -427,6 +427,25 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
+    @Test fun progressDraftSurvivesRecreationAndCommitsFromItsOwnScreen() = isolated {
+        val source = fixture().copy(countMode = CountMode.COUNT_UP)
+        repository.save(listOf(source))
+        val intent = Intent(context, ProgressActivity::class.java).putExtra("event", source.id)
+        ActivityScenario.launch<ProgressActivity>(intent).use { scenario ->
+            drain()
+            onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(context.resources.getQuantityString(R.plurals.progress_days, 30, 30))).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+            onView(withText(R.string.progress_record)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+            scenario.recreate()
+            drain()
+            onView(withText(R.string.action_save)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+            drain()
+            val saved = events().single()
+            assertEquals(30, saved.progress.goalDays)
+            assertTrue(saved.progress.recording)
+            assertTrue(saved.progress.history.isEmpty())
+        }
+    }
+
     private fun actionButton(activity: MainActivity): View =
         activity.findViewById<ListView>(R.id.countdownList).getChildAt(0).findViewById(R.id.eventActions)
 

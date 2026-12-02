@@ -88,6 +88,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var reminderSpinner: Spinner
     private lateinit var scheduleSummary: TextView
     private lateinit var temporalInvalidationController: TemporalInvalidationController
+    private var copiedGoal: Int? = null
     private var existingEvent: CountdownEvent? = null
     private var selectedDate: LocalDate = CountdownTime.snapshot().today.plusDays(1)
     private var selectedTime: LocalTime? = null
@@ -233,6 +234,7 @@ class EditorActivity : BaseActivity() {
             }
             EventCopyDraft.create(source, session.id, session.createdAt)
         } else null
+        copiedGoal = savedInstanceState?.getInt("copiedGoal")?.takeIf { it > 0 } ?: copy?.progress?.goalDays
         findViewById<TextView>(R.id.editorHeading).setText(
             when {
                 existingEvent != null -> R.string.event_edit_title
@@ -355,6 +357,7 @@ class EditorActivity : BaseActivity() {
             outState.putBoolean(STATE_MODE_CONFIRMATION, pendingCountUpConfirmation)
         }
         session.writeState(outState)
+        copiedGoal?.let { outState.putInt("copiedGoal", it) }
         super.onSaveInstanceState(outState)
     }
 
@@ -960,7 +963,7 @@ class EditorActivity : BaseActivity() {
         }
         val event = CountdownEvent(
             id = existingEvent?.id ?: session.id,
-            progress = existingEvent?.progress ?: CountUpProgress(),
+            progress = existingEvent?.progress ?: CountUpProgress(goalDays = copiedGoal),
             title = title,
             date = selectedDate,
             type = selectedType,
@@ -972,6 +975,16 @@ class EditorActivity : BaseActivity() {
             eventTime = selectedTime,
             eventZone = selectedTimeZone,
         )
+        if (event.progress.hasData && (event.countMode != CountMode.COUNT_UP || event.eventTime != null ||
+                event.progress.goalDate(event.date)?.let { !com.santiagorodriguez.countaway.countdown.CountdownDateDomain.contains(it) } == true)) {
+            AlertDialog.Builder(this).setMessage(R.string.progress_remove_warning)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_save) { _, _ -> persistEvent(event.copy(progress = CountUpProgress())) }
+                .show()
+        } else persistEvent(event)
+    }
+
+    private fun persistEvent(event: CountdownEvent) {
         val previous = existingEvent
         val revision = session.originalRevision
         val mutations = CountdownMutations(applicationContext)

@@ -192,7 +192,13 @@ class CountdownEventAdapter(
             else -> context.getString(R.string.event_meta_repeating, eventType, formattedDate,
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
-        view.findViewById<TextView>(R.id.eventMeta).text = meta
+        val goalDate = event.progress.goalDate(event.date)
+        view.findViewById<TextView>(R.id.eventMeta).text = if (goalDate == null) meta else {
+            val goalLabel = if (!today.isBefore(goalDate)) context.getString(R.string.progress_reached)
+                else context.getString(R.string.progress_target_date,
+                    goalDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
+            "$meta\n$goalLabel"
+        }
         view.findViewById<TextView>(R.id.eventTimeDetail).apply {
             visibility = if (timed == null) View.GONE else View.VISIBLE
             text = if (timed == null) "" else timeText(event, currentTime)
