@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,12 +16,27 @@ class WidgetPinRequestSnapshotTest {
                 background = WidgetBackground.MONOGRAM,
             ),
             requestToken = "request / token?one",
+            family = WidgetFamily.TIME,
+            timeFormat = TimeWidgetFormat.FULL_COUNTER,
         )
 
+        assertTrue(snapshot.callbackData().contains("&format=live-counter"))
         assertEquals(
             snapshot,
             WidgetPinRequestSnapshot.fromCallbackData(snapshot.callbackData()),
         )
+    }
+
+    @Test
+    fun oldCallbacksDefaultToDaysAndUnknownFamiliesAreRejected() {
+        val old = "countaway://widget/pin/request?event=event-a&appearance=light&background=classic"
+        assertEquals(WidgetFamily.DAYS, WidgetPinRequestSnapshot.fromCallbackData(old)?.family)
+        assertNull(WidgetPinRequestSnapshot.fromCallbackData("$old&family=unknown"))
+        assertEquals(TimeWidgetFormat.HOURS,
+            WidgetPinRequestSnapshot.fromCallbackData("$old&family=time&hours=1")?.timeFormat)
+        assertEquals(TimeWidgetFormat.DAYS_HOURS,
+            WidgetPinRequestSnapshot.fromCallbackData("$old&family=time")?.timeFormat)
+        assertNull(WidgetPinRequestSnapshot.fromCallbackData("$old&family=time&format=unknown"))
     }
 
     @Test

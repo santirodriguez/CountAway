@@ -17,10 +17,26 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
+internal enum class WidgetFamily(val key: String, val providerClass: Class<*>, val configClass: Class<*>) {
+    DAYS("days", CountdownWidgetProvider::class.java, WidgetConfigActivity::class.java),
+    TIME("time", TimeWidgetProvider::class.java, TimeWidgetConfigActivity::class.java);
+
+    fun provider(context: Context) = ComponentName(context, providerClass)
+
+    fun accepts(event: CountdownEvent): Boolean =
+        this == DAYS || (event.eventTime != null && event.eventZone != null)
+
+    companion object {
+        fun fromKey(key: String?): WidgetFamily? = if (key == null) DAYS else entries.firstOrNull { it.key == key }
+    }
+}
+
 internal data class WidgetPinRequestSnapshot(
     val requestToken: String,
     val eventId: String,
     val style: WidgetStyleSelection,
+    val family: WidgetFamily = WidgetFamily.DAYS,
+    val timeFormat: TimeWidgetFormat = TimeWidgetFormat.LEGACY,
 ) {
     fun callbackData(): String = buildString {
         append("countaway://widget/pin/")
@@ -31,6 +47,12 @@ internal data class WidgetPinRequestSnapshot(
         append(encode(style.appearance.storageKey))
         append("&background=")
         append(encode(style.background.storageKey))
+        append("&family=")
+        append(family.key)
+        if (family == WidgetFamily.TIME) {
+            append("&format=")
+            append(timeFormat.key)
+        }
     }
 
     companion object {
@@ -38,10 +60,14 @@ internal data class WidgetPinRequestSnapshot(
             eventId: String,
             style: WidgetStyleSelection,
             requestToken: String = UUID.randomUUID().toString(),
+            family: WidgetFamily = WidgetFamily.DAYS,
+            timeFormat: TimeWidgetFormat = TimeWidgetFormat.LEGACY,
         ): WidgetPinRequestSnapshot = WidgetPinRequestSnapshot(
             requestToken = requestToken,
             eventId = EventTransport.wireId(eventId),
             style = style,
+            family = family,
+            timeFormat = timeFormat,
         )
 
         fun fromCallbackData(raw: String?): WidgetPinRequestSnapshot? {
@@ -71,8 +97,17 @@ internal data class WidgetPinRequestSnapshot(
                 it.storageKey == values["background"]
             } ?: return null
 
+            val family = WidgetFamily.fromKey(values["family"]) ?: return null
+            val format = when {
+                family == WidgetFamily.DAYS -> TimeWidgetFormat.LEGACY
+                "format" in values -> TimeWidgetFormat.fromKey(values["format"]) ?: return null
+                values["hours"] == "1" -> TimeWidgetFormat.HOURS
+                else -> TimeWidgetFormat.DAYS_HOURS
+            }
             return WidgetPinRequestSnapshot(
                 requestToken = requestToken,
+                timeFormat = format,
+                family = family,
                 eventId = eventId,
                 style = WidgetStyleSelection(
                     appearance = appearance,
@@ -119,16 +154,29 @@ object WidgetPinning {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
     )
 
+    internal fun timePreview(
+        context: Context,
+        event: CountdownEvent,
+        style: WidgetStyleSelection,
+        timeFormat: TimeWidgetFormat = TimeWidgetFormat.LEGACY,
+    ): android.widget.RemoteViews = TimeWidgetRenderer.render(
+        context, context, AppWidgetManager.INVALID_APPWIDGET_ID,
+        WidgetConfiguration(event.id, style.appearance, style.background, timeFormat = timeFormat), event, null,
+        com.santiagorodriguez.countaway.countdown.CountdownTime.snapshot(),
+        150, 50, mutableMapOf(), interactive = false,
+    )
+
     private fun requestInternal(
         activity: Activity,
         event: CountdownEvent,
         snapshot: WidgetPinRequestSnapshot,
     ): Boolean {
         val manager = AppWidgetManager.getInstance(activity)
-        if (!manager.isRequestPinAppWidgetSupported) return false
+        if (!snapshot.family.accepts(event) || !manager.isRequestPinAppWidgetSupported) return false
 
-        val provider = ComponentName(activity, CountdownWidgetProvider::class.java)
-        val preview = WidgetPreviewFactory.remoteViews(
+        val provider = snapshot.family.provider(activity)
+        val preview = if (snapshot.family == WidgetFamily.TIME) timePreview(activity, event, snapshot.style, snapshot.timeFormat)
+        else WidgetPreviewFactory.remoteViews(
             context = activity,
             event = event.copy(title = EventTransport.preview(event.title)),
             style = snapshot.style,

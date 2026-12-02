@@ -109,6 +109,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: ${{ matrix.api == 36 && github.event_name == 'push' && github.ref == 'refs/heads/release/1.2.7' && '0' || '1' }}
+      - name: Enable screenshots for release capture changes
+        if: matrix.api == 36 && github.event_name == 'push' && github.ref == 'refs/heads/release/1.2.7'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -eu
+          base="$BEFORE_SHA"
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=$(git hash-object -w -t tree /dev/null)
+          fi
+          changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt)
+          if [ -n "$changed" ]; then
+            echo "CAPTURE_STORE_SCREENSHOTS=true" >> "$GITHUB_ENV"
+          fi
       - name: Set up JDK
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:

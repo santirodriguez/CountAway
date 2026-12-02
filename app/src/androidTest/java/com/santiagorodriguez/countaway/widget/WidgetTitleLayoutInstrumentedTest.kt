@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
+import com.santiagorodriguez.countaway.model.CountMode
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -64,6 +65,129 @@ class WidgetTitleLayoutInstrumentedTest {
             preview.renderEvent(WidgetEventContentFactory.from(birthday, today))
             assertEquals(title.maxLines, frame.findViewById<TextView>(R.id.widgetTitle).maxLines)
             assertEquals(View.VISIBLE, frame.findViewById<View>(R.id.widgetIcon).visibility)
+        }
+    }
+
+    @Test fun compactSingleWordTitleHasNoOrphanLastLine() = instrumentation.runOnMainSync {
+        val wordEvent = birthday.copy(title = "Nacimiento")
+        val examples = listOf(
+            WidgetPreviewDimensions(56, 50),
+            WidgetPreviewDimensions(57, 102),
+            WidgetPreviewDimensions(64, 102),
+            WidgetPreviewDimensions(90, 90),
+            WidgetPreviewDimensions(90, 180),
+        )
+        for (scale in listOf(1f, 1.3f, 2f)) for (dimensions in examples) {
+            val context = context(scale, "es")
+            val root = WidgetPreviewFactory.remoteViews(
+                context, wordEvent,
+                WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.CLASSIC),
+                today, dimensions,
+            ).apply(context, FrameLayout(context))
+            layout(context, root, dimensions)
+            val title = root.findViewById<TextView>(R.id.widgetTitle)
+            if (title.visibility == View.VISIBLE) {
+                val display = title.text.toString()
+                val fragments = display.split("\n")
+                assertTrue("Never invent an arbitrary break: $dimensions font=$scale",
+                    fragments.size == 1 || (fragments.size == 2 && fragments[0].endsWith("-")))
+                assertEquals("Keep the full original event identity",
+                    wordEvent.title, display.replace("-\n", "").replace("\n", ""))
+                if (fragments.size == 2) {
+                    assertTrue("No orphan syllables: $dimensions font=$scale",
+                        fragments[0].dropLast(1).length >= 3 && fragments[1].length >= 3)
+                    assertFalse("Valid hyphenation must fit", hasEllipsis(title))
+                }
+                assertFits(root, title)
+            }
+            assertCountFits(root)
+            if (dimensions.heightDp == 102 && dimensions.widthDp in listOf(57, 64)) {
+                capture(root, "nacimiento-narrow-${dimensions.widthDp}x102-scale-$scale")
+            }
+            if (dimensions.widthDp == 90 && dimensions.heightDp == 90) {
+                if (scale == 1f || scale == 2f) assertEquals(
+                    "Roomy 1x1 must preserve its icon: font=$scale",
+                    View.VISIBLE, root.findViewById<View>(R.id.widgetIcon).visibility,
+                )
+                capture(root, "nacimiento-90x90-scale-$scale")
+            }
+            if (scale == 1f && dimensions.widthDp == 90) {
+                assertEquals(View.VISIBLE, title.visibility)
+                assertFalse("Nacimiento should fit at 90dp", hasEllipsis(title))
+            }
+        }
+    }
+
+
+    @Test fun realNarrowTallNacimientoKeepsSignedCountAndIcon() = instrumentation.runOnMainSync {
+        val event = birthday.copy(title = "Nacimiento", date = today.minusDays(11_949),
+            countMode = CountMode.COUNT_UP)
+        val dimensions = listOf(WidgetPreviewDimensions(57, 102),
+            WidgetPreviewDimensions(64, 102))
+        for (scale in listOf(1f, 1.3f, 2f)) for (size in dimensions) {
+            val context = context(scale, "es")
+            val style = WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.SUNSET)
+            val remote = WidgetPreviewFactory.remoteViews(context, event, style, today, size)
+            val root = remote.apply(context, FrameLayout(context))
+            layout(context, root, size)
+
+            val count = root.findViewById<TextView>(R.id.widgetCount)
+            val title = root.findViewById<TextView>(R.id.widgetTitle)
+            val icon = root.findViewById<View>(R.id.widgetIcon)
+            assertEquals("Count-up signed value must survive narrow cells", "+11949",
+                count.text.toString())
+            assertCountFits(root)
+            assertEquals("Event icon must remain in tall narrow cells", View.VISIBLE,
+                icon.visibility)
+            assertFits(root, icon)
+            if (scale <= 1.3f) {
+                assertEquals(View.VISIBLE, title.visibility)
+                val shown = title.text.toString()
+                assertEquals("Original title remains unchanged",
+                    "Nacimiento", shown.replace("-\n", "").replace("\n", ""))
+                assertFalse("No arbitrary mid-word split", shown.contains("\n") &&
+                    !shown.contains("-\n"))
+                if (shown.contains("-\n")) {
+                    val parts = shown.split("\n")
+                    assertTrue("Keep both syllable fragments readable",
+                        parts[0].dropLast(1).length >= 3 && parts[1].length >= 3)
+                    assertFalse("Hyphenated title must not ellipsize", hasEllipsis(title))
+                } else {
+                    assertTrue("Intact or end-ellipsized single-line name", title.lineCount == 1)
+                }
+                assertFits(root, title)
+            }
+            capture(root, "nacimiento-signed-tall-${size.widthDp}x102-scale-$scale")
+
+            val container = FrameLayout(context)
+            val frame = FrameLayout(context)
+            container.addView(frame)
+            val preview = WidgetPreviewController(context, container, frame)
+            preview.renderStyle(style, size)
+            preview.renderEvent(WidgetEventContentFactory.from(event, today))
+            assertEquals("Setup preview must agree with the provider title",
+                title.text.toString(), frame.findViewById<TextView>(R.id.widgetTitle).text.toString())
+        }
+    }
+
+    @Test fun compactNineBackgroundsKeepSignedDaysReadable() = instrumentation.runOnMainSync {
+        val context = context(1f, "es")
+        val event = birthday.copy(title = "Nacimiento", date = today.minusDays(11_949),
+            countMode = CountMode.COUNT_UP)
+        val size = WidgetPreviewDimensions(64, 102)
+        for (background in WidgetBackground.entries) {
+            for (appearance in listOf(WidgetAppearance.LIGHT, WidgetAppearance.DARK)) {
+                val style = WidgetStyleSelection(appearance, background)
+                val root = WidgetPreviewFactory.remoteViews(context, event, style, today, size)
+                    .apply(context, FrameLayout(context))
+                layout(context, root, size)
+                assertEquals("+11949", root.findViewById<TextView>(R.id.widgetCount).text.toString())
+                assertCountFits(root)
+                assertEquals(View.VISIBLE, root.findViewById<View>(R.id.widgetIcon).visibility)
+                assertFits(root, root.findViewById(R.id.widgetIcon))
+                capture(root, "p3a-days-" + background.name.lowercase() + "-" +
+                    appearance.name.lowercase())
+            }
         }
     }
 
@@ -161,6 +285,52 @@ class WidgetTitleLayoutInstrumentedTest {
         assertTrue("The previous budget must reproduce count clipping", legacyClipped > 0)
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
+
+    @Test fun expandedDaysCardPreservesCountAndEventAcrossRealTwoByTwoHosts() =
+        instrumentation.runOnMainSync {
+            val event = birthday.copy(title = "Birthday celebration in Buenos Aires",
+                date = today.minusDays(11_949), countMode = CountMode.COUNT_UP)
+            for (scale in listOf(1f, 1.3f, 2f)) {
+                val context = context(scale, "es")
+                for ((width, height) in listOf(180 to 120, 240 to 160, 240 to 180, 280 to 210)) {
+                    val dimensions = WidgetPreviewDimensions(width, height)
+                    assertEquals(WidgetSize.LARGE, dimensions.size)
+                    val style = WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.HORIZON)
+                    val root = WidgetPreviewFactory.remoteViews(context, event, style, today,
+                        dimensions).apply(context, FrameLayout(context))
+                    layout(context, root, dimensions)
+                    val content = WidgetEventContentFactory.from(event, today)
+                    val presentation = WidgetPresentationResolver.resolve(content, dimensions.size,
+                        scale, height)
+                    val count = root.findViewById<TextView>(R.id.widgetCount)
+                    assertEquals(presentation.countText, count.text.toString())
+                    assertCountFits(root)
+                    for (id in listOf(R.id.widgetTitle, R.id.widgetIcon, R.id.widgetUnit,
+                            R.id.widgetDate)) {
+                        val view = root.findViewById<View>(id)
+                        if (view.visibility == View.VISIBLE) assertFits(root, view)
+                    }
+                    if (height == 120) {
+                        assertEquals(View.GONE,
+                            root.findViewById<View>(R.id.widgetDate).visibility)
+                    }
+                    capture(root, "p3c-days-" + width + "x" + height +
+                        "-scale" + (scale * 100).toInt())
+                }
+            }
+            val context = context(1f, "en")
+            for (styleId in WidgetBackground.entries)
+                for (appearance in listOf(WidgetAppearance.LIGHT, WidgetAppearance.DARK)) {
+                    val dimensions = WidgetPreviewDimensions(240, 180)
+                    val style = WidgetStyleSelection(appearance, styleId)
+                    val root = WidgetPreviewFactory.remoteViews(context, event, style, today,
+                        dimensions).apply(context, FrameLayout(context))
+                    layout(context, root, dimensions)
+                    assertCountFits(root)
+                    capture(root, "p3c-days-" + styleId.storageKey + "-" +
+                        appearance.storageKey)
+                }
+        }
 
     private fun context(scale: Float, language: String = "en"): Context {
         val config = Configuration(instrumentation.targetContext.resources.configuration).apply {

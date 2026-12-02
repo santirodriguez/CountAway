@@ -53,6 +53,15 @@
                 android:maxLines="3"
                 android:ellipsize="end" />
             <ImageView
+                android:id="@+id/timeWidgetMark"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/launcher_foreground_art"
+                android:scaleType="fitCenter"
+                android:contentDescription="@null"
+                android:visibility="gone" />
+            <ImageView
                 android:id="@+id/timeWidgetLiveDot"
                 android:layout_width="7dp"
                 android:layout_height="7dp"
@@ -113,6 +122,18 @@
             android:textColor="@color/widget_dark_accent" />
 
         <TextView
+            android:id="@+id/timeWidgetSubday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-condensed"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:importantForAccessibility="no"
+            android:singleLine="true"
+            android:textColor="@color/widget_dark_accent"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/timeWidgetDetailHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -147,5 +168,19 @@
             android:textSize="11sp"
             android:maxLines="2"
             android:ellipsize="end" />
+
+        <!-- Time Detail 3x2: separate local target zone only where it fits. -->
+        <TextView
+            android:id="@+id/timeWidgetZone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_dark_secondary_text"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

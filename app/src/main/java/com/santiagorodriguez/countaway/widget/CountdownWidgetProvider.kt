@@ -148,12 +148,20 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                     configuration, renderData, options, backgroundCache)
                 if (responsive != null) return responsive
             }
-            val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, DEFAULT_MIN_WIDTH_DP)
-                .takeIf { it > 0 } ?: DEFAULT_MIN_WIDTH_DP
-            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DEFAULT_MIN_HEIGHT_DP)
-                .takeIf { it > 0 } ?: DEFAULT_MIN_HEIGHT_DP
-            return renderForSize(context, displayContext, appWidgetId, today, configuration,
-                renderData, widthDp, heightDp, backgroundCache)
+            val pair = WidgetHostGeometry.legacy(
+                WidgetLegacyOptions(
+                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
+                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0),
+                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
+                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0),
+                ),
+                WidgetLegacyDefaults(56, 120, 50, 102),
+            )
+            val portrait = renderForSize(context, displayContext, appWidgetId, today, configuration,
+                renderData, pair.portrait.widthDp, pair.portrait.heightDp, backgroundCache)
+            val landscape = renderForSize(context, displayContext, appWidgetId, today, configuration,
+                renderData, pair.landscape.widthDp, pair.landscape.heightDp, backgroundCache)
+            return RemoteViews(landscape, portrait)
         }
 
         @TargetApi(Build.VERSION_CODES.S)
@@ -168,15 +176,17 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             options: Bundle,
             backgroundCache: MutableMap<BackgroundKey, Bitmap>,
         ): RemoteViews? {
-            val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                .orEmpty().distinct()
+            val candidates = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                .orEmpty().map { WidgetHostDimensions(it.width, it.height) }
+            val sizes = WidgetHostGeometry.responsive(candidates, context.resources.displayMetrics.density)
             if (sizes.isEmpty()) return null
             val mapping = LinkedHashMap<SizeF, RemoteViews>(sizes.size)
             sizes.forEach { size ->
-                mapping[size] = renderForSize(context, displayContext, appWidgetId, today,
-                    configuration, renderData,
-                    size.width.roundToInt().coerceAtLeast(MIN_RENDER_DIMENSION_DP),
-                    size.height.roundToInt().coerceAtLeast(MIN_RENDER_DIMENSION_DP), backgroundCache)
+                mapping[SizeF(size.widthDp, size.heightDp)] = renderForSize(
+                    context, displayContext, appWidgetId, today, configuration, renderData,
+                    size.widthDp.roundToInt().coerceAtLeast(1),
+                    size.heightDp.roundToInt().coerceAtLeast(1), backgroundCache,
+                )
             }
             return RemoteViews(mapping)
         }
@@ -209,7 +219,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                             noUpcoming = configuration?.eventSelection == WidgetEventSelection.NEXT,
                             size = size, heightDp = heightDp)
                     } else {
-                        renderEvent(displayContext, views, appWidgetId, event, today, size, heightDp)
+                        renderEvent(displayContext, views, appWidgetId, event, today, size, widthDp, heightDp)
                     }
                 }
             }
@@ -217,9 +227,9 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         }
 
         private fun renderEvent(context: Context, views: RemoteViews, appWidgetId: Int,
-            event: CountdownEvent, today: LocalDate, size: WidgetSize, heightDp: Int) {
+            event: CountdownEvent, today: LocalDate, size: WidgetSize, widthDp: Int, heightDp: Int) {
             WidgetRemoteViewsPresentation.applyEvent(context, views, WidgetEventContentFactory.from(event.copy(title = EventTransport.preview(event.title)), today),
-                size, context.resources.configuration.fontScale, heightDp)
+                size, context.resources.configuration.fontScale, heightDp, widthDp)
             views.setOnClickPendingIntent(R.id.widgetRoot, editPendingIntent(context, appWidgetId, event.id))
         }
 
@@ -253,10 +263,20 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             background: WidgetBackground, widthDp: Int, heightDp: Int,
             backgroundCache: MutableMap<BackgroundKey, Bitmap>) {
             val key = BackgroundKey(background, theme.dark, widthDp, heightDp)
-            val bitmap = backgroundCache.getOrPut(key) {
-                WidgetBackgroundRenderer.render(context.applicationContext, background, theme.dark, widthDp, heightDp)
+            val bitmap = try {
+                backgroundCache.getOrPut(key) {
+                    WidgetBackgroundRenderer.render(context.applicationContext, background, theme.dark, widthDp, heightDp)
+                }
+            } catch (failure: RuntimeException) {
+                android.util.Log.w("CountAwayWidget", "Background bitmap unavailable; using native drawable", failure)
+                null
             }
-            views.setImageViewBitmap(R.id.widgetBackground, bitmap)
+            if (bitmap == null) {
+                // A failing image must not make the installed widget disappear.
+                views.setImageViewResource(R.id.widgetBackground, background.drawableRes(theme.dark))
+            } else {
+                views.setImageViewBitmap(R.id.widgetBackground, bitmap)
+            }
             views.setInt(R.id.widgetIcon, "setColorFilter", theme.accentTextColor)
             views.setTextColor(R.id.widgetTitle, theme.primaryTextColor)
             views.setTextColor(R.id.widgetCount, theme.accentTextColor)
@@ -289,9 +309,6 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private const val DEFAULT_MIN_WIDTH_DP = 56
-        private const val DEFAULT_MIN_HEIGHT_DP = 50
-        private const val MIN_RENDER_DIMENSION_DP = 1
         private const val CONFIG_REQUEST_CODE_OFFSET = 100_000
         private const val DATA_ERROR_REQUEST_CODE_OFFSET = 200_000
     }

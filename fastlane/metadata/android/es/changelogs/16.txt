@@ -1,0 +1,1 @@
+Agregá y previsualizá widgets desde Inicio. Elegí días de calendario, días y horas, horas acumuladas o un desglose de años a minutos. Editá los widgets existentes sin volver a agregarlos y leelos mejor con texto grande.

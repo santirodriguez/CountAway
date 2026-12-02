@@ -4,10 +4,12 @@ import android.content.Context
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.util.TypedValue
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
+import kotlin.math.roundToInt
 
 internal class WidgetPreviewController(
     private val context: Context,
@@ -61,6 +63,16 @@ internal class WidgetPreviewController(
         titleView.maxLines = presentation.titleMaxLines
         iconView.setImageResource(content.iconRes)
         titleView.text = content.title
+        if (currentSize == WidgetSize.COMPACT) {
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, WidgetCompactTitleFitter.normalSizeSp)
+            if (presentation.showTitle && WidgetCompactTitleFitter.isSingleWord(content.title)) {
+                val fitted = WidgetCompactTitleFitter.fit(context, content.title,
+                    requireNotNull(currentDimensions).widthDp, presentation.titleMaxLines)
+                titleView.maxLines = fitted.maxLines
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fitted.sizeSp)
+                titleView.text = fitted.text
+            }
+        }
         countView.text = presentation.countText
         unitView.text = presentation.unitRes?.let(context::getString).orEmpty()
         milestoneView.text = presentation.milestone.orEmpty()
@@ -78,6 +90,9 @@ internal class WidgetPreviewController(
         iconRes: Int = R.drawable.ic_event_calendar,
     ) {
         currentContent = null
+        if (currentSize == WidgetSize.COMPACT) {
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, WidgetCompactTitleFitter.normalSizeSp)
+        }
         val presentation = WidgetPresentationResolver.placeholder(requireNotNull(currentSize),
             context.resources.configuration.fontScale, currentHeightDp)
         iconView.visibility = if (presentation.showIcon) View.VISIBLE else View.GONE
@@ -118,8 +133,22 @@ internal class WidgetPreviewController(
 
     private fun applyFrame(dimensions: WidgetPreviewDimensions) {
         container.post {
+            if (currentDimensions != dimensions || container.width <= 0 || container.height <= 0) {
+                return@post
+            }
+            // Inflate at the same logical dp size used by the provider. Scale the
+            // entire composition, not only the frame: dp/sp children, corners,
+            // title breaks and icon spacing then preserve production proportions.
+            val density = context.resources.displayMetrics.density
+            val widthPx = (dimensions.widthDp * density).roundToInt().coerceAtLeast(1)
+            val heightPx = (dimensions.heightDp * density).roundToInt().coerceAtLeast(1)
             val fitted = WidgetPreviewSizing.fit(container.width, container.height, dimensions)
-            frame.layoutParams = FrameLayout.LayoutParams(fitted.width, fitted.height, Gravity.CENTER)
+            frame.layoutParams = FrameLayout.LayoutParams(widthPx, heightPx, Gravity.CENTER)
+            frame.pivotX = widthPx / 2f
+            frame.pivotY = heightPx / 2f
+            val scale = minOf(fitted.width.toFloat() / widthPx, fitted.height.toFloat() / heightPx)
+            frame.scaleX = scale
+            frame.scaleY = scale
         }
     }
 }

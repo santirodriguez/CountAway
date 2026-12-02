@@ -14,7 +14,7 @@ class WidgetPresentationTest {
         val event = content(CountdownStatus.FUTURE, "365")
         assertEquals(1, WidgetPresentationResolver.resolve(event, WidgetSize.STANDARD, 1.7f, 144).titleMaxLines)
         assertEquals(2, WidgetPresentationResolver.resolve(event, WidgetSize.STANDARD, 1.7f, 172).titleMaxLines)
-        assertEquals(1, WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1.4f, 180).titleMaxLines)
+        assertEquals(2, WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1.4f, 180).titleMaxLines)
         assertEquals(2, WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1.4f, 237).titleMaxLines)
     }
 
@@ -49,6 +49,22 @@ class WidgetPresentationTest {
         )
         assertFalse(enlarged.showTitle)
         assertFalse(enlarged.showIcon)
+    }
+
+    @Test
+    fun largeTextKeepsEventIconWhenARoomyCompactCellCanFitIt() {
+        val roomy = WidgetPresentationResolver.resolve(
+            content(CountdownStatus.FUTURE, "91"), WidgetSize.COMPACT,
+            fontScale = 2f, heightDp = 90,
+        )
+        assertTrue(roomy.showIcon)
+        assertFalse(roomy.showTitle)
+        val trulyMinimum = WidgetPresentationResolver.resolve(
+            content(CountdownStatus.FUTURE, "91"), WidgetSize.COMPACT,
+            fontScale = 2f, heightDp = 50,
+        )
+        assertFalse(trulyMinimum.showIcon)
+        assertFalse(trulyMinimum.showTitle)
     }
 
     @Test
@@ -89,6 +105,25 @@ class WidgetPresentationTest {
         assertTrue(roomy.showIcon)
         assertEquals(2, roomy.titleMaxLines)
         assertFalse(roomy.showMilestone)
+    }
+
+    @Test
+    fun expandedCardRevealsSecondaryDataOnlyWhenHostHasRoom() {
+        val event = content(CountdownStatus.FUTURE, "11949")
+        val minimum = WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1f, 120)
+        assertFalse(minimum.showDate)
+        assertFalse(minimum.showUnit)
+        assertEquals("11949", minimum.countText.removePrefix("+"))
+        val regular = WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1f, 160)
+        assertTrue(regular.showUnit)
+        assertTrue(regular.showDate)
+        assertTrue(regular.showIcon)
+        val enlarged = WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1.4f, 180)
+        assertTrue(enlarged.showUnit)
+        assertFalse(enlarged.showDate)
+        val spacious = WidgetPresentationResolver.resolve(event, WidgetSize.LARGE, 1.4f, 237)
+        assertTrue(spacious.showDate)
+        assertTrue(spacious.showIcon)
     }
 
     @Test

@@ -1,0 +1,1 @@
+Add and preview widgets from Home. Choose calendar days, days and hours, total hours, or a full breakdown from years to minutes. Edit existing widgets in place and see clearer layouts at different sizes and with larger text.

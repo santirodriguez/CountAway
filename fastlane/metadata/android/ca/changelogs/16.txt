@@ -1,0 +1,1 @@
+Afegeix i previsualitza ginys des de la pantalla inicial. Tria dies de calendari, dies i hores, hores acumulades o un desglossament d’anys a minuts. Edita els ginys existents sense tornar-los a afegir i llegeix-los millor amb text gran.

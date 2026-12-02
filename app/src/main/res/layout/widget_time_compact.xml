@@ -27,7 +27,7 @@
                 android:id="@+id/timeWidgetIcon"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="4dp"
                 android:src="@drawable/ic_event_calendar"
                 android:contentDescription="@null" />
             <ImageView
@@ -50,6 +50,15 @@
                 android:ellipsize="end"
                 android:textColor="@color/widget_dark_text"
                 android:textSize="10sp" />
+            <ImageView
+                android:id="@+id/timeWidgetMark"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/launcher_foreground_art"
+                android:scaleType="fitCenter"
+                android:contentDescription="@null"
+                android:visibility="gone" />
             <ImageView
                 android:id="@+id/timeWidgetLiveDot"
                 android:layout_width="7dp"
@@ -92,7 +101,7 @@
             android:id="@+id/timeWidgetClock"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
+            android:layout_marginTop="2dp"
             android:fontFamily="sans-serif-condensed"
             android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
@@ -106,6 +115,8 @@
             android:id="@+id/timeWidgetDetailHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:singleLine="true"
             android:textSize="10sp"
             android:visibility="gone" />
         <TextView
@@ -119,7 +130,10 @@
             android:id="@+id/timeWidgetDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="10sp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textSize="8sp"
             android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>
