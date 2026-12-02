@@ -1,5 +1,6 @@
 package com.santiagorodriguez.countaway.data
 
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,6 +22,29 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class CountdownStorageContractInstrumentedTest {
+    @Test
+    fun progressRoundTripsThroughBackupAndParticipatesInRevisionChecks() {
+        val start = LocalDate.of(2024, 2, 28)
+        val goal = CountUpProgress(goalDays = 2, recording = true)
+        assertEquals(LocalDate.of(2024, 3, 1), goal.goalDate(start))
+        assertEquals(0L, goal.daysUntilGoal(start, start.plusDays(3)))
+        assertEquals(goal, goal.afterReset(start, start.minusDays(1)))
+        var recorded = goal
+        repeat(13) { index ->
+            val day = start.plusDays(index.toLong())
+            recorded = recorded.afterReset(day, day.plusDays(1))
+        }
+        assertEquals(12, recorded.history.size)
+        assertEquals(start.plusDays(1), recorded.history.last().start)
+        val original = event("progress", "Routine").copy(countMode = CountMode.COUNT_UP)
+        val updated = original.copy(progress = recorded)
+        val payload = CountdownStorageCodec.encode(listOf(updated))
+        assertTrue(payload.contains("\"schemaVersion\":9"))
+        assertEquals(listOf(updated), CountdownStorageCodec.decodeForImport(payload))
+        assertFalse(EventRevision.of(original) == EventRevision.of(updated))
+        assertDataProblem(CountdownDataProblem.CORRUPT, payload.replace("\"recording\":true", "\"recording\":1"))
+    }
+
     @Test
     fun releasedSchemaFixturesDecodeOnAndroidRuntime() {
         val fixtures = listOf(
@@ -120,7 +144,7 @@ class CountdownStorageContractInstrumentedTest {
         val restored = CountdownStorageCodec.decodeForImport(payload)
 
         assertEquals(events, restored)
-        assertTrue(payload.contains("\"schemaVersion\":${CountdownStorageSchema.CURRENT_VERSION}"))
+        assertTrue(payload.contains("\"schemaVersion\":${CountdownStorageSchema.OPTIONAL_TIME_VERSION}"))
         assertTrue(payload.contains("\"repeatRule\":\"weekly\""))
         assertTrue(payload.contains("\"repeatRule\":\"monthly\""))
     }

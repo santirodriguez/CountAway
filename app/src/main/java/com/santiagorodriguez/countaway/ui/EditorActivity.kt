@@ -1,5 +1,6 @@
 package com.santiagorodriguez.countaway.ui
 
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
@@ -959,6 +960,7 @@ class EditorActivity : BaseActivity() {
         }
         val event = CountdownEvent(
             id = existingEvent?.id ?: session.id,
+            progress = existingEvent?.progress ?: CountUpProgress(),
             title = title,
             date = selectedDate,
             type = selectedType,

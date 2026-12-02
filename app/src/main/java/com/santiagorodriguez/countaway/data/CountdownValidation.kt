@@ -1,5 +1,6 @@
 package com.santiagorodriguez.countaway.data
 
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import com.santiagorodriguez.countaway.countdown.CountdownDateDomain
 import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
@@ -24,6 +25,16 @@ object CountdownValidation {
 
         val ids = HashSet<String>(events.size)
         events.forEach { event ->
+            val progress = event.progress
+            if (progress.hasData && (
+                    event.countMode != CountMode.COUNT_UP || event.eventTime != null ||
+                    progress.history.size > CountUpProgress.HISTORY_LIMIT ||
+                    progress.history.any { !CountdownDateDomain.contains(it.start) ||
+                        !CountdownDateDomain.contains(it.end) || !it.start.isBefore(it.end) } ||
+                    progress.goalDays?.let { it !in 1..CountUpProgress.MAX_GOAL_DAYS ||
+                        !CountdownDateDomain.contains(event.date) ||
+                        !CountdownDateDomain.contains(event.date.plusDays(it.toLong())) } == true
+                )) throw corruptData()
             if (
                 event.id.isBlank() ||
                 event.title.isBlank() ||

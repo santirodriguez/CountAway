@@ -17,5 +17,5 @@ object DateOnlyResetPolicy {
             event.date != today
 
     fun reset(event: CountdownEvent, today: LocalDate): CountdownEvent? =
-        if (canReset(event, today)) event.copy(date = today) else null
+        if (canReset(event, today)) event.copy(date = today, progress = event.progress.afterReset(event.date, today)) else null
 }

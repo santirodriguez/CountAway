@@ -17,4 +17,5 @@ data class CountdownEvent(
     val countMode: CountMode = CountMode.COUNT_DOWN,
     val eventTime: LocalTime? = null,
     val eventZone: ZoneId? = null,
+    val progress: CountUpProgress = CountUpProgress(),
 )
