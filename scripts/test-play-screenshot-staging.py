@@ -87,6 +87,22 @@ class PlayScreenshotStagingTests(unittest.TestCase):
                 self.assertEqual(original.read_bytes(), staged.read_bytes())
                 self.assertIn(f"  phoneScreenshots/{locale}/{name}", manifest)
 
+    def test_stages_all_five_locales_without_reencoding(self):
+        self.populate()
+        for locale in ("es", "ca", "zh-CN", "ja"):
+            for number in range(1, 7):
+                self.write_test_image(f"{number}.png", locale=locale)
+        assets.stage_phone_screenshots(self.output)
+        manifest = (self.output / "phoneScreenshots.sha256").read_text(encoding="utf-8")
+        self.assertEqual(30, len(manifest.splitlines()))
+        for locale in ("zh-CN", "ja"):
+            for number in range(1, 7):
+                name = f"{number}.png"
+                original = self.root / "fastlane/metadata/android" / locale / "images/phoneScreenshots" / name
+                staged = self.output / "phoneScreenshots" / locale / name
+                self.assertEqual(original.read_bytes(), staged.read_bytes())
+                self.assertIn(f"  phoneScreenshots/{locale}/{name}", manifest)
+
     def test_rejects_one_localized_directory_without_the_other(self):
         self.populate()
         self.write_test_image("1.png", locale="es")

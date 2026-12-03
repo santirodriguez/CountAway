@@ -342,7 +342,10 @@ jobs:
               adb shell am force-stop "$PACKAGE" || true
               adb shell pm clear "$PACKAGE" > layout-evidence/store-capture-data-reset.txt
               capture_failed=0
-              for screenshot_locale in en-US es ca; do
+              locale_list="$(python3 scripts/verify-localizations.py --print-fdroid-locales)"
+              test -n "$locale_list"
+              mapfile -t screenshot_locales <<< "$locale_list"
+              for screenshot_locale in "${screenshot_locales[@]}"; do
                 set +e
                 adb shell am instrument -w \
                   -e class 'com.santiagorodriguez.countaway.ui.ReleaseScreenshotReviewInstrumentedTest#captureSixCandidateViewsForHumanReview' \
@@ -385,9 +388,9 @@ jobs:
                     "$screenshot_locale" "$launcher_exit" >> layout-evidence/launcher-probe-status.txt
                 fi
               done
-              # The EXIT collector must package and independently verify all 18.
+              # The EXIT collector verifies every locale and all six original roles.
               if [ "$capture_failed" -eq 0 ]; then
-                printf 'source=localized_native_capture\nlocales=en-US,es,ca\n' \
+                printf 'source=localized_native_capture\nlocales=%s\n' "$(IFS=,; echo "${screenshot_locales[*]}")" \
                   > layout-evidence/localized-review-capture.txt
               else
                 echo 'Localized native screenshot batch failed; inspect source-bound artifacts' >&2

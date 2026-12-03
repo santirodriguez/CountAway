@@ -1,0 +1,1 @@
+Obre Progrés en un comptador ascendent sense hora per fixar un objectiu en dies i veure quan l’assoliràs. Si actives el registre, pots conservar fins a 12 períodes completats quan reiniciïs el comptador. Ja Queda Poc incorpora el xinès simplificat i el japonès.

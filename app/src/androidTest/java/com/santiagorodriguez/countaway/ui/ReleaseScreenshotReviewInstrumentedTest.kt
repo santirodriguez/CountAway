@@ -58,7 +58,7 @@ import org.junit.runner.RunWith
 
 /**
  * Full-screen, unmodified Android UI screenshots for visual review only.
- * Uses the same six review roles across en-US/es/ca. Never changes Fastlane
+ * Uses the same six review roles across the store locales. Never changes Fastlane
  * assets; the sixth in-app widget preview remains an alternative, not a launcher.
  */
 @Target(AnnotationTarget.FUNCTION)
@@ -79,10 +79,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
     private val screenshotLocale: String by lazy {
         val value = InstrumentationRegistry.getArguments()
             .getString("countawayScreenshotLocale") ?: "en-US"
-        require(value in setOf("en-US", "es", "ca")) { "Unsupported capture locale: $value" }
+        require(LanguageManager.supportedLanguages(app).languages.any { it.fdroidLocale == value }) { "Unsupported capture locale: $value" }
         value
     }
-    private fun androidLanguage(): String = if (screenshotLocale == "en-US") "en" else screenshotLocale
+    private fun androidLanguage(): String = LanguageManager.supportedLanguages(app).languages
+        .single { it.fdroidLocale == screenshotLocale }.tag
 
     private data class DemoLabels(
         val match: String, val birthday: String, val smoke: String,
@@ -95,6 +96,10 @@ class ReleaseScreenshotReviewInstrumentedTest {
             "Nací", "Viaje a Barcelona", "Noche de concierto", "Fin de semana en la playa")
         "ca" -> DemoLabels("Juga el Vélez", "Aniversari de la Sofia", "Sense fumar",
             "Vaig néixer", "Viatge a Barcelona", "Nit de concert", "Cap de setmana a la platja")
+        "zh-CN" -> DemoLabels("萨斯菲尔德的比赛", "索菲娅的生日", "戒烟",
+            "我的出生日期", "去巴塞罗那旅行", "音乐会之夜", "海边周末")
+        "ja" -> DemoLabels("ベレスの試合", "ソフィアの誕生日", "禁煙",
+            "生まれた日", "バルセロナ旅行", "コンサートの夜", "海辺で過ごす週末")
         else -> error("Unexpected screenshot locale")
     }
     private fun reviewFile(name: String): File =
