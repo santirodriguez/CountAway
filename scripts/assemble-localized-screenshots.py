@@ -22,7 +22,7 @@ ROLES = (
     "2-editor-timed.png",
     "3-classic-widget-style.png",
     "4-about.png",
-    "5-home-light.png",
+    "5-progress-light.png",
     "6-home-widgets.png",
 )
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
