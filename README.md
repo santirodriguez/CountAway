@@ -70,7 +70,8 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
 - **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
 - **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder.
-- **Multilingual:** English, Español, and Català.
+- **Progress:** Set a day goal on a date-only count-up and optionally keep a short reset history.
+- **Languages:** English, Español, Català, 简体中文, and 日本語.
 
 ## Screenshots
 

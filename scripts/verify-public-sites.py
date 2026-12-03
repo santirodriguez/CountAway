@@ -28,10 +28,14 @@ SITE_MARKERS = {
         ("English language label", "English"),
         ("Spanish language label", "Español"),
         ("Catalan language label", "Català"),
+        ("Simplified Chinese language label", "简体中文"),
+        ("Japanese language label", "日本語"),
+        ("Simplified Chinese policy heading", "光阴计不收集什么数据"),
+        ("Japanese policy heading", "時かぞえが収集しないデータ"),
     ),
 }
 CONTACT_EMAIL = "support@cajapersonal.org"
-POLICY_HEADINGS = ("## English", "## Español", "## Català")
+POLICY_HEADINGS = ("## English", "## Español", "## Català", "## 简体中文", "## 日本語")
 
 
 class VisibleText(HTMLParser):

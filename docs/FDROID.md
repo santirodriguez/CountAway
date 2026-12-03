@@ -34,8 +34,8 @@ CountAway remains intentionally straightforward for F-Droid:
 - runtime code has no proprietary SDK dependency;
 - the manifest has no Internet permission;
 - Fastlane metadata lives under `fastlane/metadata/android/`;
-- English metadata uses F-Droid's `en-US` locale, alongside `es` and `ca`;
-- localized phone screenshots use the corresponding `en-US`, `es`, and `ca` Fastlane image directories when approved for the release; do not copy English UI pixels into another locale;
+- English metadata uses F-Droid's `en-US` locale, alongside `es`, `ca`, `zh-CN`, and `ja`;
+- localized phone screenshots use the corresponding `en-US`, `es`, `ca`, `zh-CN`, and `ja` Fastlane image directories when approved for the release; do not copy English UI pixels into another locale;
 - official releases use stable semantic `v<version>` tags;
 - release APKs use the same long-lived upstream signing identity.
 
