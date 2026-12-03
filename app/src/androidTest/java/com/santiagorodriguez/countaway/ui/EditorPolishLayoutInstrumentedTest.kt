@@ -63,10 +63,19 @@ class EditorPolishLayoutInstrumentedTest {
         val effective = context.resources.configuration.fontScale
         repository.saveEvent(null, event)
         try {
-            shell("settings put system font_scale 2.0")
-            waitForFontScale(2f)
             val intent = Intent(context, ProgressActivity::class.java).putExtra("event", event.id)
             ActivityScenario.launch<ProgressActivity>(intent).use { scenario ->
+                // Observe the configuration of the visible screen across system-driven recreation.
+                shell("settings put system font_scale 2.0")
+                val deadline = SystemClock.uptimeMillis() + 15_000
+                var actualScale = 0f
+                do {
+                    instrumentation.waitForIdleSync()
+                    scenario.onActivity { actualScale = it.resources.configuration.fontScale }
+                    if (abs(actualScale - 2f) < 0.01f) break
+                    SystemClock.sleep(50)
+                } while (SystemClock.uptimeMillis() < deadline)
+                assertEquals("Progress screen font scale", 2f, actualScale, 0.01f)
                 drain()
                 scenario.onActivity { activity ->
                     val root = activity.findViewById<ViewGroup>(android.R.id.content)
