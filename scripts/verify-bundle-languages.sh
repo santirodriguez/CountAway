@@ -42,7 +42,9 @@ for tag in tags:
     if tag == default:
         continue
     language = tag.split("-", 1)[0]
-    assert any(re.match(r"^" + re.escape(language) + r"(-|$)", line.strip()) for line in configs), (tag, configs)
+    # aapt represents script-qualified locales as b+language+Script.
+    qualifier = "b+" + tag.replace("-", "+") if "-" in tag else language
+    assert any(re.match(r"^" + re.escape(qualifier) + r"([-+]|$)", line.strip()) for line in configs), (tag, configs)
 language_re = "|".join(re.escape(tag.split("-", 1)[0]) for tag in tags)
 assert not any(re.search(r"base-(" + language_re + r")(-|\.)", f.name) for f in (p / "device-en").rglob("*.apk"))
 (p / "language-delivery.txt").write_text(

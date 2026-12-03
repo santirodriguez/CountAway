@@ -136,11 +136,27 @@ class LanguageChooserInstrumentedTest {
                 assertSame(original, it)
                 assertFalse(LanguageManager.isFollowingSystem(it))
             }
-            for ((name, tag) in listOf("Español" to "es", "Català" to "ca", "English" to "en")) {
+            for ((name, tag) in listOf("Español" to "es", "Català" to "ca",
+                "简体中文" to "zh-Hans", "日本語" to "ja", "English" to "en")) {
                 onView(withId(R.id.languageButton)).perform(click())
-                onView(withText(name)).inRoot(isDialog()).perform(click())
+                onData(anything()).inRoot(isDialog()).atPosition(
+                    listOf("English", "Español", "Català", "简体中文", "日本語").indexOf(name) + 1,
+                ).check(matches(withText(name))).perform(click())
                 instrumentation.waitForIdleSync()
-                scenario.onActivity { assertEquals(tag, LanguageManager.currentLanguageTag(it)) }
+                scenario.onActivity {
+                    assertEquals(tag, LanguageManager.currentLanguageTag(it))
+                    when (tag) {
+                        "zh-Hans" -> {
+                            assertEquals("光阴计", it.getString(R.string.app_name))
+                            assertEquals("还剩 2 天", it.resources.getQuantityString(R.plurals.share_days_left, 2, 2))
+                        }
+                        "ja" -> {
+                            assertEquals("時かぞえ", it.getString(R.string.app_name))
+                            assertEquals("あと 2 日", it.resources.getQuantityString(R.plurals.share_days_left, 2, 2))
+                        }
+                        else -> Unit
+                    }
+                }
             }
             onView(withId(R.id.languageButton)).perform(click())
             onView(withText(startsWith("Use system language"))).inRoot(isDialog()).perform(click())
@@ -156,10 +172,10 @@ class LanguageChooserInstrumentedTest {
             onView(withId(R.id.languageButton)).perform(click())
             onData(anything()).inRoot(isDialog()).atPosition(0)
                 .check(matches(withText(startsWith("Use system language"))))
-            for ((index, name) in listOf("English", "Español", "Català").withIndex()) {
+            for ((index, name) in listOf("English", "Español", "Català", "简体中文", "日本語").withIndex()) {
                 onData(anything()).inRoot(isDialog()).atPosition(index + 1)
                     .check(matches(withText(name)))
-                onView(withText(name)).inRoot(isDialog()).check { view, error ->
+                onData(anything()).inRoot(isDialog()).atPosition(index + 1).check { view, error ->
                     if (error != null) throw error
                     val row = view as CheckedTextView
                     assertTrue(row.compoundDrawablesRelative[0] != null)
