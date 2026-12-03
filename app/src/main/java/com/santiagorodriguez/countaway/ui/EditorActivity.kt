@@ -775,6 +775,8 @@ class EditorActivity : BaseActivity() {
             // Track actual text edits so invalid manual input cannot use this
             // narrow fallback to commit an old time.
             var textEdited = false
+            val minuteInputId = picker.resources.getIdentifier("input_minute", "id", "android")
+            var typedMinute: String? = null
             fun watchTimeInput(view: View) {
                 if (view is EditText) {
                     view.addTextChangedListener(object : TextWatcher {
@@ -784,7 +786,10 @@ class EditorActivity : BaseActivity() {
                         override fun onTextChanged(
                             text: CharSequence?, start: Int, before: Int, count: Int,
                         ) {
-                            if (view.hasFocus()) textEdited = true
+                            if (view.hasFocus()) {
+                                textEdited = true
+                                if (view.id == minuteInputId) typedMinute = text?.toString()
+                            }
                         }
                         override fun afterTextChanged(text: Editable?) = Unit
                     })
@@ -805,8 +810,14 @@ class EditorActivity : BaseActivity() {
                 // before that transition rather than reading a reverted value.
                 // Validation commits typed input to the native picker; read the
                 // resulting time before focus loss can restore an older value.
+                // The clock delegate validates the hour first, which can refresh
+                // the minute field. Preserve a pending keyboard edit before that.
+                val minuteInput = picker.findViewById<EditText>(minuteInputId)
+                val minuteText = typedMinute?.takeIf { minuteInput?.isShown == true }
+                val minute = minuteText?.takeIf(String::isNotEmpty)?.let(TimePickerCommitPolicy::parseMinute)
                 val validBeforeFocusLoss = picker.validateInput()
-                val proposed = LocalTime.of(picker.hour, picker.minute)
+                if (!minuteText.isNullOrEmpty() && minute == null) return@setOnClickListener
+                val proposed = LocalTime.of(picker.hour, minute ?: picker.minute)
                 if (picker.findFocus() is EditText) picker.clearFocus()
                 val validAfterFocusLoss = picker.validateInput()
                 if (!TimePickerCommitPolicy.canAccept(
