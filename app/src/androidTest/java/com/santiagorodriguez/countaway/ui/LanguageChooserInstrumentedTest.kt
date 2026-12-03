@@ -279,6 +279,9 @@ class LanguageChooserInstrumentedTest {
                         val form = scroll.getChildAt(0) as ViewGroup
                         val summary = (form.getChildAt(2) as TextView).text.toString()
                         assertTrue(summary, summary.contains(if (chinese) "还剩 27 天" else "残り 27 日"))
+                        // Capture the actual laid-out form. API 26 can return the
+                        // activity's blank opening frame from UiAutomation here.
+                        captureLaidOutView(activity.window.decorView, "progress-$tag")
                         val widget = activity.layoutInflater.inflate(R.layout.widget_time_preview, null)
                         assertEquals(if (chinese) "3 天 · 04:15" else "3 日 · 04:15",
                             widget.findViewById<TextView>(R.id.timeWidgetPickerPreviewCount).text.toString())
@@ -288,13 +291,8 @@ class LanguageChooserInstrumentedTest {
                         widget.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
                         widget.layout(0, 0, width, height)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                        try {
-                            widget.draw(Canvas(bitmap))
-                            saveLanguageCapture(bitmap, "time-widget-preview-$tag")
-                        } finally { bitmap.recycle() }
+                        captureLaidOutView(widget, "time-widget-preview-$tag")
                     }
-                    captureLanguageScreen("progress-$tag")
                 }
                 ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
                     scenario.onActivity { activity ->
@@ -331,6 +329,17 @@ class LanguageChooserInstrumentedTest {
         CountdownIo.submit({ Unit }) { done.countDown() }
         assertTrue(done.await(15, TimeUnit.SECONDS))
         instrumentation.waitForIdleSync()
+    }
+
+    private fun captureLaidOutView(view: View, name: String) {
+        assertTrue("Capture view has no layout: $name", view.width > 0 && view.height > 0)
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        try {
+            view.draw(Canvas(bitmap))
+            saveLanguageCapture(bitmap, name)
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun captureLanguageScreen(name: String) {
