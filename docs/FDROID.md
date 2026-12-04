@@ -124,7 +124,7 @@ For CountAway 1.1.8 and later stable releases:
 
 1. Keep `versionName`, `versionCode`, `CHANGELOG.md`, `docs/releases/<version>.md`, Fastlane changelogs, and screenshots synchronized.
 2. Get normal Android CI green and review its retained reports; remember that pull-request CI may validate a merge ref rather than the raw branch SHA.
-3. Build the signed `release-candidate` from the exact frozen release-branch SHA and review checksum, signing, package/SDK, permission, dependency, native-code, R8, APK-size, independent-rebuild, emulator, and instrumentation evidence.
+3. Build the signed `release-candidate` and record its exact source SHA. Handle documentation-only changes as described in [RELEASING.md](RELEASING.md), then review checksum, signing, package/SDK, permission, dependency, native-code, R8, APK-size, independent-rebuild, emulator, and instrumentation evidence.
 4. Complete the required human/device acceptance, including a real data-bearing upgrade from the previous public release.
 5. Let the existing automated draft-preparation checks verify the public F-Droid package/API, APK and signing identity. Carry forward the previously accepted Gate A installation check unless evidence of a relevant regression requires new human testing.
 6. Keep the exact `release/<version>` branch present and frozen while the reviewed release is integrated.

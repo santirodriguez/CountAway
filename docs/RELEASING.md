@@ -62,7 +62,7 @@ The release process is intentionally strict:
 - GitHub Actions dependencies are pinned to immutable commit SHAs.
 - Hosted API 37 emulator execution is a non-gating diagnostic while the current Android 17 system images can abort inside SurfaceFlinger/mapper.ranchu before CountAway starts.
 - A successful physical Android 17/API 37 acceptance run is mandatory before release readiness; hosted-emulator diagnostics cannot replace it.
-- Before merging any release branch, complete the applicable pre-merge checks and provide the maintainer with an installable APK tied to the reviewed source SHA. Explicit hands-on approval of that unchanged candidate is mandatory. Fixes require a new tested APK and renewed acceptance of affected behavior; this does not authorize publication.
+- Before merging any release branch, complete the applicable pre-merge checks and provide the maintainer with an installable APK tied to the reviewed source SHA. Explicit hands-on approval of that unchanged candidate is mandatory. If app inputs or resolved dependencies change, build a new candidate and repeat the affected acceptance checks. For documentation-only commits, record the tested APK source and the final tree separately. Verify the documentation-only diff and confirm the app payload equivalence before carrying the device result forward. A rebuilt APK may have a different checksum because it embeds source provenance.
 
 Normal pull-request CI is useful but not equivalent to candidate validation: GitHub may test a PR merge ref. The release-candidate workflow binds its output to the explicitly supplied source SHA and records that identity in retained validation evidence.
 
@@ -161,15 +161,15 @@ For CountAway 1.1.8, Gate A was completed on September 22, 2026. Keep these chec
 
 This gate applies even if a release is prepared manually outside the normal checklist. The app itself performs no network check and receives no Internet permission.
 
-Before any actual draft/tag release preparation, `https://countaway.cajapersonal.org/` and `https://countaway.cajapersonal.org/privacy/` must resolve. The hosted privacy page must expose the CountAway policy title and all five policy languages, while the repository's canonical `PRIVACY.md` must retain matching multilingual headings. **For 1.2.6, additionally verify live policy content** against the updated canonical text in all languages, including optional unencrypted automatic JSON backups, user-selected storage providers, retention and deletion, and the possibility of provider-managed synchronization. The existing automated Site check proves URL/heading availability, **not full policy-content parity**. This gate also applies to the documented release-branch recovery path; no release may ship with a broken or materially stale privacy page.
+Before any actual draft/tag release preparation, `https://countaway.cajapersonal.org/` and `https://countaway.cajapersonal.org/privacy/` must resolve. The hosted privacy page must expose the CountAway policy title and all five policy languages, while the repository's canonical `PRIVACY.md` must retain matching multilingual headings. Whenever the policy changes, compare the live disclosures to [PRIVACY.md](../PRIVACY.md) in all five languages. For 1.2.8, verify that the live copy covers local goals and reset history, their inclusion in unencrypted JSON backups, and retention of existing backup files. The automated Site check verifies availability and headings. This gate also applies to the documented release-branch recovery path; no release may ship with a broken or materially stale privacy page.
 
 ## Prepare a draft release
 
 After the exact release candidate and its source-matched hands-on QA APK are accepted, the established F-Droid Gate A remains satisfied, and the release branch is frozen:
 
 1. confirm `versionName` and `versionCode` are final;
-2. confirm `CHANGELOG.md`, `docs/releases/<version>.md`, all five Fastlane changelogs, screenshots, and README screenshot references are present and coherent. A multilingual screenshot refresh requires six authentic PNGs each in `fastlane/metadata/android/{en-US,es,ca,zh-CN,ja}/images/phoneScreenshots/`, a single exact-source capture manifest, the true candidate About/version screen and a configured native launcher in slot 6; compare all original bytes against the CI artifact before merge;
-3. confirm the accepted release candidate was built from the exact intended source SHA and review its retained validation report, checksum, APK size/delta, signing identity, permissions, runtime-dependency report, R8 mapping, and independent rebuild result;
+2. confirm `CHANGELOG.md`, `docs/releases/<version>.md`, all five Fastlane changelogs, screenshots, and README screenshot references are present and coherent. A multilingual screenshot refresh requires six authentic PNGs each in `fastlane/metadata/android/{en-US,es,ca,zh-CN,ja}/images/phoneScreenshots/`, a capture manifest for the exact app inputs, the true candidate About/version screen and a configured native launcher in slot 6; compare all original bytes against the CI artifact before merge;
+3. verify the candidate source SHA, document any equivalent documentation-only follow-up, and review its retained validation report, checksum, APK size/delta, signing identity, permissions, runtime-dependency report, R8 mapping, and independent rebuild result;
 4. confirm blocking emulator acceptance on API 26/33/36, review the API 37 emulator diagnostic, record successful physical Android 17/API 37 acceptance, and verify real upgrade preservation from the previous public release;
 5. confirm the established F-Droid Gate A status without repeating its previously accepted first-time installation check for ordinary updates;
 6. merge the reviewed `release/<version>` pull request into `main` with a normal merge commit unless a different merge strategy has been explicitly reviewed and approved;
@@ -211,7 +211,7 @@ The draft must remain unpublished until its configured target commit, release no
 
 Publishing is intentionally separate from preparation. Before publishing the GitHub Release:
 
-- verify the approved candidate and prepared draft source identity are the intended exact commit;
+- verify that the prepared draft targets the intended exact commit and that its app payload matches the approved candidate;
 - confirm the accepted physical Android 17/API 37 signed-APK test evidence still matches the unchanged candidate;
 - verify an upgrade from the previous public CountAway release preserves countdowns and existing widgets;
 - verify the SHA-256 checksum;

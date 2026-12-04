@@ -14,10 +14,10 @@ This is the **default procedure for every future CountAway version**, not a one-
 6. **Submit for review with separate approval.** Obtain explicit authorization for the exact AAB upload and review submission; inspect Console-parsed package/versionCode, release notes, track and pending changes. **Confirm Managed publishing is ON before submitting for review** when publication must remain under the maintainer's control; without it, approved changes may publish automatically.
 7. **Publish and confirm.** After Google approves, obtain separate explicit authorization to publish the approved changes. Confirm the live Production release and, when available, verify a Play-delivered installation/update and cross-store signing compatibility. Keep F-Droid's build/index confirmation as a separate distribution path.
 
-## Distribution baseline (GitHub checked 2026-11-09; Play last confirmed 2026-10-31)
+## Distribution baseline
 
 - applicationId: `com.santiagorodriguez.countaway`
-- Latest verified public GitHub release for this candidate: **1.2.7 / versionCode 16** (tag `v1.2.7` at `8b328965bb9635cdb7c26a27a25187cfb1f1c68a`). This does not independently establish the currently published Play version.
+- Public GitHub predecessor used for 1.2.8 upgrade validation: **1.2.7 / versionCode 16** (tag `v1.2.7` at `8b328965bb9635cdb7c26a27a25187cfb1f1c68a`). This does not independently establish the currently published Play version.
 - First Google Play Production release: **1.2.3 / versionCode 12**, confirmed publicly available on 2026-10-30.
 - Google Play 1.2.4 / versionCode 13: the maintainer confirmed Production publication after Google's approval and Managed publishing on 2026-10-31, together with the English, Spanish and Catalan listing changes. Independent Play-delivered install/update verification was not recorded. For later changes, the live Console remains authoritative.
 - minSdk: 26
@@ -30,9 +30,9 @@ This is the **default procedure for every future CountAway version**, not a one-
 
 Package, SDK, signing, permission, dependency, and native-library properties are release constraints unless explicitly reviewed. Before allocating a **future** versionCode, recheck the globally highest code used across all Play tracks; this dated release snapshot does not reserve or validate future codes.
 
-As of 2026-10-06, Google Play requires new phone/tablet apps and app updates submitted after August 31, 2026 to target Android 16 / API 36 or later. CountAway's current `targetSdk = 36` satisfies that submission requirement.
+As of 2026-12-04, Google Play requires new phone/tablet apps and app updates submitted after August 31, 2026 to target Android 16 / API 36 or later. CountAway's current `targetSdk = 36` satisfies that submission requirement.
 
-Policy review date: **2026-10-06**. Recheck these sources immediately before any actual Console submission because Play requirements can change.
+Recheck the applicable requirements immediately before submission because Play policy can change.
 
 Official references:
 - Android App Bundles: https://developer.android.com/guide/app-bundle
@@ -129,7 +129,7 @@ CountAway project site:
 https://countaway.cajapersonal.org/
 ```
 
-CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is `PRIVACY.md` and applies to CountAway / Ya Estamos / Ja Queda Poc. Updating that file does **not** update the public Site. Previous approval of the hosted page predates the optional automatic backup feature; before the 1.2.6 release, independently compare the actual live content in English, Spanish and Catalan with the current policy. In particular, cover opt-in automatic event backups, plain JSON, storage destinations, external-provider synchronization, retention/deletion, and temporary text-file sharing. Live availability and heading checks alone cannot establish content parity.
+CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.2.8, verify local goals and reset history, their inclusion in JSON backups, and the distinction between deleting app data and deleting existing copies. The workflow checks availability and headings. Compare the disclosures themselves before submission.
 
 Google Play requires the submitted privacy-policy URL to be active, publicly accessible, non-geofenced, non-PDF, and non-editable. Treat the hosted URL as a release gate: if the hosting surface moves or its accessibility changes, update the hosted page, in-app resource, contract tests, release workflow, and this document coherently before release preparation.
 
@@ -195,7 +195,7 @@ find play-readiness/store-assets/phoneScreenshots -name '*.png' -print0 |
 (cd play-readiness/store-assets && sha256sum -c phoneScreenshots.sha256)
 ```
 
-Android CI and the release workflow stage all accepted English screenshots and all accepted localized sets (30 total once all five sets are approved). Build evidence can use the existing 18-image set until the new captures are promoted; draft preparation and publication require all five sets. Missing or malformed halves of a localized pair are rejected rather than silently treated as English; staged hashes match the canonical PNG bytes. The canonical files are never modified by this helper. Google Play Console still requires the maintainer to upload them; it does not automatically read Fastlane screenshots from GitHub.
+Android CI and the release workflow stage the canonical screenshots. CountAway 1.2.8 has 30 images, six per locale. Draft preparation requires all five sets. The staging helper rejects incomplete or malformed sets and verifies its output against the canonical PNG bytes. The canonical files are never modified by this helper. Google Play Console still requires the maintainer to upload them; it does not automatically read Fastlane screenshots from GitHub.
 
 PNG exports can be checked with `python3 scripts/verify-play-assets.py <icon|feature|screenshot> <file>...`. JPEG screenshot exports remain valid Play inputs and should be inspected with an image tool before submission. Final screenshots are not generated or altered by this pipeline; they must still be genuine exact-candidate captures.
 
@@ -227,7 +227,7 @@ Language configuration splits are disabled so an EN-only device installation als
 
 ## Manual Play submission path
 
-Use only the exact AAB produced from the accepted release-candidate SHA.
+After publishing the GitHub release, use the readiness AAB built from the exact published tag commit. First verify its package, version and SHA-256 against the matching workflow receipt. A pre-merge AAB can have different bytes because it embeds the source commit.
 
 1. Confirm `app/build.gradle.kts` contains the intended package, versionName and candidate versionCode. Check all prior Play uploads and testing/production tracks before allocation; use a globally higher unused code. Do not reuse a versionCode already uploaded on any Play track or assume a dated example reflects the current next code.
 2. Record the candidate source SHA and the readiness AAB SHA-256 retained by Actions.
