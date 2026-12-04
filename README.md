@@ -73,6 +73,8 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Progress:** Set a day goal on a date-only count-up and optionally keep a short reset history.
 - **Languages:** English, Español, Català, 简体中文, and 日本語.
 
+The project website is also available in [English](https://countaway.cajapersonal.org/?lang=en), [Español](https://countaway.cajapersonal.org/es/), [Català](https://countaway.cajapersonal.org/ca/), [简体中文](https://countaway.cajapersonal.org/zh-hans/), and [日本語](https://countaway.cajapersonal.org/ja/). The [privacy policy](https://countaway.cajapersonal.org/privacy/) covers all five languages.
+
 ## Screenshots
 
 <table>
