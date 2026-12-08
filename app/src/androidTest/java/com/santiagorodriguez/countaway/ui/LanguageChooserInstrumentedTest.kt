@@ -15,7 +15,6 @@ import android.view.KeyEvent
 import android.widget.Button
 import android.widget.CheckedTextView
 import android.widget.TextView
-import android.view.ViewGroup
 import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -274,10 +273,7 @@ class LanguageChooserInstrumentedTest {
                     drainLocalizationIo()
                     scenario.onActivity { activity ->
                         assertEquals(if (chinese) "进度" else "進捗", activity.getString(R.string.progress_title))
-                        val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                        val scroll = root.getChildAt(0) as ViewGroup
-                        val form = scroll.getChildAt(0) as ViewGroup
-                        val summary = (form.getChildAt(2) as TextView).text.toString()
+                        val summary = activity.findViewById<TextView>(R.id.progressDetails).text.toString()
                         assertTrue(summary, summary.contains(if (chinese) "还剩 27 天" else "残り 27 日"))
                         // Capture the actual laid-out form. API 26 can return the
                         // activity's blank opening frame from UiAutomation here.

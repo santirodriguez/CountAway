@@ -110,6 +110,8 @@
     <string name="editor_change_icon">更换图标 · %1$s</string>
     <string name="progress_title">进度</string>
     <string name="progress_goal">目标天数（留空则取消目标）</string>
+    <string name="progress_toward_goal">已过 %1$d 天，目标 %2$d 天</string>
+    <string name="progress_history_title">重置记录</string>
     <string name="progress_record">记录今后的重置</string>
     <string name="progress_privacy">此设备最多保留最近 12 个已完成的计时周期。这些记录也会写入未加密的 JSON 备份。关闭记录后，已有历史不会被删除。</string>
     <string name="progress_clear">清除记录</string>

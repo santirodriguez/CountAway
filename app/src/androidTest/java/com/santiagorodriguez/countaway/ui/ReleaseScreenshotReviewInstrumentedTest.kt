@@ -481,7 +481,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             shell("wm density 280")
             SystemClock.sleep(500)
-            prefs.edit().putString("theme", "LIGHT").commit()
             val progressStart = CountdownTime.snapshot().today.minusDays(12)
             val reading = event("reading", labels.reading, progressStart, EventType.CUSTOM).copy(
                 countMode = CountMode.COUNT_UP,
@@ -496,37 +495,42 @@ class ReleaseScreenshotReviewInstrumentedTest {
             )
             repository.save(homeEvents + reading)
             drain()
-            ActivityScenario.launch<ProgressActivity>(
-                Intent(app, ProgressActivity::class.java).putExtra("event", reading.id)
-            ).use { scenario ->
-                drain()
-                scenario.onActivity { activity -> prepare(activity.window.decorView) }
-                capture("5-progress-light")
-                scenario.onActivity { activity ->
-                    val content = activity.findViewById<ViewGroup>(android.R.id.content)
-                    val scroll = content.getChildAt(0) as ScrollView
-                    val form = scroll.getChildAt(0) as ViewGroup
-                    val controls = (0 until form.childCount).map(form::getChildAt)
-                        .filterIsInstance<TextView>()
-                    val title = controls.single { it.text.toString() == labels.reading }
-                    val goal = controls.filterIsInstance<EditText>().single()
-                    val recording = controls.filterIsInstance<CheckBox>().single()
-                    val daysLeft = activity.resources.getQuantityString(R.plurals.progress_days, 18, 18)
-                    val remaining = activity.getString(R.string.progress_left, daysLeft)
-                    val summary = controls.single { it.text.endsWith(remaining) }
-                    val history = controls.single { it.text.lines().size == 2 }
-                    assertEquals("30", goal.text.toString())
-                    assertTrue(recording.isChecked)
-                    for (days in listOf(21, 14)) {
-                        val length = activity.resources.getQuantityString(R.plurals.progress_days, days, days)
-                        assertTrue(history.text.lines().any { it.endsWith(length) })
+            for ((theme, shot) in listOf("LIGHT" to "5-progress-light", "DARK" to "progress-dark-review-only")) {
+                prefs.edit().putString("theme", theme).commit()
+                ActivityScenario.launch<ProgressActivity>(
+                    Intent(app, ProgressActivity::class.java).putExtra("event", reading.id)
+                ).use { scenario ->
+                    drain()
+                    scenario.onActivity { activity -> prepare(activity.window.decorView) }
+                    capture(shot)
+                    scenario.onActivity { activity ->
+                        val title = activity.findViewById<TextView>(R.id.progressEventTitle)
+                        val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
+                        val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
+                        val current = activity.findViewById<TextView>(R.id.progressCurrent)
+                        val details = activity.findViewById<TextView>(R.id.progressDetails)
+                        val meter = activity.findViewById<android.widget.ProgressBar>(R.id.progressMeter)
+                        val history = activity.findViewById<TextView>(R.id.progressHistory)
+                        val daysLeft = activity.resources.getQuantityString(R.plurals.progress_days, 18, 18)
+                        assertEquals(labels.reading, title.text.toString())
+                        assertEquals("30", goal.text.toString())
+                        assertTrue(recording.isChecked)
+                        assertEquals(activity.getString(R.string.progress_toward_goal, 12, 30), current.text.toString())
+                        assertTrue(details.text.endsWith(activity.getString(R.string.progress_left, daysLeft)))
+                        assertEquals(30, meter.max)
+                        assertEquals(12, meter.progress)
+                        for (days in listOf(21, 14)) {
+                            val length = activity.resources.getQuantityString(R.plurals.progress_days, days, days)
+                            assertTrue(history.text.lines().any { it.endsWith(length) })
+                        }
+                        assertEntirelyVisible(title, "Progress event title ($theme)")
+                        assertEntirelyVisible(current, "Progress elapsed and goal ($theme)")
+                        assertEntirelyVisible(details, "Progress date and remaining days ($theme)")
+                        assertEntirelyVisible(goal, "Progress goal input ($theme)")
+                        assertEntirelyVisible(history, "Both completed periods ($theme)")
+                        assertEntirelyVisible(activity.findViewById(R.id.progressSave), "Progress save ($theme)")
+                        assertEntirelyVisible(activity.findViewById(R.id.progressCancel), "Progress cancel ($theme)")
                     }
-                    assertEntirelyVisible(title, "Progress event title")
-                    assertEntirelyVisible(goal, "Progress goal")
-                    assertEntirelyVisible(summary, "Progress summary")
-                    assertEntirelyVisible(history, "Both completed periods")
-                    val save = controls.single { it.text.toString() == activity.getString(R.string.action_save) }
-                    assertEntirelyVisible(save, "Progress save")
                 }
             }
 

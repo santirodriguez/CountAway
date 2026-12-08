@@ -78,18 +78,16 @@ class EditorPolishLayoutInstrumentedTest {
                 assertEquals("Progress screen font scale", 2f, actualScale, 0.01f)
                 drain()
                 scenario.onActivity { activity ->
-                    val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                    val scroll = root.getChildAt(0) as ScrollView
-                    val form = scroll.getChildAt(0) as ViewGroup
-                    val fields = (0 until form.childCount).map(form::getChildAt)
-                    val goal = fields.filterIsInstance<EditText>().single()
-                    val label = fields.filterIsInstance<TextView>().single { it.labelFor == goal.id }
+                    val form = activity.findViewById<ViewGroup>(R.id.progressForm)
+                    val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
+                    val label = activity.findViewById<TextView>(R.id.progressGoalLabel)
+                    assertEquals(goal.id, label.labelFor)
                     assertEquals(activity.getString(R.string.progress_goal), label.text.toString())
-                    val recording = fields.filterIsInstance<CheckBox>().single()
+                    val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
                     val node = recording.createAccessibilityNodeInfo()
                     assertTrue(node.isCheckable && node.isEnabled)
                     assertEquals(activity.getString(R.string.progress_record), node.text.toString())
-                    val presets = fields.filterIsInstance<ViewGroup>().single { it is android.widget.LinearLayout }
+                    val presets = activity.findViewById<ViewGroup>(R.id.progressPresets)
                     for (i in 0 until presets.childCount) {
                         val button = presets.getChildAt(i) as Button
                         assertTrue(button.isFocusable && button.isClickable)

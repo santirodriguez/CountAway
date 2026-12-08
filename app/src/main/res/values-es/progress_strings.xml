@@ -1,6 +1,8 @@
 <resources>
     <string name="progress_title">Progreso</string>
     <string name="progress_goal">Meta en días (dejá vacío para quitarla)</string>
+    <string name="progress_toward_goal">%1$d de %2$d días</string>
+    <string name="progress_history_title">Historial de reinicios</string>
     <string name="progress_record">Registrar los próximos reinicios</string>
     <string name="progress_privacy">Guardá los últimos 12 períodos completados en este dispositivo y en los backups JSON sin cifrar. Al desactivar el registro se conservan los períodos anteriores.</string>
     <string name="progress_clear">Borrar historial</string>

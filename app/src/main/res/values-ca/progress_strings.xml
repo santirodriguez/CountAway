@@ -1,6 +1,8 @@
 <resources>
     <string name="progress_title">Progrés</string>
     <string name="progress_goal">Objectiu en dies (deixa-ho buit per treure’l)</string>
+    <string name="progress_toward_goal">%1$d de %2$d dies</string>
+    <string name="progress_history_title">Historial de reinicis</string>
     <string name="progress_record">Registra els reinicis futurs</string>
     <string name="progress_privacy">Desa els últims 12 períodes completats al dispositiu i a les còpies JSON sense xifrar. Desactivar el registre conserva els períodes anteriors.</string>
     <string name="progress_clear">Esborra l’historial</string>

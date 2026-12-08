@@ -1,6 +1,8 @@
 <resources>
     <string name="progress_title">Progress</string>
     <string name="progress_goal">Day goal (leave empty to remove)</string>
+    <string name="progress_toward_goal">%1$d of %2$d days</string>
+    <string name="progress_history_title">Reset history</string>
     <string name="progress_record">Record future resets</string>
     <string name="progress_privacy">Keep the latest 12 completed intervals on this device and in plain JSON backups. Turning recording off keeps existing intervals.</string>
     <string name="progress_clear">Clear history</string>

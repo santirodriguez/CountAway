@@ -2,9 +2,15 @@ package com.santiagorodriguez.countaway.ui
 
 import android.app.AlertDialog
 import android.os.Bundle
-import android.text.InputFilter
-import android.text.InputType
-import android.widget.*
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.countdown.CountdownDateDomain
 import com.santiagorodriguez.countaway.countdown.CountdownTime
@@ -19,7 +25,9 @@ class ProgressActivity : BaseActivity() {
     private lateinit var event: CountdownEvent
     private lateinit var goal: EditText
     private lateinit var recording: CheckBox
-    private lateinit var summary: TextView
+    private lateinit var current: TextView
+    private lateinit var details: TextView
+    private lateinit var meter: ProgressBar
     private lateinit var history: TextView
     private var clearHistory = false
     private var saving = false
@@ -48,69 +56,51 @@ class ProgressActivity : BaseActivity() {
     }
 
     private fun showForm() {
-        val scroll = ScrollView(this)
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val gap = (20 * resources.displayMetrics.density).toInt()
-            setPadding(gap, gap, gap, gap)
-            isFocusableInTouchMode = true
-        }
-        scroll.addView(body)
-        setContentView(scroll)
-        InsetUtils.applySystemBarPadding(scroll)
-        fun label(text: String, size: Float) = TextView(this).also {
-            it.text = text
-            it.textSize = size
-            body.addView(it)
-        }
-        label(getString(R.string.progress_title), 24f)
-        label(EventTransport.preview(event.title), 18f)
-        summary = label("", 16f)
-        val caption = label(getString(R.string.progress_goal), 16f)
-        goal = EditText(this).apply {
-            id = android.view.View.generateViewId()
-            caption.labelFor = id
-            inputType = InputType.TYPE_CLASS_NUMBER
-            filters = arrayOf(InputFilter.LengthFilter(5))
-            setSingleLine(true)
+        setContentView(R.layout.activity_progress)
+        InsetUtils.applySystemBarPadding(findViewById(R.id.progressScroll))
+        findViewById<TextView>(R.id.progressEventTitle).text = EventTransport.preview(event.title)
+        current = findViewById(R.id.progressCurrent)
+        details = findViewById(R.id.progressDetails)
+        meter = findViewById(R.id.progressMeter)
+        goal = findViewById<EditText>(R.id.progressGoalInput).apply {
             setText(pending?.getString("goal") ?: event.progress.goalDays?.toString().orEmpty())
         }
-        body.addView(goal)
-        val choices = LinearLayout(this)
-        body.addView(choices)
-        for (days in listOf(7, 30, 100)) {
-            choices.addView(Button(this).apply {
+        for ((id, days) in listOf(
+            R.id.progressPresetWeek to 7,
+            R.id.progressPresetMonth to 30,
+            R.id.progressPresetHundred to 100,
+        )) {
+            findViewById<Button>(id).apply {
                 text = days.toString()
                 contentDescription = dayCount(days.toLong())
                 setOnClickListener { goal.setText(days.toString()) }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            }
         }
-        recording = CheckBox(this).apply {
-            setText(R.string.progress_record)
+        recording = findViewById<CheckBox>(R.id.progressRecording).apply {
             isChecked = pending?.getBoolean("recording") ?: event.progress.recording
         }
-        body.addView(recording)
-        label(getString(R.string.progress_privacy), 14f)
         clearHistory = pending?.getBoolean("clear") ?: false
-        history = label("", 16f)
+        history = findViewById(R.id.progressHistory)
         updateHistory()
-        if (event.progress.history.isNotEmpty()) body.addView(Button(this).apply {
-            setText(R.string.progress_clear)
-            setOnClickListener {
-                AlertDialog.Builder(this@ProgressActivity).setMessage(R.string.progress_clear_warning)
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .setPositiveButton(R.string.progress_clear) { _, _ ->
-                        clearHistory = true
-                        updateHistory()
-                    }.show()
+        if (event.progress.history.isNotEmpty()) {
+            findViewById<Button>(R.id.progressClear).apply {
+                visibility = View.VISIBLE
+                setOnClickListener {
+                    AlertDialog.Builder(this@ProgressActivity).setMessage(R.string.progress_clear_warning)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.progress_clear) { _, _ ->
+                            clearHistory = true
+                            updateHistory()
+                        }.show()
+                }
             }
-        })
-        body.addView(Button(this).apply { setText(R.string.action_save); setOnClickListener { save() } })
-        body.addView(Button(this).apply { setText(R.string.action_cancel); setOnClickListener { finish() } })
-        goal.addTextChangedListener(object : android.text.TextWatcher {
+        }
+        findViewById<Button>(R.id.progressSave).setOnClickListener { save() }
+        findViewById<Button>(R.id.progressCancel).setOnClickListener { finish() }
+        goal.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = updateSummary()
-            override fun afterTextChanged(s: android.text.Editable?) {}
+            override fun afterTextChanged(s: Editable?) {}
         })
         updateSummary()
     }
@@ -122,17 +112,28 @@ class ProgressActivity : BaseActivity() {
         if (!::goal.isInitialized) return
         val today = CountdownTime.snapshot().today
         val elapsed = ChronoUnit.DAYS.between(event.date, today)
-        val current = getString(if (elapsed < 0) R.string.progress_future else R.string.progress_elapsed,
-            dayCount(abs(elapsed)))
         val days = goal.text.toString().toIntOrNull()
         val target = days?.takeIf { it in 1..CountUpProgress.MAX_GOAL_DAYS }
             ?.let { event.date.plusDays(it.toLong()) }?.takeIf(CountdownDateDomain::contains)
-        summary.text = if (target == null) current else {
-            val left = ChronoUnit.DAYS.between(today, target)
-            val status = if (left > 0) getString(R.string.progress_left, dayCount(left))
-                else getString(R.string.progress_reached)
-            listOf(current, dateFormat.format(target), status).joinToString(" · ")
+        current.text = when {
+            elapsed < 0 -> getString(R.string.progress_future, dayCount(abs(elapsed)))
+            target != null && days != null -> getString(R.string.progress_toward_goal, elapsed, days)
+            else -> getString(R.string.progress_elapsed, dayCount(elapsed))
         }
+        if (target == null || days == null) {
+            meter.visibility = View.GONE
+            details.visibility = View.GONE
+            return
+        }
+        meter.max = days
+        meter.progress = elapsed.coerceIn(0L, days.toLong()).toInt()
+        meter.visibility = View.VISIBLE
+        val left = ChronoUnit.DAYS.between(today, target)
+        val status = if (left > 0) getString(R.string.progress_left, dayCount(left))
+            else getString(R.string.progress_reached)
+        val date = getString(R.string.progress_target_date, dateFormat.format(target))
+        details.text = listOf(date, status).joinToString(" · ")
+        details.visibility = View.VISIBLE
     }
 
     private fun updateHistory() {

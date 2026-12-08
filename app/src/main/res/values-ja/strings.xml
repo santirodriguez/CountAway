@@ -110,6 +110,8 @@
     <string name="editor_change_icon">アイコンを変更 · %1$s</string>
     <string name="progress_title">進捗</string>
     <string name="progress_goal">目標日数（空欄で目標を解除）</string>
+    <string name="progress_toward_goal">%2$d 日のうち %1$d 日</string>
+    <string name="progress_history_title">リセット履歴</string>
     <string name="progress_record">今後のリセットを記録</string>
     <string name="progress_privacy">完了した期間は直近の 12 件まで端末に保存し、暗号化されていない JSON バックアップにも含めます。記録をオフにしても、保存済みの履歴は残ります。</string>
     <string name="progress_clear">履歴を消去</string>
