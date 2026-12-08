@@ -13,6 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ListView
@@ -498,6 +499,60 @@ class HomeEventActionsInstrumentedTest {
             assertTrue(saved.progress.recording)
             assertTrue(saved.progress.history.isEmpty())
         }
+    }
+
+    @Test fun progressCanBeConfiguredBeforeFirstSaveAndEditedWithoutLosingHistory() = isolated {
+        repository.save(emptyList())
+        ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java)).use { scenario ->
+            drain()
+            scenario.onActivity {
+                assertEquals(View.GONE, it.findViewById<View>(R.id.editorProgressSection).visibility)
+                it.findViewById<Button>(R.id.modeButton).performClick()
+            }
+            onView(withText(R.string.count_mode_up)).inRoot(isDialog()).perform(click())
+            scenario.onActivity {
+                assertEquals(View.VISIBLE, it.findViewById<View>(R.id.editorProgressSection).visibility)
+                it.findViewById<EditText>(R.id.titleInput).setText("Progress on creation")
+                it.findViewById<EditText>(R.id.editorGoalInput).setText("30")
+                it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked = true
+            }
+            scenario.recreate()
+            drain()
+            scenario.onActivity {
+                assertEquals("30", it.findViewById<EditText>(R.id.editorGoalInput).text.toString())
+                assertTrue(it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked)
+                it.findViewById<Button>(R.id.saveButton).performClick()
+            }
+            drain()
+        }
+        val created = events().single()
+        assertEquals(CountUpProgress(goalDays = 30, recording = true), created.progress)
+        val history = listOf(CompletedInterval(created.date.minusDays(10), created.date))
+        val existing = created.copy(progress = created.progress.copy(history = history))
+        repository.save(listOf(existing))
+        val intent = Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_EVENT_ID, existing.id)
+        ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+            drain()
+            scenario.onActivity {
+                val input = it.findViewById<EditText>(R.id.editorGoalInput)
+                val recording = it.findViewById<CheckBox>(R.id.editorRecordResets)
+                val save = it.findViewById<Button>(R.id.saveButton)
+                assertEquals("30", input.text.toString())
+                assertTrue(recording.isChecked)
+                input.setText("36500")
+                save.performClick()
+                assertNotNull(input.error)
+            }
+            assertEquals(listOf(existing), events())
+            scenario.onActivity {
+                it.findViewById<EditText>(R.id.editorGoalInput).setText("")
+                it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked = false
+                it.findViewById<Button>(R.id.saveButton).performClick()
+            }
+            drain()
+        }
+        assertEquals(listOf(existing.copy(progress = CountUpProgress(history = history))), events())
     }
 
     private fun actionButton(activity: MainActivity): View =

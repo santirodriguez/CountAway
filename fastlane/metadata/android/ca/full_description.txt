@@ -8,7 +8,7 @@ Els esdeveniments de compte enrere es poden repetir cada setmana, cada mes o cad
 
 Reinicia a avui els comptadors ascendents sense hora des de la pantalla inicial, amb confirmació i opció de desfer. Comparteix esdeveniments com a imatges locals, importa o exporta còpies JSON manualment i tria entre English, Español, Català, 简体中文, 日本語 o l'idioma del sistema.
 
-Obre Progrés en un comptador ascendent sense hora per fixar un objectiu en dies. Si actives el registre dels reinicis, pots conservar els darrers 12 períodes completats.
+En crear o editar un comptador de dies transcorreguts sense hora, pots fixar un objectiu en dies i activar el registre dels reinicis. Obre Progrés per veure la data objectiu i els darrers 12 períodes completats.
 
 Les còpies automàtiques dels esdeveniments són opcionals i estan desactivades fins que les habilites. Els fitxers JSON verificats es desen a Descàrregues/CountAway a Android 10 o superior, o a una carpeta que triïs. A Android 8–9 has de seleccionar una carpeta. Ja Queda Poc procura conservar set còpies diferents verificades quan és segur eliminar les anteriors; restaura els esdeveniments amb Importa.
 

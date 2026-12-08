@@ -1,1 +1,1 @@
-Abrí Progreso en un contador ascendente sin hora para fijar una meta en días y ver cuándo la alcanzás. Si activás el registro, podés conservar hasta 12 períodos completados al reiniciar. Ya Estamos suma chino simplificado y japonés.
+Al crear o editar un contador de Días transcurridos sin hora, podés fijar una meta en días y activar el historial de reinicios. Abrí Progreso para ver la fecha objetivo y hasta 12 períodos completados. Ya Estamos suma chino simplificado y japonés.

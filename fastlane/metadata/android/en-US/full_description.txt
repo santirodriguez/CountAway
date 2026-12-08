@@ -8,7 +8,7 @@ Count-down events can optionally repeat weekly, monthly, or yearly. Monthly date
 
 Reset an eligible date-only count-up to today from Home, with confirmation and Undo. Share an event as a local image card, import or export JSON backups manually, and switch between English, Español, Català, 简体中文, and 日本語 or follow the system language.
 
-Open Progress on a date-only count-up to set a day goal. If you turn on reset recording, you can keep the latest 12 completed intervals.
+Set a day goal and optionally enable reset recording when creating or editing a date-only count-up. Open Progress to see the target date and the latest 12 completed intervals.
 
 Automatic event backups are optional and off until you enable them. Verified JSON copies go to Downloads/CountAway by default on Android 10+, or to a folder you choose. Android 8–9 asks you to select a folder. CountAway aims to keep seven distinct verified copies when safe cleanup is available; restore events with Import.
 

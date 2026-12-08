@@ -8,7 +8,7 @@ Los eventos de cuenta regresiva pueden repetirse cada semana, cada mes o cada a�
 
 Reiniciá a hoy los contadores ascendentes sin hora desde Inicio, con confirmación y opción de deshacer. Compartí eventos como imágenes locales, importá o exportá copias JSON manualmente y elegí entre English, Español, Català, 简体中文, 日本語 o el idioma del sistema.
 
-Abrí Progreso en un contador ascendente sin hora para fijar una meta en días. Si activás el registro de reinicios, podés conservar los últimos 12 períodos completados.
+Al crear o editar un contador de Días transcurridos sin hora, podés fijar una meta en días y activar el registro de reinicios. Abrí Progreso para ver la fecha objetivo y los últimos 12 períodos completados.
 
 Las copias automáticas de eventos son opcionales y están desactivadas hasta que las habilitás. Los archivos JSON verificados se guardan en Descargas/CountAway en Android 10 o superior, o en una carpeta que elijas. En Android 8–9 tenés que seleccionar una carpeta. Ya Estamos procura conservar siete copias distintas verificadas cuando es seguro borrar las anteriores; restaurá los eventos con Importar.
 
