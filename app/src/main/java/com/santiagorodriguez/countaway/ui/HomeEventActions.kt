@@ -33,7 +33,7 @@ internal class HomeEventActions(
     val session: Session,
     private val edit: (CountdownEvent) -> Unit,
     private val addWidget: (CountdownEvent) -> Unit,
-    private val refresh: () -> Unit,
+    private val refresh: (rebuildRows: Boolean) -> Unit,
 ) {
     internal data class DateTransition(
         val before: CountdownEvent,
@@ -189,7 +189,7 @@ internal class HomeEventActions(
             val target = DateOnlyResetPolicy.reset(event, actualToday, allowGoalRemoval = removeGoal)
             dialog.dismiss()
             if (target != null) startDateChange(DateTransition(event, target, isUndo = false))
-            else refresh()
+            else refresh(false)
         }
     }
 
@@ -305,7 +305,7 @@ internal class HomeEventActions(
         }.onFailure {
             Toast.makeText(activity, R.string.data_delete_failed, Toast.LENGTH_LONG).show()
         }
-        refresh()
+        refresh(false)
     }
 
     private fun consumeDateChangeResult() {
@@ -313,7 +313,8 @@ internal class HomeEventActions(
         val result = session.dateChange.takeResult() ?: return
         val change = session.transition ?: return
         session.transition = null
-        when (result.getOrNull()) {
+        val outcome = result.getOrNull()
+        when (outcome) {
             CountdownMutationResult.APPLIED -> {
                 if (change.isUndo) {
                     session.undoableReset = null
@@ -330,8 +331,9 @@ internal class HomeEventActions(
                 if (change.isUndo) R.string.event_reset_undo_failed else R.string.event_reset_failed,
                 Toast.LENGTH_LONG).show()
         }
+        refresh(outcome == CountdownMutationResult.APPLIED)
         renderUndo()
-        if (result.getOrNull() == CountdownMutationResult.APPLIED && !change.isUndo) {
+        if (outcome == CountdownMutationResult.APPLIED && !change.isUndo) {
             val bar = activity.findViewById<View>(R.id.homeResetUndoBar)
             bar.post {
                 if (bar.isShown && !activity.isDestroyed) {
@@ -340,6 +342,5 @@ internal class HomeEventActions(
                 }
             }
         }
-        refresh()
     }
 }

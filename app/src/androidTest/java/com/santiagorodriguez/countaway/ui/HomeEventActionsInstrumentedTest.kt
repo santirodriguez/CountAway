@@ -406,6 +406,8 @@ class HomeEventActionsInstrumentedTest {
             drain()
             assertArrayEquals(originalBytes, file.readBytes())
 
+            lateinit var preResetRow: View
+            scenario.onActivity { preResetRow = actionButton(it) }
             openReset()
             onView(withId(android.R.id.button1)).inRoot(isDialog())
                 .check(matches(withText(R.string.event_reset_without_goal_action))).perform(click())
@@ -414,8 +416,18 @@ class HomeEventActionsInstrumentedTest {
                 goalDays = null, history = listOf(CompletedInterval(start, today)) + history)
             assertEquals(listOf(source.copy(date = today, progress = expectedProgress)), events())
 
+            onView(withId(R.id.eventTitle)).check(matches(withText(source.title)))
+            lateinit var resetRow: View
+            scenario.onActivity {
+                resetRow = actionButton(it)
+                assertNotSame("Reset must bind a fresh Home row", preResetRow, resetRow)
+            }
             onView(withId(R.id.homeResetUndoButton)).perform(click())
             drain()
+            onView(withId(R.id.eventTitle)).check(matches(withText(source.title)))
+            scenario.onActivity {
+                assertNotSame("Undo must bind a fresh Home row", resetRow, actionButton(it))
+            }
             assertEquals(listOf(source), events())
             assertArrayEquals(originalBytes, file.readBytes())
         }
