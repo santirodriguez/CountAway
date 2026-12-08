@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
@@ -504,6 +505,16 @@ class ReleaseScreenshotReviewInstrumentedTest {
                     scenario.onActivity { activity -> prepare(activity.window.decorView) }
                     capture(shot)
                     scenario.onActivity { activity ->
+                        val expectedNightMode = if (theme == "DARK") {
+                            Configuration.UI_MODE_NIGHT_YES
+                        } else {
+                            Configuration.UI_MODE_NIGHT_NO
+                        }
+                        assertEquals(
+                            "Progress screenshot theme",
+                            expectedNightMode,
+                            activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,
+                        )
                         val title = activity.findViewById<TextView>(R.id.progressEventTitle)
                         val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
                         val recording = activity.findViewById<CheckBox>(R.id.progressRecording)

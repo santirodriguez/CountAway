@@ -25,10 +25,13 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.pressKey
+import androidx.test.espresso.action.ViewActions.swipeUp
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.hasFocus
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -98,8 +101,8 @@ class EditorPolishLayoutInstrumentedTest {
                     }
                     capture(form, "progress-large-text")
                 }
-                onView(androidx.test.espresso.matcher.ViewMatchers.withText(R.string.action_cancel))
-                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), androidx.test.espresso.action.ViewActions.click())
+                onView(withId(R.id.progressScroll)).perform(swipeUp(), swipeUp())
+                onView(withId(R.id.progressCancel)).check(matches(isCompletelyDisplayed())).perform(click())
             }
         } finally {
             repository.deleteEvent(event)
