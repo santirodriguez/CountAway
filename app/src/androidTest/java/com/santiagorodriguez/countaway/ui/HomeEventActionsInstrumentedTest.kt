@@ -49,6 +49,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
@@ -377,6 +378,45 @@ class HomeEventActionsInstrumentedTest {
                 if (error != null) throw error
                 assertEquals(View.GONE, view.visibility)
             }
+        }
+    }
+
+    @Test fun resetWithOutOfRangeGoalRequiresConfirmationAndUndoRestoresIt() = isolated {
+        val today = CountdownTime.snapshot().today
+        val start = LocalDate.of(2000, 1, 1)
+        val history = listOf(CompletedInterval(start.minusDays(10), start))
+        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = start,
+            progress = CountUpProgress(CountUpProgress.MAX_GOAL_DAYS, recording = true, history = history))
+        repository.save(listOf(source))
+        val file = File(context.filesDir, "countaways.json")
+        val originalBytes = file.readBytes()
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            fun openReset() {
+                scenario.onActivity { actionButton(it).performClick() }
+                onView(withId(R.id.home_event_reset_today)).perform(click())
+            }
+
+            openReset()
+            onView(withText(org.hamcrest.Matchers.containsString(
+                context.getString(R.string.event_reset_without_goal_warning))))
+                .inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
+            drain()
+            assertArrayEquals(originalBytes, file.readBytes())
+
+            openReset()
+            onView(withId(android.R.id.button1)).inRoot(isDialog())
+                .check(matches(withText(R.string.event_reset_without_goal_action))).perform(click())
+            drain()
+            val expectedProgress = source.progress.copy(
+                goalDays = null, history = listOf(CompletedInterval(start, today)) + history)
+            assertEquals(listOf(source.copy(date = today, progress = expectedProgress)), events())
+
+            onView(withId(R.id.homeResetUndoButton)).perform(click())
+            drain()
+            assertEquals(listOf(source), events())
+            assertArrayEquals(originalBytes, file.readBytes())
         }
     }
 

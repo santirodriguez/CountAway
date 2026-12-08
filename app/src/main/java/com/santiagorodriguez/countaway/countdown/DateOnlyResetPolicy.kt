@@ -16,6 +16,18 @@ object DateOnlyResetPolicy {
             event.reminder == ReminderOption.OFF &&
             event.date != today
 
-    fun reset(event: CountdownEvent, today: LocalDate): CountdownEvent? =
-        if (canReset(event, today)) event.copy(date = today, progress = event.progress.afterReset(event.date, today)) else null
+    fun requiresGoalRemoval(event: CountdownEvent, today: LocalDate): Boolean =
+        event.progress.goalDate(today)?.let { !CountdownDateDomain.contains(it) } == true
+
+    fun reset(
+        event: CountdownEvent,
+        today: LocalDate,
+        allowGoalRemoval: Boolean = false,
+    ): CountdownEvent? {
+        if (!canReset(event, today)) return null
+        val removeGoal = requiresGoalRemoval(event, today)
+        if (removeGoal && !allowGoalRemoval) return null
+        val progress = event.progress.afterReset(event.date, today)
+        return event.copy(date = today, progress = if (removeGoal) progress.copy(goalDays = null) else progress)
+    }
 }

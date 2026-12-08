@@ -161,11 +161,12 @@ internal class HomeEventActions(
         if (!DateOnlyResetPolicy.canReset(event, displayedToday) ||
             session.dateChange.running || session.deletion.running || confirmation != null) return
 
+        var removeGoal = DateOnlyResetPolicy.requiresGoalRemoval(event, displayedToday)
         val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.event_reset_confirm_title)
-            .setMessage(resetMessage(event, displayedToday))
+            .setMessage(resetMessage(event, displayedToday, removeGoal))
             .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.event_reset_confirm_action, null)
+            .setPositiveButton(resetActionLabel(removeGoal), null)
             .create()
         confirmation = dialog
         dialog.setOnDismissListener {
@@ -180,25 +181,32 @@ internal class HomeEventActions(
             // Do not silently commit a different date if the calendar changed while confirming.
             if (actualToday != displayedToday) {
                 displayedToday = actualToday
-                dialog.setMessage(resetMessage(event, actualToday))
+                removeGoal = DateOnlyResetPolicy.requiresGoalRemoval(event, actualToday)
+                dialog.setMessage(resetMessage(event, actualToday, removeGoal))
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(resetActionLabel(removeGoal))
                 return@setOnClickListener
             }
-            val target = DateOnlyResetPolicy.reset(event, actualToday)
+            val target = DateOnlyResetPolicy.reset(event, actualToday, allowGoalRemoval = removeGoal)
             dialog.dismiss()
             if (target != null) startDateChange(DateTransition(event, target, isUndo = false))
             else refresh()
         }
     }
 
-    private fun resetMessage(event: CountdownEvent, today: LocalDate): String {
+    private fun resetActionLabel(removeGoal: Boolean): Int =
+        if (removeGoal) R.string.event_reset_without_goal_action else R.string.event_reset_confirm_action
+
+    private fun resetMessage(event: CountdownEvent, today: LocalDate, removeGoal: Boolean): String {
         val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(activity.resources.configuration.locales[0])
-        return activity.getString(
+        val message = activity.getString(
             R.string.event_reset_confirm_message,
             EventTransport.preview(event.title),
             dateFormat.format(event.date),
             dateFormat.format(today),
         )
+        if (!removeGoal) return message
+        return message + "\n\n" + activity.getString(R.string.event_reset_without_goal_warning)
     }
 
     private fun startDateChange(change: DateTransition) {

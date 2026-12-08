@@ -302,6 +302,8 @@
     <string name="event_reset_confirm_title">重置计时？</string>
     <string name="event_reset_confirm_message">将“%1$s”的开始日期从 %2$s 改为 %3$s？</string>
     <string name="event_reset_confirm_action">重置</string>
+    <string name="event_reset_without_goal_action">重置并移除目标</string>
+    <string name="event_reset_without_goal_warning">新的目标日期将超出支持范围。重置后将移除目标。</string>
     <string name="event_reset_undo_message">“%1$s”的开始日期已设为今天</string>
     <string name="event_reset_undo_action">撤销</string>
     <string name="event_reset_dismiss">关闭重置提示</string>

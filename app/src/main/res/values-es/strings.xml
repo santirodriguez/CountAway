@@ -140,6 +140,8 @@
     <string name="event_reset_confirm_title">¿Reiniciar contador?</string>
     <string name="event_reset_confirm_message">¿Cambiar «%1$s» del %2$s al %3$s?</string>
     <string name="event_reset_confirm_action">Reiniciar</string>
+    <string name="event_reset_without_goal_action">Reiniciar sin meta</string>
+    <string name="event_reset_without_goal_warning">La nueva fecha objetivo quedaría fuera del rango admitido. Si reiniciás, se quitará la meta.</string>
     <string name="event_reset_undo_message">Reiniciado hoy: %1$s</string>
     <string name="event_reset_undo_action">Deshacer</string>
     <string name="event_reset_dismiss">Cerrar aviso de reinicio</string>
