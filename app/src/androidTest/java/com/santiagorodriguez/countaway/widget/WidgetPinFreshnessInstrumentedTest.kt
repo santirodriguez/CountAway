@@ -11,8 +11,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
+import androidx.test.espresso.matcher.ViewMatchers.Visibility
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
@@ -196,9 +199,12 @@ class WidgetPinFreshnessInstrumentedTest {
                 }
                 val input = onView(withId(R.id.widgetCustomizeHexInput)).inRoot(isDialog())
                 val apply = onView(withText(R.string.widget_customize_apply)).inRoot(isDialog())
+                val error = onView(withId(R.id.widgetCustomizeHexError)).inRoot(isDialog())
                 input.perform(replaceText("#123"))
                 apply.perform(click())
+                error.check(matches(withEffectiveVisibility(Visibility.VISIBLE)))
                 input.perform(replaceText("#B8c7D2"))
+                error.check(matches(withEffectiveVisibility(Visibility.GONE)))
                 apply.perform(click())
                 scenario.onActivity { activity ->
                     val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)

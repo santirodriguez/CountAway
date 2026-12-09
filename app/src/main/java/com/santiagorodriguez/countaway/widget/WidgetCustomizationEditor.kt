@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -172,10 +173,18 @@ internal class WidgetCustomizationEditor(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
+        val errorMessage = TextView(activity).apply {
+            id = R.id.widgetCustomizeHexError
+            setText(R.string.widget_customize_invalid_hex)
+            setTextColor(activity.getColor(R.color.danger))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
         val input = EditText(activity).apply {
             id = R.id.widgetCustomizeHexInput
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             setHint(R.string.widget_customize_hex_hint)
             contentDescription = activity.getString(R.string.widget_customize_hex_hint)
             setText(draft ?: role.read(value)?.let(::formatHex).orEmpty())
@@ -183,7 +192,7 @@ internal class WidgetCustomizationEditor(
                 override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
                 override fun afterTextChanged(text: Editable?) {
-                    if (error != null) error = null
+                    errorMessage.visibility = View.GONE
                 }
             })
         }
@@ -208,6 +217,7 @@ internal class WidgetCustomizationEditor(
         choice(R.string.widget_customize_white, 0xFFFFFF)
         content.addView(label)
         content.addView(input, LinearLayout.LayoutParams(-1, -2))
+        content.addView(errorMessage, LinearLayout.LayoutParams(-1, -2))
         content.isFocusableInTouchMode = true
         val scroll = ScrollView(activity).apply { addView(content) }
         val dialog = AlertDialog.Builder(activity)
@@ -224,16 +234,21 @@ internal class WidgetCustomizationEditor(
         }
         dialog.show()
         content.requestFocus()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+        fun applyColor() {
             val rgb = parseHex(input.text.toString())
             if (rgb == null) {
-                input.error = activity.getString(R.string.widget_customize_invalid_hex)
-                input.requestFocus()
-            } else {
-                change(role.write(value, rgb))
-                clearPicker()
-                dialog.dismiss()
+                errorMessage.visibility = View.VISIBLE
+                return
             }
+            change(role.write(value, rgb))
+            clearPicker()
+            dialog.dismiss()
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { applyColor() }
+        input.setOnEditorActionListener { _, action, _ ->
+            if (action != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            applyColor()
+            true
         }
     }
 
