@@ -26,6 +26,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import org.junit.Assert.*
+import org.junit.Assume.assumeNotNull
 import org.junit.Test
 
 /** Compiled against both versions so the fixture uses the original provider and storage code. */
@@ -65,6 +66,7 @@ class WidgetUpgradeInstrumentedTest {
     @IsolatedStoreScreenshot
     fun preserveBoundWidgetsAcrossPackageReplacement() {
         val stage = InstrumentationRegistry.getArguments().getString("widgetUpgradeStage")
+        assumeNotNull(stage)
         check(stage == "before" || stage == "after")
         val user = shell("am get-current-user").toInt()
         val ids = if (stage == "before") {

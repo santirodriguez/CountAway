@@ -121,7 +121,9 @@ jobs:
           if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             base=$(git hash-object -w -t tree /dev/null)
           fi
-          changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt)
+          changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml \
+            app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt \
+            app/src/androidTest/java/com/santiagorodriguez/countaway/widget/WidgetUpgradeInstrumentedTest.kt)
           if [ -n "$changed" ]; then
             echo "CAPTURE_STORE_SCREENSHOTS=true" >> "$GITHUB_ENV"
           fi

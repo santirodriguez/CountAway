@@ -17,7 +17,7 @@ This is the **default procedure for every future CountAway version**, not a one-
 ## Distribution baseline
 
 - applicationId: `com.santiagorodriguez.countaway`
-- Public GitHub predecessor used for 1.2.8 upgrade validation: **1.2.7 / versionCode 16** (tag `v1.2.7` at `8b328965bb9635cdb7c26a27a25187cfb1f1c68a`). This does not independently establish the currently published Play version.
+- Public GitHub predecessor for the 1.2.9 candidate: **1.2.8 / versionCode 17** (tag `v1.2.8` at `c7266af4b5da31acb87f4b5b8247242210f2cfea`). Play Console is authoritative for available version codes.
 - First Google Play Production release: **1.2.3 / versionCode 12**, confirmed publicly available on 2026-10-30.
 - Google Play 1.2.4 / versionCode 13: the maintainer confirmed Production publication after Google's approval and Managed publishing on 2026-10-31, together with the English, Spanish and Catalan listing changes. Independent Play-delivered install/update verification was not recorded. For later changes, the live Console remains authoritative.
 - minSdk: 26
@@ -174,13 +174,13 @@ Required Play export checks:
 
 Do not stretch or repaint an old screenshot to satisfy dimensions. Capture a suitable final-candidate viewport and export it without changing the represented UI.
 
-Store locale mapping comes from `app/src/main/res/xml/supported_languages.xml`. Current mapping is English -> Play `en-US`, Spanish -> Play `es-419`, and Catalan -> Play `ca`. F-Droid keeps its existing `en-US` / `es` / `ca` metadata directories; do not rename those directories for Play.
+Store locale mapping comes from `app/src/main/res/xml/supported_languages.xml`. Play maps English to `en-US`, Spanish to `es-419`, Catalan to `ca`, Simplified Chinese to `zh-CN`, and Japanese to `ja-JP`. Keep Fastlane directories as `en-US`, `es`, `ca`, `zh-CN`, and `ja`.
 
 The existing Fastlane icon and feature graphic remain source/distribution assets and are not rewritten merely for Play. CI and the Release workflow create visually identical Play derivatives with `scripts/prepare-play-assets.py`: the 512×512 icon is encoded as 32-bit RGBA with opaque alpha, and the 1024×500 feature graphic is encoded as 24-bit RGB. The generator decodes both source and output and fails if any visible RGB pixel changes. Generated release derivatives are retained under `play-readiness/store-assets/`.
 
 Phone screenshots have a single canonical **release-evidence** source for F-Droid, the README, and Play: `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` through `6.png`. The release-evidence set retains approved, unmodified captures of unchanged UI; the version-specific About image is updated from the actual candidate when approved. All six files must remain genuine 1080×1920 (9:16), 24-bit RGB PNGs. The earlier accepted v1.2.4 files are historical; their indexed-to-RGB conversion preserved every visible RGB pixel, but they are no longer the current canonical set. Keep the six filenames and order stable unless the README and release checks are deliberately updated together. For the published v1.2.4 Play storefront, the maintainer selected five accurate, version-neutral images and intentionally omitted the About/version capture (`4.png`); `6.png` shows launcher widgets. That storefront selection remains separately managed in Play Console, and newer repository images require an authorized upload to appear there. For future releases, inspect whether existing storefront images remain accurate, and retain accepted current-version captures as release evidence. Never distort, pad or repaint screenshot content.
 
-For 1.2.8, use the five version-neutral slots `1.png`, `2.png`, `3.png`, `5.png`, and `6.png` for the proposed Play storefront set in each locale. They show Home, the event editor, widget style setup, Progress, and widgets on the Android launcher. Keep the About screen (`4.png`) in the six-image canonical set used by Fastlane and the README.
+For a storefront refresh, use the five version-neutral slots `1.png`, `2.png`, `3.png`, `5.png`, and `6.png` for the proposed Play storefront set in each locale. They show Home, the event editor, widget style setup, Progress, and widgets on the Android launcher. Keep the About screen (`4.png`) in the six-image canonical set used by Fastlane and the README.
 
 For an approved localized screenshot refresh, capture all six matching roles from the same app source for **English (`en-US`), Español (`es`), Català (`ca`), 简体中文 (`zh-CN`), and 日本語 (`ja`)**. The Android CI native-capture job produces a reviewed, checksum-manifested, pixel-unchanged ZIP with 30 files at `fastlane/metadata/android/<locale>/images/phoneScreenshots/{1..6}.png`; its language tags map to Play `en-US`, `es-419`, `ca`, `zh-CN`, and `ja-JP`. Slot 6 must be an actual configured Android launcher widget, not the in-app preview or an unfinished placeholder. Download the source-bound CI artifact, inspect **all** original PNGs at full resolution and obtain maintainer approval before promoting their exact bytes to the release branch; the handoff ZIP itself is not a publication or automatic commit. Upload missing binary files manually when the GitHub connector cannot safely preserve original bytes.
 
@@ -195,7 +195,7 @@ find play-readiness/store-assets/phoneScreenshots -name '*.png' -print0 |
 (cd play-readiness/store-assets && sha256sum -c phoneScreenshots.sha256)
 ```
 
-Android CI and the release workflow stage the canonical screenshots. CountAway 1.2.8 has 30 images, six per locale. Draft preparation requires all five sets. The staging helper rejects incomplete or malformed sets and verifies its output against the canonical PNG bytes. The canonical files are never modified by this helper. Google Play Console still requires the maintainer to upload them; it does not automatically read Fastlane screenshots from GitHub.
+Android CI and the release workflow stage the canonical screenshots. The canonical set has 30 images, six per locale. Draft preparation requires all five sets. The staging helper rejects incomplete or malformed sets and verifies its output against the canonical PNG bytes. The canonical files are never modified by this helper. Google Play Console still requires the maintainer to upload them; it does not automatically read Fastlane screenshots from GitHub.
 
 PNG exports can be checked with `python3 scripts/verify-play-assets.py <icon|feature|screenshot> <file>...`. JPEG screenshot exports remain valid Play inputs and should be inspected with an image tool before submission. Final screenshots are not generated or altered by this pipeline; they must still be genuine exact-candidate captures.
 
