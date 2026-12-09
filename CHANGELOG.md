@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.8
+
+- Set a day goal and enable reset recording when creating or editing a date-only count-up. Open Progress for the target date, remaining days, and up to 12 completed intervals.
+- If resetting would move the goal outside the supported date range, confirm a reset without a goal or cancel. Undo restores the previous start date, goal, and history.
+- Use CountAway in Simplified Chinese (光阴计) or Japanese (時かぞえ), with updated wordmarks in all five languages.
+- Preserve typed minutes when confirming the native time picker.
+
 ## 1.2.7
 
 - Add and preview widgets directly from an event on Home. Choose the original Days Card or a timed format: Days + hours, Only hours, or Full counter.

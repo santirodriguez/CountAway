@@ -148,6 +148,8 @@
     <string name="event_reset_confirm_title">Reset counter?</string>
     <string name="event_reset_confirm_message">Change %1$s from %2$s to %3$s?</string>
     <string name="event_reset_confirm_action">Reset</string>
+    <string name="event_reset_without_goal_action">Reset without goal</string>
+    <string name="event_reset_without_goal_warning">The new target date would be outside the supported range. Resetting will remove the goal.</string>
     <string name="event_reset_undo_message">Reset to today: %1$s</string>
     <string name="event_reset_undo_action">Undo</string>
     <string name="event_reset_dismiss">Dismiss reset notice</string>

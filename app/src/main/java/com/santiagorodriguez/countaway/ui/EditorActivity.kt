@@ -21,6 +21,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.Spinner
@@ -39,6 +40,7 @@ import com.santiagorodriguez.countaway.data.CountdownMutationResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.CountdownValidation
 import com.santiagorodriguez.countaway.model.CountMode
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import com.santiagorodriguez.countaway.model.CountUpPreset
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventIcon
@@ -87,6 +89,9 @@ class EditorActivity : BaseActivity() {
     private lateinit var reminderSpinner: Spinner
     private lateinit var scheduleSummary: TextView
     private lateinit var temporalInvalidationController: TemporalInvalidationController
+    private lateinit var progressSection: View
+    private lateinit var goalInput: EditText
+    private lateinit var recordResets: CheckBox
     private var existingEvent: CountdownEvent? = null
     private var selectedDate: LocalDate = CountdownTime.snapshot().today.plusDays(1)
     private var selectedTime: LocalTime? = null
@@ -161,6 +166,9 @@ class EditorActivity : BaseActivity() {
         repeatSpinner = findViewById(R.id.repeatSpinner)
         reminderSpinner = findViewById(R.id.reminderSpinner)
         scheduleSummary = findViewById(R.id.editorScheduleSummary)
+        progressSection = findViewById(R.id.editorProgressSection)
+        goalInput = findViewById(R.id.editorGoalInput)
+        recordResets = findViewById(R.id.editorRecordResets)
         registerBackCallback()
         temporalInvalidationController = TemporalInvalidationController(this) { snapshot ->
             if (editorInitialized) {
@@ -232,6 +240,9 @@ class EditorActivity : BaseActivity() {
             }
             EventCopyDraft.create(source, session.id, session.createdAt)
         } else null
+        val initialProgress = (existingEvent ?: copy)?.progress
+        goalInput.setText(initialProgress?.goalDays?.toString().orEmpty())
+        recordResets.isChecked = initialProgress?.recording == true
         findViewById<TextView>(R.id.editorHeading).setText(
             when {
                 existingEvent != null -> R.string.event_edit_title
@@ -352,6 +363,8 @@ class EditorActivity : BaseActivity() {
             outState.putBoolean(STATE_DATE_CHOSEN, dateChosen)
             outState.putBoolean(STATE_TYPE_CHOSEN, typeChosen)
             outState.putBoolean(STATE_MODE_CONFIRMATION, pendingCountUpConfirmation)
+            outState.putString(STATE_PROGRESS_GOAL, goalInput.text.toString())
+            outState.putBoolean(STATE_PROGRESS_RECORDING, recordResets.isChecked)
         }
         session.writeState(outState)
         super.onSaveInstanceState(outState)
@@ -405,6 +418,14 @@ class EditorActivity : BaseActivity() {
         val visibility = if (selectedCountMode == CountMode.COUNT_UP) View.GONE else View.VISIBLE
         findViewById<View>(R.id.repeatSection).visibility = visibility
         findViewById<View>(R.id.reminderSection).visibility = visibility
+        renderProgressOptions()
+    }
+
+    private fun supportsProgress(): Boolean =
+        selectedCountMode == CountMode.COUNT_UP && selectedTime == null
+
+    private fun renderProgressOptions() {
+        progressSection.visibility = if (supportsProgress()) View.VISIBLE else View.GONE
     }
 
     private fun showModePicker() {
@@ -771,6 +792,8 @@ class EditorActivity : BaseActivity() {
             // Track actual text edits so invalid manual input cannot use this
             // narrow fallback to commit an old time.
             var textEdited = false
+            val minuteInputId = picker.resources.getIdentifier("input_minute", "id", "android")
+            var typedMinute: String? = null
             fun watchTimeInput(view: View) {
                 if (view is EditText) {
                     view.addTextChangedListener(object : TextWatcher {
@@ -780,7 +803,10 @@ class EditorActivity : BaseActivity() {
                         override fun onTextChanged(
                             text: CharSequence?, start: Int, before: Int, count: Int,
                         ) {
-                            if (view.hasFocus()) textEdited = true
+                            if (view.hasFocus()) {
+                                textEdited = true
+                                if (view.id == minuteInputId) typedMinute = text?.toString()
+                            }
                         }
                         override fun afterTextChanged(text: Editable?) = Unit
                     })
@@ -801,8 +827,14 @@ class EditorActivity : BaseActivity() {
                 // before that transition rather than reading a reverted value.
                 // Validation commits typed input to the native picker; read the
                 // resulting time before focus loss can restore an older value.
+                // The clock delegate validates the hour first, which can refresh
+                // the minute field. Preserve a pending keyboard edit before that.
+                val minuteInput = picker.findViewById<EditText>(minuteInputId)
+                val minuteText = typedMinute?.takeIf { minuteInput?.isShown == true }
+                val minute = minuteText?.takeIf(String::isNotEmpty)?.let(TimePickerCommitPolicy::parseMinute)
                 val validBeforeFocusLoss = picker.validateInput()
-                val proposed = LocalTime.of(picker.hour, picker.minute)
+                if (!minuteText.isNullOrEmpty() && minute == null) return@setOnClickListener
+                val proposed = LocalTime.of(picker.hour, minute ?: picker.minute)
                 if (picker.findFocus() is EditText) picker.clearFocus()
                 val validAfterFocusLoss = picker.validateInput()
                 if (!TimePickerCommitPolicy.canAccept(
@@ -831,6 +863,7 @@ class EditorActivity : BaseActivity() {
     }
 
     private fun renderTime() {
+        renderProgressOptions()
         val value = selectedTime
         if (value == null) {
             timeButton.setText(R.string.editor_add_time)
@@ -957,8 +990,24 @@ class EditorActivity : BaseActivity() {
             Toast.makeText(this, R.string.reminder_schedule_unavailable, Toast.LENGTH_LONG).show()
             return
         }
+        val rawGoal = goalInput.text.toString()
+        val goalDays = rawGoal.toIntOrNull()
+        val allowProgress = supportsProgress()
+        if (allowProgress && rawGoal.isNotEmpty() && (goalDays == null ||
+                goalDays !in 1..CountUpProgress.MAX_GOAL_DAYS ||
+                !CountdownDateDomain.contains(selectedDate.plusDays(goalDays.toLong())))) {
+            goalInput.error = getString(R.string.progress_invalid)
+            goalInput.requestFocus()
+            return
+        }
+        val progress = CountUpProgress(
+            goalDays = goalDays,
+            recording = recordResets.isChecked,
+            history = existingEvent?.progress?.history.orEmpty(),
+        )
         val event = CountdownEvent(
             id = existingEvent?.id ?: session.id,
+            progress = if (allowProgress) progress else CountUpProgress(),
             title = title,
             date = selectedDate,
             type = selectedType,
@@ -970,6 +1019,16 @@ class EditorActivity : BaseActivity() {
             eventTime = selectedTime,
             eventZone = selectedTimeZone,
         )
+        if (!allowProgress && (rawGoal.isNotEmpty() || progress.hasData ||
+                existingEvent?.progress?.hasData == true)) {
+            AlertDialog.Builder(this).setMessage(R.string.progress_remove_warning)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_save) { _, _ -> persistEvent(event) }
+                .show()
+        } else persistEvent(event)
+    }
+
+    private fun persistEvent(event: CountdownEvent) {
         val previous = existingEvent
         val revision = session.originalRevision
         val mutations = CountdownMutations(applicationContext)
@@ -1058,6 +1117,8 @@ class EditorActivity : BaseActivity() {
         dateChosen = state.getBoolean(STATE_DATE_CHOSEN, state.containsKey(STATE_DATE))
         typeChosen = state.getBoolean(STATE_TYPE_CHOSEN, state.containsKey(STATE_TYPE))
         pendingCountUpConfirmation = state.getBoolean(STATE_MODE_CONFIRMATION)
+        state.getString(STATE_PROGRESS_GOAL)?.let(goalInput::setText)
+        recordResets.isChecked = state.getBoolean(STATE_PROGRESS_RECORDING, recordResets.isChecked)
     }
 
     private fun showDataConflict() {
@@ -1186,16 +1247,17 @@ class EditorActivity : BaseActivity() {
         title = fullEditorTitle(), date = selectedDate, type = selectedType, icon = selectedIcon,
         repeatRule = selectedRepeatRule, reminder = selectedReminder, countMode = selectedCountMode,
         time = selectedTime, zone = selectedTimeZone,
+        goal = goalInput.text.toString(), recording = recordResets.isChecked,
     )
 
     private data class EditorDraft(
         val title: String, val date: LocalDate, val type: EventType, val icon: EventIcon,
         val repeatRule: RepeatRule, val reminder: ReminderOption, val countMode: CountMode,
-        val time: LocalTime?, val zone: ZoneId?,
+        val time: LocalTime?, val zone: ZoneId?, val goal: String, val recording: Boolean,
     ) {
         fun revision(): String = EventRevision.ofFields(title, date.toString(), type.name,
             icon.name, repeatRule.name, reminder.name, countMode.name,
-            time?.toString() ?: "", zone?.id ?: "")
+            time?.toString() ?: "", zone?.id ?: "", goal, recording.toString())
     }
 
     private class EditorSession(state: Bundle?) {
@@ -1238,5 +1300,7 @@ class EditorActivity : BaseActivity() {
         private const val STATE_DATE_CHOSEN = "editor_date_chosen"
         private const val STATE_TYPE_CHOSEN = "editor_type_chosen"
         private const val STATE_MODE_CONFIRMATION = "editor_mode_confirmation"
+        private const val STATE_PROGRESS_GOAL = "editor_progress_goal"
+        private const val STATE_PROGRESS_RECORDING = "editor_progress_recording"
     }
 }

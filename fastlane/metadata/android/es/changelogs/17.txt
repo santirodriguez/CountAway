@@ -1,0 +1,1 @@
+Al crear o editar un contador de Días transcurridos sin hora, podés fijar una meta en días y activar el historial de reinicios. Abrí Progreso para ver la fecha objetivo y hasta 12 períodos completados. Ya Estamos suma chino simplificado y japonés.

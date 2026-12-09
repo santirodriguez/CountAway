@@ -1,0 +1,23 @@
+<resources>
+    <string name="progress_title">Progress</string>
+    <string name="progress_goal">Day goal (leave empty to remove)</string>
+    <string name="progress_toward_goal">%1$d of %2$d days</string>
+    <string name="progress_history_title">Reset history</string>
+    <string name="progress_record">Record future resets</string>
+    <string name="progress_privacy">Keep the latest 12 completed intervals on this device and in plain JSON backups. Turning recording off keeps existing intervals.</string>
+    <string name="progress_clear">Clear history</string>
+    <string name="progress_clear_warning">Clear these intervals when you save? Existing backup files keep their copies.</string>
+    <string name="progress_remove_warning">Saving this change removes the goal and reset history from this event. Continue?</string>
+    <string name="progress_empty">No completed intervals.</string>
+    <string name="progress_future">Starts in %1$s</string>
+    <string name="progress_elapsed">Elapsed: %1$s</string>
+    <string name="progress_left">%1$s left</string>
+    <string name="progress_reached">Goal reached</string>
+    <string name="progress_invalid">Choose 1–36500 days with a goal date through 2100.</string>
+    <string name="progress_save_failed">Could not save progress. Try again.</string>
+    <plurals name="progress_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="progress_target_date">Goal: %1$s</string>
+</resources>

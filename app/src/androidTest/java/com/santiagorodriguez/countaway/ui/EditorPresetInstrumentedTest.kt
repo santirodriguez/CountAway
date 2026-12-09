@@ -243,7 +243,7 @@ class EditorPresetInstrumentedTest {
         }
         val payload = CountdownStorageCodec.encode(fixtures)
         val root = JSONObject(payload)
-        assertEquals(CountdownStorageSchema.CURRENT_VERSION, root.getInt("schemaVersion"))
+        assertEquals(CountdownStorageSchema.OPTIONAL_TIME_VERSION, root.getInt("schemaVersion"))
         val entries = root.getJSONArray("events")
         for (index in 0 until entries.length()) {
             val event = entries.getJSONObject(index)

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
@@ -16,9 +17,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.ScrollView
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -26,11 +29,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.santiagorodriguez.countaway.R
+import com.santiagorodriguez.countaway.countdown.CountdownTime
 import com.santiagorodriguez.countaway.data.CountdownIo
 import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.EventRevision
+import com.santiagorodriguez.countaway.model.CompletedInterval
 import com.santiagorodriguez.countaway.model.CountMode
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
 import com.santiagorodriguez.countaway.model.RepeatRule
@@ -58,7 +64,7 @@ import org.junit.runner.RunWith
 
 /**
  * Full-screen, unmodified Android UI screenshots for visual review only.
- * Uses the same six review roles across en-US/es/ca. Never changes Fastlane
+ * Uses the same six review roles across the store locales. Never changes Fastlane
  * assets; the sixth in-app widget preview remains an alternative, not a launcher.
  */
 @Target(AnnotationTarget.FUNCTION)
@@ -79,22 +85,28 @@ class ReleaseScreenshotReviewInstrumentedTest {
     private val screenshotLocale: String by lazy {
         val value = InstrumentationRegistry.getArguments()
             .getString("countawayScreenshotLocale") ?: "en-US"
-        require(value in setOf("en-US", "es", "ca")) { "Unsupported capture locale: $value" }
+        require(LanguageManager.supportedLanguages(app).languages.any { it.fdroidLocale == value }) { "Unsupported capture locale: $value" }
         value
     }
-    private fun androidLanguage(): String = if (screenshotLocale == "en-US") "en" else screenshotLocale
+    private fun androidLanguage(): String = LanguageManager.supportedLanguages(app).languages
+        .single { it.fdroidLocale == screenshotLocale }.tag
 
     private data class DemoLabels(
         val match: String, val birthday: String, val smoke: String,
         val born: String, val trip: String, val concert: String, val beach: String,
+        val reading: String,
     )
     private fun demoLabels(): DemoLabels = when (screenshotLocale) {
         "en-US" -> DemoLabels("Vélez plays", "Sophia's birthday", "Smoke-free",
-            "I was born", "Trip to Barcelona", "Concert night", "Beach weekend")
+            "I was born", "Trip to Barcelona", "Concert night", "Beach weekend", "Reading habit")
         "es" -> DemoLabels("Juega Vélez", "Cumpleaños de Sofía", "Sin fumar",
-            "Nací", "Viaje a Barcelona", "Noche de concierto", "Fin de semana en la playa")
+            "Nací", "Viaje a Barcelona", "Noche de concierto", "Fin de semana en la playa", "Hábito de lectura")
         "ca" -> DemoLabels("Juga el Vélez", "Aniversari de la Sofia", "Sense fumar",
-            "Vaig néixer", "Viatge a Barcelona", "Nit de concert", "Cap de setmana a la platja")
+            "Vaig néixer", "Viatge a Barcelona", "Nit de concert", "Cap de setmana a la platja", "Hàbit de lectura")
+        "zh-CN" -> DemoLabels("萨斯菲尔德的比赛", "索菲娅的生日", "戒烟",
+            "我的出生日期", "去巴塞罗那旅行", "音乐会之夜", "海边周末", "每日阅读")
+        "ja" -> DemoLabels("ベレスの試合", "ソフィアの誕生日", "禁煙",
+            "生まれた日", "バルセロナ旅行", "コンサートの夜", "海辺で過ごす週末", "毎日の読書")
         else -> error("Unexpected screenshot locale")
     }
     private fun reviewFile(name: String): File =
@@ -470,22 +482,67 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             shell("wm density 280")
             SystemClock.sleep(500)
-            prefs.edit().putString("theme", "LIGHT").commit()
-            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
-                drain()
-                scenario.onActivity { activity ->
-                    val list = activity.findViewById<ListView>(R.id.countdownList)
-                    list.selector = ColorDrawable(Color.TRANSPARENT)
-                    list.clearChoices()
-                    list.isPressed = false
-                    for (index in 0 until list.childCount) list.getChildAt(index).isPressed = false
-                    val language = activity.findViewById<View>(R.id.languageButton)
-                    language.clearFocus()
-                    activity.window.decorView.isFocusableInTouchMode = true
-                    activity.window.decorView.requestFocus()
-                    prepare(activity.window.decorView)
+            val progressStart = CountdownTime.snapshot().today.minusDays(12)
+            val reading = event("reading", labels.reading, progressStart, EventType.CUSTOM).copy(
+                countMode = CountMode.COUNT_UP,
+                progress = CountUpProgress(
+                    goalDays = 30,
+                    recording = true,
+                    history = listOf(
+                        CompletedInterval(progressStart.minusDays(21), progressStart),
+                        CompletedInterval(progressStart.minusDays(35), progressStart.minusDays(21)),
+                    ),
+                ),
+            )
+            repository.save(homeEvents + reading)
+            drain()
+            for ((theme, shot) in listOf("LIGHT" to "5-progress-light", "DARK" to "progress-dark-review-only")) {
+                prefs.edit().putString("theme", theme).commit()
+                ActivityScenario.launch<ProgressActivity>(
+                    Intent(app, ProgressActivity::class.java).putExtra("event", reading.id)
+                ).use { scenario ->
+                    drain()
+                    scenario.onActivity { activity -> prepare(activity.window.decorView) }
+                    capture(shot)
+                    scenario.onActivity { activity ->
+                        val expectedNightMode = if (theme == "DARK") {
+                            Configuration.UI_MODE_NIGHT_YES
+                        } else {
+                            Configuration.UI_MODE_NIGHT_NO
+                        }
+                        assertEquals(
+                            "Progress screenshot theme",
+                            expectedNightMode,
+                            activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,
+                        )
+                        val title = activity.findViewById<TextView>(R.id.progressEventTitle)
+                        val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
+                        val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
+                        val current = activity.findViewById<TextView>(R.id.progressCurrent)
+                        val details = activity.findViewById<TextView>(R.id.progressDetails)
+                        val meter = activity.findViewById<android.widget.ProgressBar>(R.id.progressMeter)
+                        val history = activity.findViewById<TextView>(R.id.progressHistory)
+                        val daysLeft = activity.resources.getQuantityString(R.plurals.progress_days, 18, 18)
+                        assertEquals(labels.reading, title.text.toString())
+                        assertEquals("30", goal.text.toString())
+                        assertTrue(recording.isChecked)
+                        assertEquals(activity.getString(R.string.progress_toward_goal, 12, 30), current.text.toString())
+                        assertTrue(details.text.endsWith(activity.getString(R.string.progress_left, daysLeft)))
+                        assertEquals(30, meter.max)
+                        assertEquals(12, meter.progress)
+                        for (days in listOf(21, 14)) {
+                            val length = activity.resources.getQuantityString(R.plurals.progress_days, days, days)
+                            assertTrue(history.text.lines().any { it.endsWith(length) })
+                        }
+                        assertEntirelyVisible(title, "Progress event title ($theme)")
+                        assertEntirelyVisible(current, "Progress elapsed and goal ($theme)")
+                        assertEntirelyVisible(details, "Progress date and remaining days ($theme)")
+                        assertEntirelyVisible(goal, "Progress goal input ($theme)")
+                        assertEntirelyVisible(history, "Both completed periods ($theme)")
+                        assertEntirelyVisible(activity.findViewById(R.id.progressSave), "Progress save ($theme)")
+                        assertEntirelyVisible(activity.findViewById(R.id.progressCancel), "Progress cancel ($theme)")
+                    }
                 }
-                capture("5-home-light")
             }
 
             reviewFile("REVIEW_ONLY.txt").writeText(
@@ -493,7 +550,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 "source=real Android API36 UI at 1080x1920, density=280 (chooser: 200)\n" +
                 "status=UNAPPROVED; no cropping, editing, or pixel reconstruction\n" +
                 "slots=1 dark Home; 2 unsaved timed-event copy draft; 3 classic pin-style chooser; " +
-                "4 About; 5 light Home; 6 native launcher from the launcher capture test\n" +
+                "4 About; 5 light Progress; 6 native launcher from the launcher capture test\n" +
                 "No canonical Fastlane screenshot was replaced. Human review required.\n"
             )
             val geometryReport = reviewFile("VISIBILITY_FINDINGS.txt")

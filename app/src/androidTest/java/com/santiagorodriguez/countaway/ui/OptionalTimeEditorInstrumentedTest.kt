@@ -145,12 +145,20 @@ class OptionalTimeEditorInstrumentedTest {
             }
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
-                picker.hour = 21
-                picker.minute = 45
+                // Exercise the visible native input. Setter-only edits can leave the
+                // keyboard delegate holding the original time when OK validates it.
+                fun nativeId(name: String) = picker.resources.getIdentifier(name, "id", "android")
+                assertTrue(picker.findViewById<View>(nativeId("toggle_mode")).performClick())
+                val hour = picker.findViewById<EditText>(nativeId("input_hour"))
+                val minute = picker.findViewById<EditText>(nativeId("input_minute"))
+                assertTrue(hour.isShown && hour.requestFocus())
+                hour.setText(if (picker.is24HourView()) "21" else "9")
+                assertTrue(minute.requestFocus())
+                minute.setText("45")
+                assertTrue(minute.hasFocus())
+                assertTrue("Changed evening time must be valid before OK", picker.validateInput())
                 assertEquals(21, picker.hour)
                 assertEquals(45, picker.minute)
-                assertTrue("A valid changed hour must pass the native pre-focus check",
-                    picker.validateInput())
             }
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             scenario.onActivity { activity ->

@@ -8,11 +8,11 @@ import org.junit.Test
 
 class CountdownStorageSchemaTest {
     @Test
-    fun currentSchemaIsVersion8AndSchema7RemainsExplicit() {
+    fun progressSchemaPreservesEarlierVersionNumbers() {
         assertEquals(6, CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION)
         assertEquals(7, CountdownStorageSchema.COUNT_MODE_VERSION)
         assertEquals(8, CountdownStorageSchema.OPTIONAL_TIME_VERSION)
-        assertEquals(8, CountdownStorageSchema.CURRENT_VERSION)
+        assertEquals(9, CountdownStorageSchema.CURRENT_VERSION)
     }
 
     @Test

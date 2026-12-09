@@ -18,7 +18,9 @@ PRIVACY = """<h1>CountAway</h1>
 <h2>What CountAway does not collect</h2>
 <h2>Qu&eacute; datos no recopila CountAway</h2>
 <h2>Quines dades no&nbsp;recopila CountAway</h2>
-<nav>English | Espa&ntilde;ol | Catal&agrave;</nav>"""
+<h2>光阴计不收集什么数据</h2>
+<h2>時かぞえが収集しないデータ</h2>
+<nav>English | Espa&ntilde;ol | Catal&agrave; | 简体中文 | 日本語</nav>"""
 CANONICAL = """# CountAway Privacy Policy
 
 ## English
@@ -27,6 +29,10 @@ Support: support@cajapersonal.org
 Contacto: support@cajapersonal.org
 ## Català
 Contacte: support@cajapersonal.org
+## 简体中文
+联系：support@cajapersonal.org
+## 日本語
+お問い合わせ：support@cajapersonal.org
 """
 
 
@@ -57,7 +63,7 @@ class PublicSiteTests(unittest.TestCase):
         self.assertIn("privacy source: missing support contact in ## Español", sites.policy_contact_problems(html))
 
     def test_missing_all_contacts_blocks(self):
-        self.assertEqual(len(sites.policy_contact_problems(CANONICAL.replace("support@cajapersonal.org", "missing@example.com"))), 3)
+        self.assertEqual(len(sites.policy_contact_problems(CANONICAL.replace("support@cajapersonal.org", "missing@example.com"))), 5)
 
     def test_missing_policy_title_blocks(self):
         self.assertTrue(any("title" in e for e in sites.policy_contact_problems(CANONICAL.replace("# CountAway Privacy Policy", "# Other"))))

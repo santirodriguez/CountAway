@@ -1,0 +1,1 @@
+Set a day goal and enable reset history when creating or editing a date-only count-up. Open Progress to see your target date and up to 12 completed intervals. CountAway now supports Simplified Chinese and Japanese.

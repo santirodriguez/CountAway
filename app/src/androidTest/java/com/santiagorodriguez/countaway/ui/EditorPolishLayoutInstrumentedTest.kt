@@ -16,6 +16,8 @@ import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.Button
 import android.widget.GridLayout
 import android.widget.ScrollView
@@ -23,16 +25,23 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.pressKey
+import androidx.test.espresso.action.ViewActions.swipeUp
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.hasFocus
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
+import com.santiagorodriguez.countaway.data.CountdownRepository
+import com.santiagorodriguez.countaway.model.CountMode
+import com.santiagorodriguez.countaway.model.CountdownEvent
+import com.santiagorodriguez.countaway.model.EventType
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +56,61 @@ import kotlin.math.roundToInt
 class EditorPolishLayoutInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    @Test fun progressExposesItsGoalAndRecordingControlsAtDoubleFontScale() {
+        val repository = CountdownRepository(context)
+        val event = CountdownEvent(id = java.util.UUID.randomUUID().toString(), title = "Morning walk",
+            date = java.time.LocalDate.now().minusDays(3), type = EventType.EVENT,
+            createdAt = java.time.Instant.now(), countMode = CountMode.COUNT_UP)
+        val original = Settings.System.getString(context.contentResolver, Settings.System.FONT_SCALE)
+        val effective = context.resources.configuration.fontScale
+        repository.saveEvent(null, event)
+        try {
+            val intent = Intent(context, ProgressActivity::class.java).putExtra("event", event.id)
+            ActivityScenario.launch<ProgressActivity>(intent).use { scenario ->
+                // Observe the configuration of the visible screen across system-driven recreation.
+                shell("settings put system font_scale 2.0")
+                val deadline = SystemClock.uptimeMillis() + 15_000
+                var actualScale = 0f
+                do {
+                    instrumentation.waitForIdleSync()
+                    scenario.onActivity { actualScale = it.resources.configuration.fontScale }
+                    if (abs(actualScale - 2f) < 0.01f) break
+                    SystemClock.sleep(50)
+                } while (SystemClock.uptimeMillis() < deadline)
+                assertEquals("Progress screen font scale", 2f, actualScale, 0.01f)
+                drain()
+                scenario.onActivity { activity ->
+                    val form = activity.findViewById<ViewGroup>(R.id.progressForm)
+                    val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
+                    val label = activity.findViewById<TextView>(R.id.progressGoalLabel)
+                    assertEquals(goal.id, label.labelFor)
+                    assertEquals(activity.getString(R.string.progress_goal), label.text.toString())
+                    val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
+                    val node = recording.createAccessibilityNodeInfo()
+                    assertTrue(node.isCheckable && node.isEnabled)
+                    assertEquals(activity.getString(R.string.progress_record), node.text.toString())
+                    val presets = activity.findViewById<ViewGroup>(R.id.progressPresets)
+                    for (i in 0 until presets.childCount) {
+                        val button = presets.getChildAt(i) as Button
+                        assertTrue(button.isFocusable && button.isClickable)
+                        assertEquals(activity.resources.getQuantityString(R.plurals.progress_days,
+                            button.text.toString().toInt(), button.text.toString().toInt()), button.contentDescription)
+                        val layout = requireNotNull(button.layout)
+                        assertTrue(layout.height <= button.height - button.compoundPaddingTop - button.compoundPaddingBottom)
+                    }
+                    capture(form, "progress-large-text")
+                }
+                onView(withId(R.id.progressScroll)).perform(swipeUp(), swipeUp())
+                onView(withId(R.id.progressCancel)).check(matches(isCompletelyDisplayed())).perform(click())
+            }
+        } finally {
+            repository.deleteEvent(event)
+            if (original == null) shell("settings delete system font_scale")
+            else shell("settings put system font_scale $original")
+            waitForFontScale(effective)
+        }
+    }
 
     @Test fun actualControlsFitNarrowWidthAndLargeTextInEveryLanguage() {
         val preferences = context.getSharedPreferences("countaway_ui", Context.MODE_PRIVATE)

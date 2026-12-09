@@ -210,6 +210,49 @@
                 style="@style/Widget.CountAway.EditorControl" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/editorProgressSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Widget.CountAway.EditorLabel"
+                android:accessibilityHeading="true"
+                android:text="@string/progress_title" />
+
+            <TextView
+                style="@style/Widget.CountAway.EditorLabel"
+                android:labelFor="@+id/editorGoalInput"
+                android:text="@string/progress_goal" />
+
+            <EditText
+                android:id="@id/editorGoalInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/control_surface"
+                android:inputType="number"
+                android:maxLength="5"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:saveEnabled="false"
+                android:singleLine="true"
+                android:textColor="@color/foreground"
+                android:textSize="18sp" />
+
+            <CheckBox
+                android:id="@+id/editorRecordResets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:saveEnabled="false"
+                android:text="@string/progress_record"
+                android:textColor="@color/foreground"
+                android:textSize="16sp" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/saveButton"
             style="@style/Widget.CountAway.Button.Primary"

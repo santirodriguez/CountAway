@@ -1,0 +1,23 @@
+<resources>
+    <string name="progress_title">Progreso</string>
+    <string name="progress_goal">Meta en días (dejá vacío para quitarla)</string>
+    <string name="progress_toward_goal">%1$d de %2$d días</string>
+    <string name="progress_history_title">Historial de reinicios</string>
+    <string name="progress_record">Registrar los próximos reinicios</string>
+    <string name="progress_privacy">Guardá los últimos 12 períodos completados en este dispositivo y en los backups JSON sin cifrar. Al desactivar el registro se conservan los períodos anteriores.</string>
+    <string name="progress_clear">Borrar historial</string>
+    <string name="progress_clear_warning">¿Borrar estos períodos al guardar? Los backups existentes conservan sus copias.</string>
+    <string name="progress_remove_warning">Al guardar este cambio se eliminan la meta y el historial del evento. ¿Continuar?</string>
+    <string name="progress_empty">Todavía no hay períodos completados.</string>
+    <string name="progress_future">Empieza en %1$s</string>
+    <string name="progress_elapsed">Tiempo transcurrido: %1$s</string>
+    <string name="progress_left">Tiempo restante: %1$s</string>
+    <string name="progress_reached">Meta alcanzada</string>
+    <string name="progress_invalid">Elegí entre 1 y 36500 días con una fecha de meta hasta 2100.</string>
+    <string name="progress_save_failed">No se pudo guardar el progreso. Intentá de nuevo.</string>
+    <plurals name="progress_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <string name="progress_target_date">Meta: %1$s</string>
+</resources>

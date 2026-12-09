@@ -70,7 +70,10 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
 - **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
 - **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder.
-- **Multilingual:** English, Español, and Català.
+- **Progress:** For a date-only count-up, set an optional day goal and enable reset recording while creating or editing it. Open **Progress** from the event menu to see your target and manage completed intervals.
+- **Languages:** English, Español, Català, 简体中文, and 日本語.
+
+The project website is also available in [English](https://countaway.cajapersonal.org/?lang=en), [Español](https://countaway.cajapersonal.org/es/), [Català](https://countaway.cajapersonal.org/ca/), [简体中文](https://countaway.cajapersonal.org/zh-hans/), and [日本語](https://countaway.cajapersonal.org/ja/). The [privacy policy](https://countaway.cajapersonal.org/privacy/) covers all five languages.
 
 ## Screenshots
 
@@ -80,7 +83,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="CountAway event editor with a timed event" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="CountAway classic day-widget style configuration" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway About screen with version information and local backups" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="CountAway Home in light mode" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="CountAway Progress in light mode with a day goal and two completed periods" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="All four CountAway widget formats on an Android home screen" height="265" /></a></td>
 </tr>
 <tr>

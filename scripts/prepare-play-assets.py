@@ -220,19 +220,19 @@ def prepare_feature(source: Path, destination: Path) -> None:
 
 
 def stage_phone_screenshots(output: Path) -> None:
-    """Stage unchanged Fastlane PNG bytes; include ES/CA only as a complete pair."""
+    """Stage unchanged Fastlane PNGs while localized screenshot batches are adopted."""
     source_root = Path("fastlane/metadata/android")
     expected = [f"{index}.png" for index in range(1, 7)]
     sources = {
         locale: source_root / locale / "images" / "phoneScreenshots"
-        for locale in ("en-US", "es", "ca")
+        for locale in ("en-US", "es", "ca", "zh-CN", "ja")
     }
     if not sources["en-US"].is_dir():
         fail(f"{sources['en-US']}: missing canonical English screenshot directory")
-    present = [locale for locale in ("es", "ca") if sources[locale].exists()]
-    if present and set(present) != {"es", "ca"}:
-        fail(f"Localized screenshot set incomplete: found {present}, require both ES and CA")
-    locales = ("en-US", "es", "ca") if present else ("en-US",)
+    present = tuple(locale for locale in sources if locale != "en-US" and sources[locale].exists())
+    if present not in ((), ("es", "ca"), ("es", "ca", "zh-CN", "ja")):
+        fail(f"Localized screenshot set incomplete: found {present}")
+    locales = ("en-US", *present)
 
     # Validate every original input before copying any output file.
     for locale in locales:
@@ -255,7 +255,7 @@ def stage_phone_screenshots(output: Path) -> None:
 
     dest = output / "phoneScreenshots"
     if dest.exists():
-        allowed = set(expected) | ({"es", "ca"} if present else set())
+        allowed = set(expected) | set(present)
         extras = sorted(path.name for path in dest.iterdir() if path.name not in allowed)
         if extras:
             fail(f"{dest}: unexpected staged paths {extras}")

@@ -1,0 +1,23 @@
+<resources>
+    <string name="progress_title">Progrés</string>
+    <string name="progress_goal">Objectiu en dies (deixa-ho buit per treure’l)</string>
+    <string name="progress_toward_goal">%1$d de %2$d dies</string>
+    <string name="progress_history_title">Historial de reinicis</string>
+    <string name="progress_record">Registra els reinicis futurs</string>
+    <string name="progress_privacy">Desa els últims 12 períodes completats al dispositiu i a les còpies JSON sense xifrar. Desactivar el registre conserva els períodes anteriors.</string>
+    <string name="progress_clear">Esborra l’historial</string>
+    <string name="progress_clear_warning">Vols esborrar aquests períodes quan desis? Les còpies de seguretat existents els conserven.</string>
+    <string name="progress_remove_warning">Si deses aquest canvi, s’eliminaran l’objectiu i l’historial de l’esdeveniment. Vols continuar?</string>
+    <string name="progress_empty">Encara no hi ha períodes completats.</string>
+    <string name="progress_future">Comença d’aquí a %1$s</string>
+    <string name="progress_elapsed">Temps transcorregut: %1$s</string>
+    <string name="progress_left">Temps restant: %1$s</string>
+    <string name="progress_reached">Objectiu assolit</string>
+    <string name="progress_invalid">Tria entre 1 i 36500 dies amb una data objectiu fins al 2100.</string>
+    <string name="progress_save_failed">No s’ha pogut desar el progrés. Torna-ho a provar.</string>
+    <plurals name="progress_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dies</item>
+    </plurals>
+    <string name="progress_target_date">Objectiu: %1$s</string>
+</resources>

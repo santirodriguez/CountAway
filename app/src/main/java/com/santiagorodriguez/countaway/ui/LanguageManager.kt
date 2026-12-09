@@ -21,8 +21,14 @@ object LanguageManager {
     internal fun supportedLanguages(context: Context): SupportedLanguageCatalog = LanguageCatalog.load(context)
 
     fun wrap(context: Context): Context {
-        val languageTag = explicitLanguageTag(context) ?: return context
-        return localizedContext(context, languageTag)
+        explicitLanguageTag(context)?.let { return localizedContext(context, it) }
+        val catalog = supportedLanguages(context)
+        val tag = systemLanguageTag(context)
+        val first = context.resources.configuration.locales[0]
+        // Preserve regional formatting when the first locale belongs to the
+        // selected language. Apply the catalog fallback when it does not.
+        if (canonicalSupportedTag(first, catalog) == tag && tag != "zh-Hans") return context
+        return localizedContext(context, tag)
     }
 
     fun localizedContext(context: Context): Context =

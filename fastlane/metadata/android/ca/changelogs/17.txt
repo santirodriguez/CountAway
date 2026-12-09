@@ -1,0 +1,1 @@
+En crear o editar un comptador de dies transcorreguts sense hora, pots fixar un objectiu en dies i activar l’historial de reinicis. Obre Progrés per veure la data objectiu i fins a 12 períodes completats. Ja Queda Poc incorpora el xinès simplificat i el japonès.

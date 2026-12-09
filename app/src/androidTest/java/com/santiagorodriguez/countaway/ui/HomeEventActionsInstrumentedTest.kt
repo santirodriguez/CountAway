@@ -13,6 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ListView
@@ -21,8 +22,10 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.swipeUp
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -34,6 +37,8 @@ import com.santiagorodriguez.countaway.data.CountdownIo
 import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.EventRevision
+import com.santiagorodriguez.countaway.model.CompletedInterval
+import com.santiagorodriguez.countaway.model.CountUpProgress
 import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventIcon
@@ -45,6 +50,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
@@ -322,7 +328,13 @@ class HomeEventActionsInstrumentedTest {
 
     @Test fun dateOnlyCountUpResetCanBeCancelledThenUndoneAfterRotation() = isolated {
         val today = CountdownTime.snapshot().today
-        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = today.minusDays(45))
+        val start = today.minusDays(45)
+        val history = List(12) { index ->
+            val end = start.minusDays(index.toLong())
+            CompletedInterval(end.minusDays(1), end)
+        }
+        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = start,
+            progress = CountUpProgress(goalDays = 30, recording = true, history = history))
         repository.save(listOf(source))
         val originalBytes = File(context.filesDir, "countaways.json").readBytes()
         ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
@@ -347,7 +359,8 @@ class HomeEventActionsInstrumentedTest {
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             drain()
             val reset = events().single()
-            assertEquals(source.copy(date = CountdownTime.snapshot().today), reset)
+            val expectedHistory = listOf(CompletedInterval(start, today)) + history.dropLast(1)
+            assertEquals(source.copy(date = today, progress = source.progress.copy(history = expectedHistory)), reset)
             onView(withId(R.id.homeResetUndoBar)).check(matches(isDisplayed()))
             onView(withId(R.id.homeResetUndoBar)).check { view, error ->
                 if (error != null) throw error
@@ -360,10 +373,63 @@ class HomeEventActionsInstrumentedTest {
             onView(withId(R.id.homeResetUndoButton)).perform(click())
             drain()
             assertEquals("Undo must restore all prior fields", listOf(source), events())
+            assertArrayEquals("Undo must recover the evicted interval and original backup bytes",
+                originalBytes, File(context.filesDir, "countaways.json").readBytes())
             onView(withId(R.id.homeResetUndoBar)).check { view, error ->
                 if (error != null) throw error
                 assertEquals(View.GONE, view.visibility)
             }
+        }
+    }
+
+    @Test fun resetWithOutOfRangeGoalRequiresConfirmationAndUndoRestoresIt() = isolated {
+        val today = CountdownTime.snapshot().today
+        val start = LocalDate.of(2000, 1, 1)
+        val history = listOf(CompletedInterval(start.minusDays(10), start))
+        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = start,
+            progress = CountUpProgress(CountUpProgress.MAX_GOAL_DAYS, recording = true, history = history))
+        repository.save(listOf(source))
+        val file = File(context.filesDir, "countaways.json")
+        val originalBytes = file.readBytes()
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            fun openReset() {
+                scenario.onActivity { actionButton(it).performClick() }
+                onView(withId(R.id.home_event_reset_today)).perform(click())
+            }
+
+            openReset()
+            onView(withText(org.hamcrest.Matchers.containsString(
+                context.getString(R.string.event_reset_without_goal_warning))))
+                .inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
+            drain()
+            assertArrayEquals(originalBytes, file.readBytes())
+
+            lateinit var preResetRow: View
+            scenario.onActivity { preResetRow = actionButton(it) }
+            openReset()
+            onView(withId(android.R.id.button1)).inRoot(isDialog())
+                .check(matches(withText(R.string.event_reset_without_goal_action))).perform(click())
+            drain()
+            val expectedProgress = source.progress.copy(
+                goalDays = null, history = listOf(CompletedInterval(start, today)) + history)
+            assertEquals(listOf(source.copy(date = today, progress = expectedProgress)), events())
+
+            onView(withId(R.id.eventTitle)).check(matches(withText(source.title)))
+            lateinit var resetRow: View
+            scenario.onActivity {
+                resetRow = actionButton(it)
+                assertNotSame("Reset must bind a fresh Home row", preResetRow, resetRow)
+            }
+            onView(withId(R.id.homeResetUndoButton)).perform(click())
+            drain()
+            onView(withId(R.id.eventTitle)).check(matches(withText(source.title)))
+            scenario.onActivity {
+                assertNotSame("Undo must bind a fresh Home row", resetRow, actionButton(it))
+            }
+            assertEquals(listOf(source), events())
+            assertArrayEquals(originalBytes, file.readBytes())
         }
     }
 
@@ -425,6 +491,80 @@ class HomeEventActionsInstrumentedTest {
                 assertEquals(View.GONE, view.visibility)
             }
         }
+    }
+
+    @Test fun progressDraftSurvivesRecreationAndCommitsFromItsOwnScreen() = isolated {
+        val source = fixture().copy(countMode = CountMode.COUNT_UP)
+        repository.save(listOf(source))
+        val intent = Intent(context, ProgressActivity::class.java).putExtra("event", source.id)
+        ActivityScenario.launch<ProgressActivity>(intent).use { scenario ->
+            drain()
+            onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(context.resources.getQuantityString(R.plurals.progress_days, 30, 30))).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+            onView(withText(R.string.progress_record)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+            scenario.recreate()
+            drain()
+            onView(withId(R.id.progressScroll)).perform(swipeUp(), swipeUp())
+            onView(withId(R.id.progressSave)).check(matches(isCompletelyDisplayed())).perform(click())
+            drain()
+            val saved = events().single()
+            assertEquals(30, saved.progress.goalDays)
+            assertTrue(saved.progress.recording)
+            assertTrue(saved.progress.history.isEmpty())
+        }
+    }
+
+    @Test fun progressCanBeConfiguredBeforeFirstSaveAndEditedWithoutLosingHistory() = isolated {
+        repository.save(emptyList())
+        ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java)).use { scenario ->
+            drain()
+            scenario.onActivity {
+                assertEquals(View.GONE, it.findViewById<View>(R.id.editorProgressSection).visibility)
+                it.findViewById<Button>(R.id.modeButton).performClick()
+            }
+            onView(withText(R.string.count_mode_up)).inRoot(isDialog()).perform(click())
+            scenario.onActivity {
+                assertEquals(View.VISIBLE, it.findViewById<View>(R.id.editorProgressSection).visibility)
+                it.findViewById<EditText>(R.id.titleInput).setText("Progress on creation")
+                it.findViewById<EditText>(R.id.editorGoalInput).setText("30")
+                it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked = true
+            }
+            scenario.recreate()
+            drain()
+            scenario.onActivity {
+                assertEquals("30", it.findViewById<EditText>(R.id.editorGoalInput).text.toString())
+                assertTrue(it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked)
+                it.findViewById<Button>(R.id.saveButton).performClick()
+            }
+            drain()
+        }
+        val created = events().single()
+        assertEquals(CountUpProgress(goalDays = 30, recording = true), created.progress)
+        val history = listOf(CompletedInterval(created.date.minusDays(10), created.date))
+        val existing = created.copy(progress = created.progress.copy(history = history))
+        repository.save(listOf(existing))
+        val intent = Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_EVENT_ID, existing.id)
+        ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+            drain()
+            scenario.onActivity {
+                val input = it.findViewById<EditText>(R.id.editorGoalInput)
+                val recording = it.findViewById<CheckBox>(R.id.editorRecordResets)
+                val save = it.findViewById<Button>(R.id.saveButton)
+                assertEquals("30", input.text.toString())
+                assertTrue(recording.isChecked)
+                input.setText("36500")
+                save.performClick()
+                assertNotNull(input.error)
+            }
+            assertEquals(listOf(existing), events())
+            scenario.onActivity {
+                it.findViewById<EditText>(R.id.editorGoalInput).setText("")
+                it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked = false
+                it.findViewById<Button>(R.id.saveButton).performClick()
+            }
+            drain()
+        }
+        assertEquals(listOf(existing.copy(progress = CountUpProgress(history = history))), events())
     }
 
     private fun actionButton(activity: MainActivity): View =

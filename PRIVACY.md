@@ -1,8 +1,8 @@
 # CountAway Privacy Policy
 
-**Last updated:** November 9, 2026
+**Last updated:** December 3, 2026
 
-CountAway is developed by Santiago Rodriguez. The localized app names **Ya Estamos** (Spanish) and **Ja Queda Poc** (Catalan) refer to the same CountAway application and are covered by this policy.
+CountAway is developed by Santiago Rodriguez. The localized app names **Ya Estamos** (Spanish), **Ja Queda Poc** (Catalan), **光阴计** (Simplified Chinese), and **時かぞえ** (Japanese) refer to the same CountAway application and are covered by this policy.
 
 ## English
 
@@ -12,7 +12,9 @@ CountAway does not require an account and does not include advertising, analytic
 
 ### Data stored on your device
 
-CountAway stores the information needed to provide its features locally on your device, including event titles, dates, count direction, icons, recurrence settings, reminder settings, app preferences, and widget configuration.
+CountAway stores the information needed to provide its features locally on your device, including event titles, dates, optional times and time zones, count direction, icons, recurrence settings, reminder settings, app preferences, and widget configuration.
+
+Date-only count-ups can store a day goal and, if you enable reset recording, up to 12 completed intervals. Both are local and included in event backups. Disabling recording keeps existing history. Clearing it in the app does not delete existing backup files.
 
 Reminders and widget refreshes are scheduled and processed locally by Android.
 
@@ -65,7 +67,9 @@ CountAway no requiere una cuenta y no incluye publicidad, analíticas, SDKs de s
 
 ### Datos guardados en tu dispositivo
 
-CountAway guarda localmente en tu dispositivo la información necesaria para sus funciones, incluidos títulos, fechas, dirección del conteo, íconos, configuración de repetición y recordatorios, preferencias de la aplicación y configuración de widgets.
+CountAway guarda localmente en tu dispositivo la información necesaria para sus funciones, incluidos títulos, fechas, horas y zonas horarias opcionales, dirección del conteo, íconos, configuración de repetición y recordatorios, preferencias de la aplicación y configuración de widgets.
+
+Los contadores ascendentes sin hora pueden guardar una meta en días y, si activás el registro de reinicios, hasta 12 períodos completados. Los dos datos quedan en el dispositivo y se incluyen en las copias de eventos. Desactivar el registro conserva el historial. Borrarlo en la app no modifica las copias existentes.
 
 Los recordatorios y las actualizaciones de widgets se programan y procesan localmente mediante Android.
 
@@ -118,7 +122,9 @@ CountAway no requereix cap compte i no inclou publicitat, analítica, SDK de seg
 
 ### Dades desades al dispositiu
 
-CountAway desa localment al dispositiu la informació necessària per oferir les seves funcions, inclosos els títols, les dates, la direcció del recompte, les icones, la configuració de recurrència i recordatoris, les preferències de l'aplicació i la configuració dels ginys.
+CountAway desa localment al dispositiu la informació necessària per oferir les seves funcions, inclosos els títols, les dates, les hores i zones horàries opcionals, la direcció del recompte, les icones, la configuració de recurrència i recordatoris, les preferències de l'aplicació i la configuració dels ginys.
+
+Els comptadors ascendents sense hora poden desar un objectiu en dies i, si actives el registre dels reinicis, fins a 12 períodes completats. Totes dues dades es desen al dispositiu i s’inclouen a les còpies dels esdeveniments. Desactivar el registre conserva l’historial. Esborrar-lo a l’aplicació no modifica les còpies existents.
 
 Els recordatoris i les actualitzacions dels ginys es programen i es processen localment mitjançant Android.
 
@@ -160,3 +166,67 @@ CountAway no té comptes d'usuari, de manera que no existeix cap compte o perfil
 Per a consultes de privacitat, contacta amb el desenvolupador mitjançant:
 
 support@cajapersonal.org
+
+---
+
+## 简体中文
+
+### 光阴计不收集什么数据
+
+光阴计由 Santiago Rodriguez 开发。光阴计与 CountAway、Ya Estamos、Ja Queda Poc 和 時かぞえ是同一款应用的不同语言名称。应用无需账号，不含广告、使用统计或跟踪 SDK，也不请求互联网权限。开发者不会收集、接收、出售或分享你的事件或其他应用数据。
+
+### 设备上的数据
+
+事件标题、日期和时间、计数方向、图标、重复和提醒设置、应用偏好及小组件设置保存在设备上。启用相关功能时，应用还会保存目标天数和最多 12 条已完成的计时周期。提醒和小组件刷新由 Android 在设备上处理。
+
+### 备份和导入
+
+你可以手动导出或导入事件。自动备份默认关闭。启用后，Android 10 及以上版本默认将未加密的 JSON 文件保存在 Downloads/CountAway，也可选择其他文件夹。Android 8 和 9 需要你选择文件夹。备份包含事件、目标和已有的重置记录，不包含小组件位置或应用通用设置。能访问文件的人也能读取其中的数据。
+
+应用会验证新备份，并在能安全清理旧文件时尽量保留七份不同的已验证副本。Android 决定实际运行时间，备份不保证在固定时间完成。关闭自动备份或更改文件夹不会删除已有文件。若文件服务无法安全删除旧副本，你仍可手动清理。外部文件服务可能按自己的规则同步文件，光阴计本身不会上传。
+
+### 分享和外部链接
+
+主动分享时，应用通常在私有缓存中生成 PNG 卡片。事件文字特别长时，应用会提供完整的临时文本文件和简短预览。Android 分享面板通过临时只读 URI 提供文件。应用下次使用相应缓存时，会清理超过 24 小时的文件。接收方处理自己收到的副本。打开网站、捐赠页面或本政策时，由你选择的外部应用处理网络请求。
+
+### 权限、保留和删除
+
+可选提醒使用 Android 要求的通知权限，开机权限用于重启后恢复本地提醒和小组件更新。应用不请求互联网、位置、通讯录、麦克风、摄像头、广告或存储权限。
+
+你可以删除事件、清除其重置记录、清除应用数据或卸载应用。应用关闭了 Android 对内部数据的云备份和设备间传输。关闭重置记录只会停止记录今后的重置。删除设备上的记录不会删除已经导出、备份或分享的副本。应用没有需要在服务器端删除的账号。
+
+### 联系方式
+
+如有隐私问题，请联系开发者：support@cajapersonal.org
+
+---
+
+## 日本語
+
+### 時かぞえが収集しないデータ
+
+時かぞえは Santiago Rodriguez が開発しています。時かぞえ、CountAway、Ya Estamos、Ja Queda Poc、光阴计は、同じアプリの各言語での名称です。アカウントは不要で、広告、利用状況の分析、トラッキング用 SDK、インターネット権限はありません。開発者がイベントやその他のアプリデータを収集、受領、販売、共有することはありません。
+
+### 端末に保存するデータ
+
+イベントのタイトル、日付と時刻、カウント方式、アイコン、繰り返しと通知の設定、アプリの設定、ウィジェットの設定は端末内に保存されます。機能を使う場合は、目標日数と完了した期間の履歴も直近の最大12件まで保存されます。通知やウィジェットの更新は Android が端末上で処理します。
+
+### バックアップと読み込み
+
+イベントは手動で書き出したり読み込んだりできます。自動バックアップは初期状態ではオフです。オンにすると、Android 10 以降では既定で Downloads/CountAway に、または自分で選んだフォルダに、暗号化されていない JSON ファイルを保存します。Android 8・9 ではフォルダを選ぶ必要があります。バックアップにはイベント、目標、保存済みのリセット履歴が含まれます。ウィジェットの配置やアプリ全体の設定は含まれません。ファイルにアクセスできる人は内容を読むことができます。
+
+新しいバックアップは検証され、安全に整理できる場合は、検証済みの異なるコピーを最大7件保持します。実行時刻は Android が決めます。オフにしたりフォルダを変更したりしても、既存のファイルは残ります。古いファイルを安全に自動削除できない場合は、手動で削除できます。外部のドキュメントプロバイダが独自に同期することがありますが、時かぞえがファイルをアップロードすることはありません。
+
+### 共有と外部リンク
+
+共有を選ぶと、通常はアプリの非公開キャッシュに PNG カードを作成します。イベントの文章が特に長い場合は、全文の一時テキストファイルと短いプレビューを用意します。Android の共有画面には、一時的な読み取り専用 URI を渡します。作成から24時間を過ぎたキャッシュは、アプリが同じキャッシュを次に使うときに削除します。送信後のコピーは受信側が管理します。ウェブサイト、寄付ページ、このポリシーを開いたときの通信は、選んだ外部アプリが行います。
+
+### 権限、保存期間、削除
+
+任意の通知には Android が求める通知権限を使います。端末の再起動後に通知とウィジェットの更新を再設定するため、起動完了の権限を使います。インターネット、位置情報、連絡先、マイク、カメラ、広告、ストレージの権限は求めません。
+
+イベントやリセット履歴はアプリ内で削除できます。アプリのデータを消去またはアプリをアンインストールすると、アプリ内のデータが削除されます。Android のクラウドバックアップと端末間転送は、アプリ内部のデータについて無効にしています。リセットの記録をオフにしても、既存の履歴は残ります。アプリ内で削除しても、すでに書き出したり共有したりしたファイルは削除されません。サーバー上で削除するアカウントはありません。
+
+### お問い合わせ
+
+プライバシーについては、開発者にお問い合わせください。support@cajapersonal.org

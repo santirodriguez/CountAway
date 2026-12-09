@@ -14,14 +14,15 @@ import re
 import struct
 import tarfile
 import zipfile
+import xml.etree.ElementTree as ET
 
-LOCALES = ("en-US", "es", "ca")
+CATALOG = Path(__file__).resolve().parents[1] / "app/src/main/res/xml/supported_languages.xml"
 ROLES = (
     "1-home-dark.png",
     "2-editor-timed.png",
     "3-classic-widget-style.png",
     "4-about.png",
-    "5-home-light.png",
+    "5-progress-light.png",
     "6-home-widgets.png",
 )
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -63,15 +64,19 @@ def main() -> None:
         parser.error("--source-sha must be an exact Git commit SHA")
     if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
         parser.error("--version must be a semantic release version")
+    locales = tuple(node.attrib["fdroidLocale"] for node in ET.parse(CATALOG).getroot().findall("language"))
+    if not locales or len(locales) != len(set(locales)) or any(not re.fullmatch(r"[a-zA-Z0-9-]+", locale) for locale in locales):
+        raise ValueError("Invalid store locale catalog")
+    expected_count = len(locales) * len(ROLES)
     target = args.output_dir
     target.mkdir(parents=True, exist_ok=True)
-    prefix = f"CountAway-v{args.version}-screenshots-en-es-ca-{args.source_sha[:12]}"
+    prefix = f"CountAway-v{args.version}-screenshots-{args.source_sha[:12]}"
     archive = target / f"{prefix}.zip"
     manifest_path = target / f"{prefix}.json"
     sha_path = target / f"{prefix}.sha256"
     entries = []
     with tarfile.open(args.renders, "r:") as tar:
-        for locale in LOCALES:
+        for locale in locales:
             source_dir = f"layout-evidence/release-review/{locale}"
             receipt = load_regular(tar, f"{source_dir}/REVIEW_ONLY.txt").decode("utf-8")
             if f"versionName={args.version}" not in receipt:
@@ -96,8 +101,8 @@ def main() -> None:
                     "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content),
                     "content": content,
                 })
-    if len(entries) != 18 or len({e["canonical_path"] for e in entries}) != 18:
-        raise ValueError("Expected 18 unique locale/role screenshots")
+    if len(entries) != expected_count or len({e["canonical_path"] for e in entries}) != expected_count:
+        raise ValueError(f"Expected {expected_count} unique locale/role screenshots")
 
     tmp = archive.with_suffix(".tmp")
     try:
@@ -117,7 +122,7 @@ def main() -> None:
 
     manifest = {
         "source_sha": args.source_sha, "version": args.version,
-        "locales": list(LOCALES), "human_visual_approval_required": True,
+        "locales": list(locales), "human_visual_approval_required": True,
         "source": "Original Android emulator full-screen screenshots; no pixel edits",
         "files": [{key: value for key, value in e.items() if key != "content"} for e in entries],
     }
@@ -126,7 +131,7 @@ def main() -> None:
         "\n".join(e["sha256"] + "  " + e["canonical_path"] for e in entries) + "\n",
         encoding="utf-8",
     )
-    print(f"screenshot_bundle=verified version={args.version} source={args.source_sha} count=18")
+    print(f"screenshot_bundle=verified version={args.version} source={args.source_sha} count={expected_count}")
     print(f"bundle={archive} manifest={manifest_path} sha256={sha_path}")
 
 

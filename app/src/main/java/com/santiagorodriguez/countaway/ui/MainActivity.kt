@@ -47,6 +47,9 @@ class MainActivity : BaseActivity() {
     private var restoreLanguageAccessibilityFocus = false
     private lateinit var temporalInvalidationController: TemporalInvalidationController
     private var loadGeneration = 0
+    private var detachedListAnchor: HomeListAnchor? = null
+
+    private data class HomeListAnchor(val eventId: String?, val position: Int, val offset: Int)
     private val clockHandler = Handler(Looper.getMainLooper())
     private var clockVisible = false
     private val clockTick = object : Runnable {
@@ -75,7 +78,10 @@ class MainActivity : BaseActivity() {
         eventActions = HomeEventActions(this,
             lastNonConfigurationInstance as? HomeEventActions.Session ?: HomeEventActions.Session(),
             ::openEditor, ::openWidgetPinSetup,
-        ) { refreshTemporalState(CountdownTime.snapshot()) }
+        ) { rebuildRows ->
+            if (rebuildRows) detachHomeRows()
+            refreshTemporalState(CountdownTime.snapshot())
+        }
         adapter = CountdownEventAdapter(this, ::openWidgetPinSetup, ::openEditor, eventActions::show)
         countdownList = findViewById(R.id.countdownList)
         emptyState = findViewById(R.id.emptyState)
@@ -185,11 +191,38 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private fun detachHomeRows() {
+        if (detachedListAnchor != null) return
+        val position = countdownList.firstVisiblePosition
+        val top = countdownList.getChildAt(0)?.top ?: countdownList.paddingTop
+        val eventId = if (position in 0 until adapter.count) adapter.getItem(position).id else null
+        detachedListAnchor = HomeListAnchor(eventId, position, top - countdownList.paddingTop)
+
+        // Reset and Undo change the list and the height of its sibling notice.
+        // Drop the old children before that layout instead of recycling them.
+        clockHandler.removeCallbacks(clockTick)
+        countdownList.emptyView = null
+        countdownList.adapter = null
+    }
+
+    private fun submitHomeRows(events: List<CountdownEvent>, today: LocalDate) {
+        adapter.submit(events, today)
+        val anchor = detachedListAnchor ?: return
+        detachedListAnchor = null
+        countdownList.adapter = adapter
+        countdownList.emptyView = emptyState
+        if (adapter.count > 0) {
+            val position = (0 until adapter.count).firstOrNull { adapter.getItem(it).id == anchor.eventId }
+                ?: anchor.position.coerceIn(0, adapter.count - 1)
+            countdownList.setSelectionFromTop(position, anchor.offset)
+        }
+    }
+
     private fun renderData(result: CountdownLoadResult, today: LocalDate) {
         when (result) {
             is CountdownLoadResult.Success -> {
                 eventActions.reconcileUndo(result.events)
-                adapter.submit(CountdownEventOrder.sortedForDisplay(result.events, today), today)
+                submitHomeRows(CountdownEventOrder.sortedForDisplay(result.events, today), today)
                 scheduleClockTick()
                 emptyStateIcon.visibility = View.VISIBLE
                 emptyTitle.setText(R.string.empty_title)
@@ -198,7 +231,7 @@ class MainActivity : BaseActivity() {
                 setAddEnabled(true)
             }
             is CountdownLoadResult.Failure -> {
-                adapter.submit(emptyList(), today)
+                submitHomeRows(emptyList(), today)
                 clockHandler.removeCallbacks(clockTick)
                 emptyStateIcon.visibility = View.GONE
                 if (result.problem == CountdownDataProblem.UNSUPPORTED_SCHEMA) {
