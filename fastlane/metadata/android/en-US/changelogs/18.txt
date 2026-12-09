@@ -1,0 +1,1 @@
+Choose separate colors for the counter and event name, or use a solid widget background, including pure black. Hide the name and icon to show just the counter. Find events by name with search on Home.

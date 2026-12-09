@@ -1,0 +1,1 @@
+Elegí colores separados para el contador y el nombre del evento, o usá un fondo liso, incluso negro puro. Ocultá el nombre y el ícono para mostrar solo el contador. Buscá eventos por nombre desde Inicio.

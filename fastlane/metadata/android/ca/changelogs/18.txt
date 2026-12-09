@@ -1,0 +1,1 @@
+Tria colors separats per al comptador i el nom de l’esdeveniment, o fes servir un fons llis, inclòs el negre pur. Amaga el nom i la icona per veure només el comptador. Cerca esdeveniments pel nom a Inici.

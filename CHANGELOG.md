@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.9
+
+- Customize the counter and event name colors independently and choose a solid background, including pure black.
+- Hide the event name, the icon, or both for a centered count-only widget. Preview changes before saving.
+- Find events by name from the search button on Home.
+
 ## 1.2.8
 
 - Set a day goal and enable reset recording when creating or editing a date-only count-up. Open Progress for the target date, remaining days, and up to 12 completed intervals.

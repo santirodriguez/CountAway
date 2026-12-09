@@ -64,7 +64,8 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Four widget formats:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
 - **Widget-first:** long-press an event, choose a style, preview it, and add it to Home.
 - **Flexible recurrence:** weekly, monthly, or yearly count-down events.
-- **Nine widget backgrounds:** from clean Classic to Mist, Horizon, Sunset, Ember, Ridge, and more.
+- **Widget appearance:** choose a background preset or a solid color, set the count and name colors independently, or hide the name and icon for a count-only widget.
+- **Find events on Home:** open search from the toolbar and filter the list by event name.
 - **Three appearance modes:** System, Light, and Dark for both the app and widgets.
 - **Useful reminders:** optional local notifications for count-down events.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
