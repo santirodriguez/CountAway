@@ -167,13 +167,13 @@ jobs:
             check_widget_upgrade() {
               local stage="$1" expected_code="$2"
               local receipt="layout-evidence/widget-upgrade/$stage.txt"
-              adb shell dumpsys package "$PACKAGE" > "layout-evidence/widget-upgrade/$stage-package.txt"
-              grep -Eq "versionCode=$expected_code([[:space:]]|$)" "layout-evidence/widget-upgrade/$stage-package.txt"
+              adb shell dumpsys package "$PACKAGE" > "layout-evidence/widget-upgrade/$stage-package.txt" || return
+              grep -Eq "versionCode=$expected_code([[:space:]]|$)" "layout-evidence/widget-upgrade/$stage-package.txt" || return
               adb shell am instrument -w \
                 -e class com.santiagorodriguez.countaway.widget.WidgetUpgradeInstrumentedTest \
                 -e widgetUpgradeStage "$stage" \
-                "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
-              grep -Eq '^OK \(1 test\)' "$receipt"
+                "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt" || return
+              grep -Eq '^OK \(1 test\)' "$receipt" || return
               ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt"
             }
             check_widget_upgrade before 17
@@ -183,7 +183,17 @@ jobs:
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if [[ -d "$predecessor" ]]; then
-            check_widget_upgrade after 18
+            # On API 36, starting instrumentation can kill the target process
+            # while its asynchronous package-replacement receiver still runs.
+            if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 36 ]]; then
+              timeout 60s adb shell am wait-for-broadcast-idle \
+                > layout-evidence/widget-upgrade/package-replacement-broadcasts.txt 2>&1
+            fi
+            if ! check_widget_upgrade after 18; then
+              adb logcat -d > layout-evidence/widget-upgrade/after-logcat.txt || true
+              adb shell dumpsys activity broadcasts > layout-evidence/widget-upgrade/after-broadcasts.txt || true
+              exit 1
+            fi
             adb exec-out run-as "$PACKAGE" tar -C files -cf - widget-upgrade/after \
               > layout-evidence/widget-upgrade/after.tar
             for stage in before after; do

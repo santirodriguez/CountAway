@@ -110,6 +110,33 @@ class ReleaseScreenshotReviewInstrumentedTest {
             "生まれた日", "バルセロナ旅行", "コンサートの夜", "海辺で過ごす週末", "毎日の読書")
         else -> error("Unexpected screenshot locale")
     }
+    private fun captureHome(shot: String, expectedNightMode: Int) {
+        ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
+            drain()
+            scenario.onActivity { activity ->
+                assertEquals("Home screenshot theme", expectedNightMode,
+                    activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                assertEntirelyVisible(activity.findViewById(R.id.languageButton), "Home language selector")
+                val list = activity.findViewById<ListView>(R.id.countdownList)
+                // A ListView's retained selector can look like a grey
+                // Upcoming tab overlay. This removes only capture focus.
+                list.selector = ColorDrawable(Color.TRANSPARENT)
+                list.clearChoices()
+                list.isPressed = false
+                for (index in 0 until list.childCount) {
+                    list.getChildAt(index).isPressed = false
+                    list.getChildAt(index).isActivated = false
+                }
+                val language = activity.findViewById<View>(R.id.languageButton)
+                language.clearFocus()
+                activity.window.decorView.isFocusableInTouchMode = true
+                activity.window.decorView.requestFocus()
+                prepare(activity.window.decorView)
+            }
+            capture(shot)
+        }
+    }
+
     private fun reviewFile(name: String): File =
         File(app.filesDir, "layout-evidence/release-review/$screenshotLocale/$name")
 
@@ -377,27 +404,10 @@ class ReleaseScreenshotReviewInstrumentedTest {
             repository.save(homeEvents)
             drain()
 
-            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
-                drain()
-                scenario.onActivity { activity ->
-                    val list = activity.findViewById<ListView>(R.id.countdownList)
-                    // A ListView's retained selector can look like a grey
-                    // Upcoming tab overlay. This removes only capture focus.
-                    list.selector = ColorDrawable(Color.TRANSPARENT)
-                    list.clearChoices()
-                    list.isPressed = false
-                    for (index in 0 until list.childCount) {
-                        list.getChildAt(index).isPressed = false
-                        list.getChildAt(index).isActivated = false
-                    }
-                    val language = activity.findViewById<View>(R.id.languageButton)
-                    language.clearFocus()
-                    activity.window.decorView.isFocusableInTouchMode = true
-                    activity.window.decorView.requestFocus()
-                    prepare(activity.window.decorView)
-                }
-                capture("1-home-dark")
-            }
+            captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
+            prefs.edit().putString("theme", "LIGHT").commit()
+            captureHome("5-home-light", Configuration.UI_MODE_NIGHT_NO)
+            prefs.edit().putString("theme", "DARK").commit()
 
             // The timed-event editor uses real release-candidate data and a
             // neutral focus state; no input caret or soft keyboard on screenshots.
@@ -512,7 +522,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
             )
             repository.save(homeEvents + reading)
             drain()
-            for ((theme, shot) in listOf("LIGHT" to "5-progress-light", "DARK" to "progress-dark-review-only")) {
+            for ((theme, shot) in listOf("LIGHT" to "progress-light-review-only", "DARK" to "progress-dark-review-only")) {
                 prefs.edit().putString("theme", theme).commit()
                 ActivityScenario.launch<ProgressActivity>(
                     Intent(app, ProgressActivity::class.java).putExtra("event", reading.id)
