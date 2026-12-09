@@ -1,5 +1,6 @@
 package com.santiagorodriguez.countaway.ui
 
+import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
@@ -312,9 +313,12 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    @Suppress("DEPRECATION")
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (searching) closeSearch() else super.onBackPressed()
+        // Android 13+ uses the callback registered only while search is open.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && searching) closeSearch()
+        else super.onBackPressed()
     }
 
     private fun showHomeResults(): Boolean {
