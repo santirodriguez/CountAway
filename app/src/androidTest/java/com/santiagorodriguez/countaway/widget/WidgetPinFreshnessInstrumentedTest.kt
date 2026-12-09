@@ -226,10 +226,20 @@ class WidgetPinFreshnessInstrumentedTest {
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
                     val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
                     assertNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
-                    val panel = activity.findViewById<android.view.View>(R.id.widgetCustomization)
-                    panel.requestRectangleOnScreen(android.graphics.Rect(0, 0, panel.width, panel.height), true)
                 }
                 instrumentation.waitForIdleSync()
+                val framePresented = CountDownLatch(1)
+                scenario.onActivity { activity ->
+                    val scroll = activity.findViewById<android.widget.ScrollView>(R.id.widgetPinSetupRoot)
+                    val panel = activity.findViewById<android.view.View>(R.id.widgetCustomization)
+                    val bounds = android.graphics.Rect(0, 0, panel.width, panel.height)
+                    scroll.offsetDescendantRectToMyCoords(panel, bounds)
+                    scroll.scrollTo(0, (bounds.bottom - scroll.height + scroll.paddingBottom).coerceAtLeast(0))
+                    assertTrue("Customization panel must be visible in the evidence",
+                        panel.getGlobalVisibleRect(bounds) && bounds.height() >= panel.height - 1)
+                    scroll.postOnAnimation { scroll.postOnAnimation { framePresented.countDown() } }
+                }
+                assertTrue("Customization frame was not presented", framePresented.await(5, TimeUnit.SECONDS))
                 val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
                 try {
                     val file = java.io.File(context.filesDir, "layout-evidence/widget-customization/pin-controls.png")
