@@ -41,6 +41,7 @@ class WidgetConfigActivity : BaseActivity() {
     private lateinit var appearanceSpinner: Spinner
     private lateinit var backgroundSpinner: Spinner
     private lateinit var previewController: WidgetPreviewController
+    private var customization = WidgetCustomization.DEFAULT
     private lateinit var saveButton: Button
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var events: List<CountdownEvent> = emptyList()
@@ -125,6 +126,7 @@ class WidgetConfigActivity : BaseActivity() {
             WidgetStyleSelection(
                 appearance = configuration.appearance,
                 background = configuration.background,
+                customization = configuration.customization,
             )
         }
         val defaults = WidgetDefaultsPreferences(applicationContext).get()
@@ -154,6 +156,7 @@ class WidgetConfigActivity : BaseActivity() {
                 backgroundName = savedInstanceState.getString(STATE_BACKGROUND),
             )
         }
+        customization = initialStyle.customization
         appearanceSpinner.setSelection(WidgetAppearance.entries.indexOf(initialStyle.appearance))
         backgroundSpinner.setSelection(WidgetBackground.entries.indexOf(initialStyle.background))
 
@@ -302,6 +305,7 @@ class WidgetConfigActivity : BaseActivity() {
             background = WidgetBackground.entries.getOrElse(backgroundSpinner.selectedItemPosition) {
                 WidgetBackground.CLASSIC
             },
+            customization = customization,
         )
         control<TextView>(R.id.widgetStyleSummary).text = getString(
             R.string.widget_style_summary,
@@ -366,6 +370,7 @@ class WidgetConfigActivity : BaseActivity() {
             appearance = appearance,
             background = background,
             eventSelection = selectedMode,
+            customization = customization,
         )
         if (isNewWidget) WidgetDefaultsPreferences(applicationContext).save(style)
         val snapshot = CountdownTime.snapshot()

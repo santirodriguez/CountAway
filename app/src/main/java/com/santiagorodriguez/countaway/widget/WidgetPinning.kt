@@ -49,6 +49,10 @@ internal data class WidgetPinRequestSnapshot(
         append(encode(style.background.storageKey))
         append("&family=")
         append(family.key)
+        style.customization.encode()?.let {
+            append("&customization=")
+            append(encode(it))
+        }
         if (family == WidgetFamily.TIME) {
             append("&format=")
             append(timeFormat.key)
@@ -97,6 +101,7 @@ internal data class WidgetPinRequestSnapshot(
                 it.storageKey == values["background"]
             } ?: return null
 
+            val customization = WidgetCustomization.decode(values["customization"]) ?: return null
             val family = WidgetFamily.fromKey(values["family"]) ?: return null
             val format = when {
                 family == WidgetFamily.DAYS -> TimeWidgetFormat.LEGACY
@@ -112,6 +117,7 @@ internal data class WidgetPinRequestSnapshot(
                 style = WidgetStyleSelection(
                     appearance = appearance,
                     background = background,
+                    customization = customization,
                 ),
             )
         }
@@ -161,7 +167,8 @@ object WidgetPinning {
         timeFormat: TimeWidgetFormat = TimeWidgetFormat.LEGACY,
     ): android.widget.RemoteViews = TimeWidgetRenderer.render(
         context, context, AppWidgetManager.INVALID_APPWIDGET_ID,
-        WidgetConfiguration(event.id, style.appearance, style.background, timeFormat = timeFormat), event, null,
+        WidgetConfiguration(event.id, style.appearance, style.background, timeFormat = timeFormat,
+            customization = style.customization), event, null,
         com.santiagorodriguez.countaway.countdown.CountdownTime.snapshot(),
         150, 50, mutableMapOf(), interactive = false,
     )

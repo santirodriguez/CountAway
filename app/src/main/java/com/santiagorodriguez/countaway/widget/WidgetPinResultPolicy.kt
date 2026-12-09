@@ -15,5 +15,6 @@ internal object WidgetPinResultPolicy {
             existing.eventId == snapshot.eventId &&
             existing.appearance == snapshot.style.appearance &&
             existing.background == snapshot.style.background &&
+            existing.customization == snapshot.style.customization &&
             existing.timeFormat == snapshot.timeFormat
 }

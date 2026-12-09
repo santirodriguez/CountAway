@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.widget
 
 import android.content.Context
+import android.content.SharedPreferences
 
 data class WidgetConfiguration(
     val eventId: String?,
@@ -8,19 +9,20 @@ data class WidgetConfiguration(
     val background: WidgetBackground = WidgetBackground.CLASSIC,
     val eventSelection: WidgetEventSelection = WidgetEventSelection.FIXED,
     val timeFormat: TimeWidgetFormat = TimeWidgetFormat.LEGACY,
+    val customization: WidgetCustomization = WidgetCustomization.DEFAULT,
 )
 
 class WidgetPreferences(context: Context) {
     private val preferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
-    fun get(appWidgetId: Int): WidgetConfiguration? {
+    fun get(appWidgetId: Int): WidgetConfiguration? = synchronized(preferences) {
         val eventSelection = WidgetEventSelection.fromStorageKey(
             preferences.getString(selectionKey(appWidgetId), null),
         )
         val eventId = preferences.getString(eventKey(appWidgetId), null)
-        if (eventSelection == WidgetEventSelection.FIXED && eventId == null) return null
+        if (eventSelection == WidgetEventSelection.FIXED && eventId == null) return@synchronized null
 
-        return WidgetConfiguration(
+        WidgetConfiguration(
             eventId = eventId,
             appearance = WidgetAppearance.fromStorageKey(preferences.getString(appearanceKey(appWidgetId), null)),
             background = WidgetBackground.fromStorageKey(preferences.getString(backgroundKey(appWidgetId), null)),
@@ -31,6 +33,9 @@ class WidgetPreferences(context: Context) {
                     preferences.getBoolean(dayKey(appWidgetId), false) -> TimeWidgetFormat.DAYS_HOURS
                     else -> TimeWidgetFormat.LEGACY
                 },
+            customization = WidgetCustomization.decode(
+                runCatching { preferences.getString(customizationKey(appWidgetId), null) }.getOrNull(),
+            ) ?: WidgetCustomization.DEFAULT,
         )
     }
 
@@ -41,62 +46,61 @@ class WidgetPreferences(context: Context) {
         background: WidgetBackground,
         eventSelection: WidgetEventSelection,
         timeFormat: TimeWidgetFormat = TimeWidgetFormat.LEGACY,
+        customization: WidgetCustomization = WidgetCustomization.DEFAULT,
     ) {
-        preferences.edit()
-            .putString(formatKey(appWidgetId), timeFormat.key)
-            .remove(dayKey(appWidgetId))
-            .remove(hoursKey(appWidgetId))
-            .putString(eventKey(appWidgetId), eventId)
-            .putString(appearanceKey(appWidgetId), appearance.storageKey)
-            .putString(backgroundKey(appWidgetId), background.storageKey)
-            .putString(selectionKey(appWidgetId), eventSelection.storageKey)
-            .apply()
+        synchronized(preferences) {
+            preferences.edit().write(appWidgetId, WidgetConfiguration(
+                eventId, appearance, background, eventSelection, timeFormat, customization,
+            )).apply()
+        }
     }
+
+    /** Returns the existing configuration if another path already configured this ID. */
+    internal fun saveIfAbsent(appWidgetId: Int, configuration: WidgetConfiguration): WidgetConfiguration? =
+        synchronized(preferences) {
+            val existing = get(appWidgetId)
+            if (existing == null) preferences.edit().write(appWidgetId, configuration).apply()
+            existing
+        }
 
     fun remap(oldAppWidgetId: Int, newAppWidgetId: Int) {
         if (oldAppWidgetId == newAppWidgetId) return
-        val configuration = get(oldAppWidgetId)
-        val editor = preferences.edit()
-            .remove(formatKey(newAppWidgetId))
-            .remove(dayKey(newAppWidgetId))
-            .remove(hoursKey(newAppWidgetId))
-            .remove(eventKey(newAppWidgetId))
-            .remove(appearanceKey(newAppWidgetId))
-            .remove(backgroundKey(newAppWidgetId))
-            .remove(selectionKey(newAppWidgetId))
-
-        configuration?.let { current ->
-            editor
-                .putString(formatKey(newAppWidgetId), current.timeFormat.key)
-                .putString(eventKey(newAppWidgetId), current.eventId)
-                .putString(appearanceKey(newAppWidgetId), current.appearance.storageKey)
-                .putString(backgroundKey(newAppWidgetId), current.background.storageKey)
-                .putString(selectionKey(newAppWidgetId), current.eventSelection.storageKey)
+        synchronized(preferences) {
+            val configuration = get(oldAppWidgetId)
+            val editor = preferences.edit().clearWidget(oldAppWidgetId)
+            if (configuration == null) editor.clearWidget(newAppWidgetId)
+            else editor.write(newAppWidgetId, configuration)
+            editor.apply()
         }
-
-        editor
-            .remove(formatKey(oldAppWidgetId))
-            .remove(dayKey(oldAppWidgetId))
-            .remove(hoursKey(oldAppWidgetId))
-            .remove(eventKey(oldAppWidgetId))
-            .remove(appearanceKey(oldAppWidgetId))
-            .remove(backgroundKey(oldAppWidgetId))
-            .remove(selectionKey(oldAppWidgetId))
-            .apply()
     }
 
     fun remove(appWidgetId: Int) {
-        preferences.edit()
-            .remove(formatKey(appWidgetId))
-            .remove(dayKey(appWidgetId))
-            .remove(hoursKey(appWidgetId))
-            .remove(eventKey(appWidgetId))
-            .remove(appearanceKey(appWidgetId))
-            .remove(backgroundKey(appWidgetId))
-            .remove(selectionKey(appWidgetId))
-            .apply()
+        synchronized(preferences) {
+            preferences.edit().clearWidget(appWidgetId).apply()
+        }
     }
 
+    private fun SharedPreferences.Editor.write(id: Int, configuration: WidgetConfiguration) =
+        putString(formatKey(id), configuration.timeFormat.key)
+            .remove(dayKey(id))
+            .remove(hoursKey(id))
+            .putString(eventKey(id), configuration.eventId)
+            .putString(appearanceKey(id), configuration.appearance.storageKey)
+            .putString(backgroundKey(id), configuration.background.storageKey)
+            .putString(selectionKey(id), configuration.eventSelection.storageKey)
+            .putString(customizationKey(id), configuration.customization.encode())
+
+    private fun SharedPreferences.Editor.clearWidget(id: Int) =
+        remove(formatKey(id))
+            .remove(dayKey(id))
+            .remove(hoursKey(id))
+            .remove(eventKey(id))
+            .remove(appearanceKey(id))
+            .remove(backgroundKey(id))
+            .remove(selectionKey(id))
+            .remove(customizationKey(id))
+
+    private fun customizationKey(id: Int) = "widget_${id}_customization"
     private fun formatKey(id: Int) = "widget_${id}_time_format"
     private fun dayKey(id: Int) = "widget_${id}_day_clock"
     private fun hoursKey(id: Int) = "widget_${id}_hours"

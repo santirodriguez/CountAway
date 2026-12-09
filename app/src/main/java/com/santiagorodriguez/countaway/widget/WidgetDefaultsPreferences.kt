@@ -5,6 +5,7 @@ import android.content.Context
 data class WidgetStyleSelection(
     val appearance: WidgetAppearance = WidgetAppearance.SYSTEM,
     val background: WidgetBackground = WidgetBackground.CLASSIC,
+    val customization: WidgetCustomization = WidgetCustomization.DEFAULT,
 ) {
     companion object {
         val FACTORY = WidgetStyleSelection()
@@ -21,7 +22,7 @@ internal object WidgetStyleSelectionResolver {
         baseline: WidgetStyleSelection,
         appearanceName: String?,
         backgroundName: String?,
-    ): WidgetStyleSelection = WidgetStyleSelection(
+    ): WidgetStyleSelection = baseline.copy(
         appearance = WidgetAppearance.entries.firstOrNull { it.name == appearanceName }
             ?: baseline.appearance,
         background = WidgetBackground.entries.firstOrNull { it.name == backgroundName }

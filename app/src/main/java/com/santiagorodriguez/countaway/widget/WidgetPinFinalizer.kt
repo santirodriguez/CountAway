@@ -41,7 +41,16 @@ internal object WidgetPinFinalizer {
             snapshot.copy(eventId = event.id)
         }
         val preferences = WidgetPreferences(appContext)
-        val existing = preferences.get(appWidgetId)
+        val existing = preferences.saveIfAbsent(
+            appWidgetId,
+            WidgetConfiguration(
+                eventId = resolved.eventId,
+                appearance = resolved.style.appearance,
+                background = resolved.style.background,
+                timeFormat = resolved.timeFormat,
+                customization = resolved.style.customization,
+            ),
+        )
         if (existing != null) {
             return if (WidgetPinResultPolicy.matchesSnapshot(existing, resolved)) {
                 WidgetDefaultsPreferences(appContext).save(snapshot.style)
@@ -51,14 +60,6 @@ internal object WidgetPinFinalizer {
             }
         }
 
-        preferences.save(
-            appWidgetId = appWidgetId,
-            eventId = resolved.eventId,
-            appearance = snapshot.style.appearance,
-            background = snapshot.style.background,
-            eventSelection = WidgetEventSelection.FIXED,
-            timeFormat = snapshot.timeFormat,
-        )
         WidgetDefaultsPreferences(appContext).save(snapshot.style)
 
         if (WidgetInstanceValidator.isOwnedBy(manager, appWidgetId, provider)) {

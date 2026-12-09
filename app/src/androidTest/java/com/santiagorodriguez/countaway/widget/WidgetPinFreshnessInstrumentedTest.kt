@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.widget
 
 import android.content.Intent
+import android.os.Bundle
 import android.widget.Button
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -120,6 +121,52 @@ class WidgetPinFreshnessInstrumentedTest {
                     assertFalse(it.findViewById<Button>(R.id.widgetPinSetupAddButton).isEnabled)
                     assertEquals(android.view.View.VISIBLE,
                         it.findViewById<Button>(R.id.widgetPinSetupEditEvent).visibility)
+                }
+            }
+        } finally {
+            drain()
+            repository.save(original)
+        }
+    }
+
+    @Test
+    fun pendingPinSavedStateRestoresCustomStyleAndAcceptsLegacyState() {
+        val original = (repository.loadResult() as CountdownLoadResult.Success).events
+        val event = CountdownEvent(UUID.randomUUID().toString(), "Pending pin",
+            LocalDate.now().plusDays(1), EventType.EVENT, createdAt = Instant.now())
+        repository.save(original + event)
+        val type = WidgetPinSetupActivity::class.java
+        val pending = type.getDeclaredField("pendingSnapshot").apply { isAccessible = true }
+        val awaiting = type.getDeclaredField("awaitingPinResult").apply { isAccessible = true }
+        val save = type.getDeclaredMethod("onSaveInstanceState", Bundle::class.java).apply { isAccessible = true }
+        val restore = type.getDeclaredMethod("restorePendingSnapshot", Bundle::class.java)
+            .apply { isAccessible = true }
+        val style = WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.FOREST,
+            WidgetCustomization(solidRgb = 0, showIcon = false))
+        val snapshot = WidgetPinRequestSnapshot.create(event.id, style, requestToken = "pending")
+        try {
+            ActivityScenario.launch<WidgetPinSetupActivity>(Intent(context, type)
+                .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, event.id)).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    pending.set(activity, snapshot)
+                    awaiting.setBoolean(activity, true)
+                    try {
+                        val saved = Bundle()
+                        save.invoke(activity, saved)
+                        assertEquals(snapshot, restore.invoke(activity, saved))
+                        val legacy = Bundle().apply {
+                            putString("pin_setup_request_token", snapshot.requestToken)
+                            putString("pin_setup_request_event_id", snapshot.eventId)
+                            putString("pin_setup_request_appearance", style.appearance.name)
+                            putString("pin_setup_request_background", style.background.name)
+                        }
+                        assertEquals(snapshot.copy(style = style.copy(customization = WidgetCustomization.DEFAULT)),
+                            restore.invoke(activity, legacy))
+                    } finally {
+                        awaiting.setBoolean(activity, false)
+                        pending.set(activity, null)
+                    }
                 }
             }
         } finally {

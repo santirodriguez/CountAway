@@ -33,6 +33,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private lateinit var repository: CountdownRepository
     private lateinit var formatSpinner: Spinner
+    private var customization = WidgetCustomization.DEFAULT
     private var formats = TimeWidgetFormat.selectable
     private lateinit var eventList: ListView
     private lateinit var header: View
@@ -103,8 +104,9 @@ class TimeWidgetConfigActivity : BaseActivity() {
         val defaults = WidgetDefaultsPreferences(applicationContext).get()
         // The distinct time widget starts in its editorial Horizon treatment;
         // existing instances always restore their exact saved appearance/background.
-        val style = saved?.let { WidgetStyleSelection(it.appearance, it.background) }
+        val style = saved?.let { WidgetStyleSelection(it.appearance, it.background, it.customization) }
             ?: WidgetStyleSelection(defaults.appearance, WidgetBackground.HORIZON)
+        customization = style.customization
         selectedId = savedInstanceState?.getString(STATE_EVENT_ID) ?: saved?.eventId
         appearanceSpinner.setSelection(savedInstanceState?.getInt(STATE_APPEARANCE)
             ?: WidgetAppearance.entries.indexOf(style.appearance))
@@ -223,7 +225,8 @@ class TimeWidgetConfigActivity : BaseActivity() {
         val background = WidgetBackground.entries.getOrElse(backgroundSpinner.selectedItemPosition) {
             WidgetBackground.HORIZON
         }
-        val configuration = WidgetConfiguration(selectedId, appearance, background, timeFormat = selectedFormat())
+        val configuration = WidgetConfiguration(selectedId, appearance, background,
+            timeFormat = selectedFormat(), customization = customization)
         val event = events.firstOrNull { it.id == selectedId }
         val dimensions = WidgetPreviewGeometry.dimensions(
             AppWidgetManager.getInstance(applicationContext).getAppWidgetOptions(widgetId),
@@ -260,7 +263,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
         val background = WidgetBackground.entries.getOrNull(backgroundSpinner.selectedItemPosition)
             ?: return
         WidgetPreferences(applicationContext).save(widgetId, id, appearance, background,
-            WidgetEventSelection.FIXED, timeFormat = selectedFormat())
+            WidgetEventSelection.FIXED, timeFormat = selectedFormat(), customization = customization)
         val appContext = applicationContext
         CountdownIo.execute {
             runCatching { TimeWidgetProvider.updateWidget(appContext, manager, widgetId) }

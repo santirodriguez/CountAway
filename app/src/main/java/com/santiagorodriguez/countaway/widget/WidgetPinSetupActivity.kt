@@ -203,12 +203,7 @@ class WidgetPinSetupActivity : BaseActivity() {
         outState.putBoolean(STATE_PIN_UI_SHOWN, pinUiWasShown)
         outState.putIntArray(STATE_BASELINE_IDS, baselineWidgetIds.toIntArray())
         pendingSnapshot?.let { snapshot ->
-            outState.putString(STATE_REQUEST_TOKEN, snapshot.requestToken)
-            outState.putString(STATE_REQUEST_FORMAT, snapshot.timeFormat.key)
-            outState.putString(STATE_REQUEST_FAMILY, snapshot.family.key)
-            outState.putString(STATE_REQUEST_EVENT_ID, snapshot.eventId)
-            outState.putString(STATE_REQUEST_APPEARANCE, snapshot.style.appearance.name)
-            outState.putString(STATE_REQUEST_BACKGROUND, snapshot.style.background.name)
+            outState.putString(STATE_REQUEST_SNAPSHOT, snapshot.callbackData())
         }
         super.onSaveInstanceState(outState)
     }
@@ -443,6 +438,9 @@ class WidgetPinSetupActivity : BaseActivity() {
 
     private fun restorePendingSnapshot(state: Bundle?): WidgetPinRequestSnapshot? {
         if (state == null || !awaitingPinResult) return null
+        state.getString(STATE_REQUEST_SNAPSHOT)?.let {
+            return WidgetPinRequestSnapshot.fromCallbackData(it)
+        }
         val token = state.getString(STATE_REQUEST_TOKEN)?.takeIf(String::isNotBlank) ?: return null
         val eventId = state.getString(STATE_REQUEST_EVENT_ID)?.takeIf(String::isNotBlank) ?: return null
         val appearance = WidgetAppearance.entries.firstOrNull {
@@ -677,6 +675,7 @@ class WidgetPinSetupActivity : BaseActivity() {
         private const val STATE_AWAITING_PIN = "pin_setup_awaiting_pin"
         private const val STATE_PIN_UI_SHOWN = "pin_setup_pin_ui_shown"
         private const val STATE_BASELINE_IDS = "pin_setup_baseline_ids"
+        private const val STATE_REQUEST_SNAPSHOT = "pin_setup_request_snapshot"
         private const val STATE_REQUEST_TOKEN = "pin_setup_request_token"
         private const val STATE_REQUEST_EVENT_ID = "pin_setup_request_event_id"
         private const val STATE_REQUEST_APPEARANCE = "pin_setup_request_appearance"

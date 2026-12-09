@@ -14,6 +14,7 @@ class WidgetPinRequestSnapshotTest {
             style = WidgetStyleSelection(
                 appearance = WidgetAppearance.DARK,
                 background = WidgetBackground.MONOGRAM,
+                customization = WidgetCustomization(countRgb = 0, titleRgb = 0xB0C0D0, solidRgb = 0, showIcon = false),
             ),
             requestToken = "request / token?one",
             family = WidgetFamily.TIME,
@@ -31,6 +32,8 @@ class WidgetPinRequestSnapshotTest {
     fun oldCallbacksDefaultToDaysAndUnknownFamiliesAreRejected() {
         val old = "countaway://widget/pin/request?event=event-a&appearance=light&background=classic"
         assertEquals(WidgetFamily.DAYS, WidgetPinRequestSnapshot.fromCallbackData(old)?.family)
+        assertEquals(WidgetCustomization.DEFAULT, WidgetPinRequestSnapshot.fromCallbackData(old)?.style?.customization)
+        assertNull(WidgetPinRequestSnapshot.fromCallbackData("$old&customization=invalid"))
         assertNull(WidgetPinRequestSnapshot.fromCallbackData("$old&family=unknown"))
         assertEquals(TimeWidgetFormat.HOURS,
             WidgetPinRequestSnapshot.fromCallbackData("$old&family=time&hours=1")?.timeFormat)

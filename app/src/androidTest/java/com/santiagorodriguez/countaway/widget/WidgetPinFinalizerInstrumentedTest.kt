@@ -30,23 +30,19 @@ class WidgetPinFinalizerInstrumentedTest {
             val style = WidgetStyleSelection(
                 appearance = WidgetAppearance.DARK,
                 background = WidgetBackground.PULSE,
+                customization = WidgetCustomization(countRgb = 0, solidRgb = 0, showTitle = false),
             )
             repository.save(listOf(event))
             widgetPreferences.remove(appWidgetId)
 
             try {
-                assertEquals(
-                    WidgetPinFinalizeResult.APPLIED,
-                    WidgetPinFinalizer.finalize(
-                        context = context,
-                        appWidgetId = appWidgetId,
-                        snapshot = WidgetPinRequestSnapshot.create(
-                            eventId = event.id,
-                            style = style,
-                            requestToken = "not-yet-visible-widget",
-                        ),
-                    ),
+                val snapshot = WidgetPinRequestSnapshot.create(
+                    eventId = event.id,
+                    style = style,
+                    requestToken = "not-yet-visible-widget",
                 )
+                assertEquals(WidgetPinFinalizeResult.APPLIED, WidgetPinFinalizer.finalize(context, appWidgetId, snapshot))
+                assertEquals(WidgetPinFinalizeResult.ALREADY_MATCHING, WidgetPinFinalizer.finalize(context, appWidgetId, snapshot))
 
                 assertEquals(
                     WidgetConfiguration(
@@ -54,10 +50,17 @@ class WidgetPinFinalizerInstrumentedTest {
                         appearance = style.appearance,
                         background = style.background,
                         eventSelection = WidgetEventSelection.FIXED,
+                        customization = style.customization,
                     ),
                     widgetPreferences.get(appWidgetId),
                 )
-                assertEquals(style, defaultsPreferences.get())
+                assertEquals(style.copy(customization = WidgetCustomization.DEFAULT), defaultsPreferences.get())
+
+                val edited = style.customization.copy(showIcon = false)
+                widgetPreferences.save(appWidgetId, event.id, style.appearance, style.background,
+                    WidgetEventSelection.FIXED, customization = edited)
+                assertEquals(WidgetPinFinalizeResult.CONFLICT, WidgetPinFinalizer.finalize(context, appWidgetId, snapshot))
+                assertEquals(edited, widgetPreferences.get(appWidgetId)?.customization)
             } finally {
                 widgetPreferences.remove(appWidgetId)
                 defaultsPreferences.save(originalDefaults)
