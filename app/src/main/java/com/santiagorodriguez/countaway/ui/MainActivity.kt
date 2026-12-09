@@ -3,12 +3,18 @@ package com.santiagorodriguez.countaway.ui
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
@@ -28,6 +34,8 @@ import com.santiagorodriguez.countaway.widget.CountdownWidgetProvider
 import com.santiagorodriguez.countaway.widget.TimeWidgetProvider
 import com.santiagorodriguez.countaway.widget.WidgetPinSetupActivity
 import com.santiagorodriguez.countaway.widget.WidgetUpdateScheduler
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import java.time.LocalDate
 
 class MainActivity : BaseActivity() {
@@ -48,6 +56,13 @@ class MainActivity : BaseActivity() {
     private lateinit var temporalInvalidationController: TemporalInvalidationController
     private var loadGeneration = 0
     private var detachedListAnchor: HomeListAnchor? = null
+    private lateinit var searchInput: EditText
+    private var searching = false
+    private var searchTokens = emptyList<String>()
+    private var homeAnchor: HomeListAnchor? = null
+    private var searchBack: OnBackInvokedCallback? = null
+    private var homeEvents: List<CountdownEvent>? = null
+    private var homeDate: LocalDate? = null
 
     private data class HomeListAnchor(val eventId: String?, val position: Int, val offset: Int)
     private val clockHandler = Handler(Looper.getMainLooper())
@@ -107,6 +122,7 @@ class MainActivity : BaseActivity() {
         addCountdownButton.setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java))
         }
+        setupSearch(savedInstanceState)
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
         findViewById<View>(R.id.aboutButton).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
@@ -140,6 +156,13 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(STATE_SEARCH_OPEN, searching)
+        if (searching) outState.putString(STATE_SEARCH_QUERY, searchInput.text.toString())
+        homeAnchor?.let {
+            outState.putString(STATE_SEARCH_ANCHOR_ID, it.eventId)
+            outState.putInt(STATE_SEARCH_ANCHOR_POSITION, it.position)
+            outState.putInt(STATE_SEARCH_ANCHOR_OFFSET, it.offset)
+        }
         outState.putBoolean(STATE_LANGUAGE_FOCUS, languageButton.hasFocus())
         outState.putBoolean(STATE_LANGUAGE_ACCESSIBILITY_FOCUS, languageButton.isAccessibilityFocused)
         super.onSaveInstanceState(outState)
@@ -155,6 +178,7 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        unregisterSearchBack()
         eventActions.close()
         languageChooser.dismiss()
         super.onDestroy()
@@ -191,12 +215,127 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun detachHomeRows() {
-        if (detachedListAnchor != null) return
+    private fun listAnchor(): HomeListAnchor {
         val position = countdownList.firstVisiblePosition
         val top = countdownList.getChildAt(0)?.top ?: countdownList.paddingTop
         val eventId = if (position in 0 until adapter.count) adapter.getItem(position).id else null
-        detachedListAnchor = HomeListAnchor(eventId, position, top - countdownList.paddingTop)
+        return HomeListAnchor(eventId, position, top - countdownList.paddingTop)
+    }
+
+    private fun setupSearch(state: Bundle?) {
+        searchInput = findViewById(R.id.homeSearchInput)
+        searching = state?.getBoolean(STATE_SEARCH_OPEN) == true
+        if (searching) {
+            searchInput.setText(state?.getString(STATE_SEARCH_QUERY).orEmpty())
+            searchInput.setSelection(searchInput.length())
+            searchTokens = HomeEventSearch.tokens(searchInput.text.toString())
+            if (state?.containsKey(STATE_SEARCH_ANCHOR_POSITION) == true) {
+                homeAnchor = HomeListAnchor(state.getString(STATE_SEARCH_ANCHOR_ID),
+                    state.getInt(STATE_SEARCH_ANCHOR_POSITION), state.getInt(STATE_SEARCH_ANCHOR_OFFSET))
+            }
+        }
+        findViewById<View>(R.id.homeSearchButton).setOnClickListener {
+            homeAnchor = listAnchor()
+            searching = true
+            showSearchState()
+            searchInput.requestFocus()
+            searchInput.post {
+                if (searching && searchInput.hasFocus()) {
+                    getSystemService(InputMethodManager::class.java)
+                        .showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
+        }
+        findViewById<View>(R.id.homeSearchClose).setOnClickListener { closeSearch() }
+        findViewById<View>(R.id.homeSearchClear).setOnClickListener {
+            searchInput.text.clear()
+            searchInput.requestFocus()
+            getSystemService(InputMethodManager::class.java).showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT)
+        }
+        searchInput.setOnEditorActionListener { _, action, _ ->
+            if (action != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
+            hideSearchKeyboard()
+            true
+        }
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(text: Editable?) {
+                if (!searching) return
+                findViewById<View>(R.id.homeSearchClear).visibility = if (text.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
+                val tokens = HomeEventSearch.tokens(text.toString())
+                if (searchTokens == tokens) return
+                searchTokens = tokens
+                if (showHomeResults() && adapter.count > 0) countdownList.setSelectionFromTop(0, 0)
+            }
+        })
+        showSearchState()
+    }
+
+    private fun showSearchState() {
+        findViewById<View>(R.id.homeActions).visibility = if (searching) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.homeBrandLogo).visibility = if (searching) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.homeSearchClear).visibility = if (searchInput.text.isEmpty()) View.INVISIBLE else View.VISIBLE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && searching && searchBack == null) {
+            val callback = OnBackInvokedCallback(::closeSearch)
+            searchBack = callback
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        } else if (!searching) unregisterSearchBack()
+    }
+
+    private fun hideSearchKeyboard() {
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(searchInput.windowToken, 0)
+    }
+
+    private fun closeSearch() {
+        hideSearchKeyboard()
+        searchInput.clearFocus()
+        searching = false
+        searchInput.text.clear()
+        searchTokens = emptyList()
+        showSearchState()
+        if (showHomeResults()) restoreUnfilteredPosition()
+        findViewById<View>(R.id.homeSearchButton).requestFocus()
+    }
+
+    private fun restoreUnfilteredPosition() {
+        val anchor = homeAnchor ?: return
+        homeAnchor = null
+        restorePosition(anchor)
+    }
+
+    private fun unregisterSearchBack() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            searchBack?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
+            searchBack = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (searching) closeSearch() else super.onBackPressed()
+    }
+
+    private fun showHomeResults(): Boolean {
+        val events = homeEvents ?: return false
+        val today = homeDate ?: return false
+        val visible = HomeEventSearch.filter(events, searchTokens)
+        val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
+        emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
+        emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
+        emptyTitle.accessibilityLiveRegion = if (noMatches) View.ACCESSIBILITY_LIVE_REGION_POLITE
+            else View.ACCESSIBILITY_LIVE_REGION_NONE
+        emptyTitle.setText(if (noMatches) R.string.home_search_empty else R.string.empty_title)
+        emptyDescription.setText(R.string.empty_description)
+        submitHomeRows(visible, today)
+        scheduleClockTick()
+        return true
+    }
+
+    private fun detachHomeRows() {
+        if (detachedListAnchor != null) return
+        detachedListAnchor = listAnchor()
 
         // Reset and Undo change the list and the height of its sibling notice.
         // Drop the old children before that layout instead of recycling them.
@@ -211,6 +350,10 @@ class MainActivity : BaseActivity() {
         detachedListAnchor = null
         countdownList.adapter = adapter
         countdownList.emptyView = emptyState
+        restorePosition(anchor)
+    }
+
+    private fun restorePosition(anchor: HomeListAnchor) {
         if (adapter.count > 0) {
             val position = (0 until adapter.count).firstOrNull { adapter.getItem(it).id == anchor.eventId }
                 ?: anchor.position.coerceIn(0, adapter.count - 1)
@@ -222,15 +365,18 @@ class MainActivity : BaseActivity() {
         when (result) {
             is CountdownLoadResult.Success -> {
                 eventActions.reconcileUndo(result.events)
-                submitHomeRows(CountdownEventOrder.sortedForDisplay(result.events, today), today)
-                scheduleClockTick()
-                emptyStateIcon.visibility = View.VISIBLE
-                emptyTitle.setText(R.string.empty_title)
-                emptyDescription.setText(R.string.empty_description)
+                homeEvents = CountdownEventOrder.sortedForDisplay(result.events, today)
+                homeDate = today
+                showHomeResults()
+                if (!searching) restoreUnfilteredPosition()
                 countdownList.isEnabled = true
                 setAddEnabled(true)
             }
             is CountdownLoadResult.Failure -> {
+                homeEvents = null
+                homeDate = null
+                emptyDescription.visibility = View.VISIBLE
+                emptyTitle.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
                 submitHomeRows(emptyList(), today)
                 clockHandler.removeCallbacks(clockTick)
                 emptyStateIcon.visibility = View.GONE
@@ -312,6 +458,11 @@ class MainActivity : BaseActivity() {
     }
 
     private companion object {
+        const val STATE_SEARCH_OPEN = "home_search_open"
+        const val STATE_SEARCH_QUERY = "home_search_query"
+        const val STATE_SEARCH_ANCHOR_ID = "home_search_anchor_id"
+        const val STATE_SEARCH_ANCHOR_POSITION = "home_search_anchor_position"
+        const val STATE_SEARCH_ANCHOR_OFFSET = "home_search_anchor_offset"
         const val STATE_LANGUAGE_FOCUS = "language_focus"
         const val STATE_LANGUAGE_ACCESSIBILITY_FOCUS = "language_accessibility_focus"
     }

@@ -12,6 +12,7 @@
     android:paddingBottom="14dp">
 
     <LinearLayout
+        android:id="@+id/homeActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
@@ -39,6 +40,17 @@
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/homeSearchButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/icon_button"
+            android:contentDescription="@string/home_search"
+            android:padding="12dp"
+            android:src="@drawable/ic_home_search"
+            android:tint="@color/foreground" />
 
         <TextView
             android:id="@+id/themeButton"
@@ -70,7 +82,56 @@
             android:textSize="20sp" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/homeSearchRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/control_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/homeSearchClose"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_search_close"
+            android:padding="12dp"
+            android:src="@drawable/ic_home_search_back"
+            android:tint="@color/foreground" />
+
+        <EditText
+            android:id="@+id/homeSearchInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/home_search"
+            android:imeOptions="actionSearch|flagNoExtractUi"
+            android:inputType="text"
+            android:minHeight="48dp"
+            android:saveEnabled="false"
+            android:singleLine="true"
+            android:textColor="@color/foreground"
+            android:textColorHint="@color/secondary_text"
+            android:textSize="16sp" />
+
+        <ImageButton
+            android:id="@+id/homeSearchClear"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_search_clear"
+            android:padding="12dp"
+            android:src="@drawable/ic_home_search_clear"
+            android:tint="@color/foreground"
+            android:visibility="invisible" />
+
+    </LinearLayout>
+
     <ImageView
+        android:id="@+id/homeBrandLogo"
         android:layout_width="206dp"
         android:layout_height="134dp"
         android:layout_gravity="center_horizontal"

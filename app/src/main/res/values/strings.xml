@@ -245,4 +245,8 @@
     <string name="widget_customize_black">Black</string>
     <string name="widget_customize_white">White</string>
     <string name="widget_customize_summary">%1$s · %2$s</string>
+    <string name="home_search">Search events</string>
+    <string name="home_search_close">Close search</string>
+    <string name="home_search_clear">Clear search</string>
+    <string name="home_search_empty">No matching events</string>
 </resources>

@@ -431,4 +431,8 @@
     <string name="widget_customize_black">黒</string>
     <string name="widget_customize_white">白</string>
     <string name="widget_customize_summary">%1$s · %2$s</string>
+    <string name="home_search">予定を検索</string>
+    <string name="home_search_close">検索を閉じる</string>
+    <string name="home_search_clear">検索をクリア</string>
+    <string name="home_search_empty">一致する予定がありません</string>
 </resources>
