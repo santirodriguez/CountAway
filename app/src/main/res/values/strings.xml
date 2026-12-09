@@ -226,4 +226,23 @@
     <string name="widget_counter_under_minute">Under 1 min</string>
     <string name="widget_event_from">From %1$s</string>
     <string name="widget_event_target">Event · %1$s</string>
+    <string name="widget_customize">Customize widget</string>
+    <string name="widget_customize_collapse">Hide customization</string>
+    <string name="widget_customize_count">Counter color</string>
+    <string name="widget_customize_name">Event name color</string>
+    <string name="widget_customize_auto">Automatic</string>
+    <string name="widget_customize_preset">Use preset</string>
+    <string name="widget_customize_solid">Solid %1$s</string>
+    <string name="widget_customize_show_name">Show event name</string>
+    <string name="widget_customize_show_icon">Show event icon</string>
+    <string name="widget_customize_count_only_hint">Turn off the name and icon to show only the counter.</string>
+    <string name="widget_customize_contrast">This text may be hard to read. Try Automatic or choose a higher-contrast color.</string>
+    <string name="widget_customize_reset">Reset customization</string>
+    <string name="widget_customize_hex">Hex color</string>
+    <string name="widget_customize_hex_hint">Example: #B8C7D2</string>
+    <string name="widget_customize_invalid_hex">Enter six hexadecimal digits, such as #B8C7D2.</string>
+    <string name="widget_customize_apply">Apply</string>
+    <string name="widget_customize_black">Black</string>
+    <string name="widget_customize_white">White</string>
+    <string name="widget_customize_summary">%1$s · %2$s</string>
 </resources>

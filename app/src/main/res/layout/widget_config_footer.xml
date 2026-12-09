@@ -91,6 +91,8 @@
                 android:layout_gravity="center" />
         </FrameLayout>
 
+        <include layout="@layout/widget_customization" />
+
         <Button
             android:id="@+id/widgetSaveButton"
             style="@style/Widget.CountAway.Button.Primary"

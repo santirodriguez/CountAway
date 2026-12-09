@@ -218,4 +218,23 @@
     <string name="widget_counter_under_minute">Menos de 1 min</string>
     <string name="widget_event_from">Desde el %1$s</string>
     <string name="widget_event_target">Evento · %1$s</string>
+    <string name="widget_customize">Personalizar widget</string>
+    <string name="widget_customize_collapse">Ocultar personalización</string>
+    <string name="widget_customize_count">Color del contador</string>
+    <string name="widget_customize_name">Color del nombre del evento</string>
+    <string name="widget_customize_auto">Automático</string>
+    <string name="widget_customize_preset">Usar estilo de fondo</string>
+    <string name="widget_customize_solid">Liso %1$s</string>
+    <string name="widget_customize_show_name">Mostrar nombre del evento</string>
+    <string name="widget_customize_show_icon">Mostrar ícono del evento</string>
+    <string name="widget_customize_count_only_hint">Ocultá el nombre y el ícono para mostrar solo el contador.</string>
+    <string name="widget_customize_contrast">El texto puede ser difícil de leer. Probá con Automático o elegí un color con más contraste.</string>
+    <string name="widget_customize_reset">Restablecer personalización</string>
+    <string name="widget_customize_hex">Color hexadecimal</string>
+    <string name="widget_customize_hex_hint">Ejemplo: #B8C7D2</string>
+    <string name="widget_customize_invalid_hex">Ingresá seis dígitos hexadecimales, como #B8C7D2.</string>
+    <string name="widget_customize_apply">Aplicar</string>
+    <string name="widget_customize_black">Negro</string>
+    <string name="widget_customize_white">Blanco</string>
+    <string name="widget_customize_summary">%1$s · %2$s</string>
 </resources>

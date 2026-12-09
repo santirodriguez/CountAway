@@ -92,6 +92,16 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                         activity.findViewById<TextView>(R.id.widgetStyleSummary).text.toString(),
                     )
                 }
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<ListView>(R.id.widgetEventList)
+                    list.setSelection(list.count - 1)
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    activity.findViewById<android.view.View>(R.id.widgetCustomizeToggle).performClick()
+                    activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
+                    activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
+                }
                 scenario.recreate()
                 drain()
                 scenario.onActivity { activity ->
@@ -108,6 +118,9 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                         activity.findViewById<Spinner>(R.id.widgetBackgroundSpinner).selectedItemPosition)
                     assertTrue(activity.findViewById<Button>(R.id.widgetSaveButton).isEnabled)
                     val frame = activity.findViewById<android.widget.FrameLayout>(R.id.widgetPreviewFrame)
+                    assertNull(frame.findViewById<android.view.View>(R.id.timeWidgetTitle))
+                    assertFalse(activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked)
+                    assertFalse(activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked)
                     val density = activity.resources.displayMetrics.density
                     assertTrue(kotlin.math.abs((240 * density).toInt() - frame.layoutParams.width) <= 1)
                     assertTrue(kotlin.math.abs((180 * density).toInt() - frame.layoutParams.height) <= 1)
@@ -128,6 +141,7 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
             assertEquals(WidgetEventSelection.FIXED, stored.eventSelection)
             assertEquals(WidgetBackground.MONOGRAM, stored.background)
             assertEquals(WidgetAppearance.DARK, stored.appearance)
+            assertEquals(WidgetCustomization(showIcon = false, showTitle = false), stored.customization)
         } finally {
             runCatching { host.stopListening() }
             runCatching { host.deleteHost() }

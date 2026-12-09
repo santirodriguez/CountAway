@@ -218,4 +218,23 @@
     <string name="widget_counter_under_minute">Menys d’1 min</string>
     <string name="widget_event_from">Des de %1$s</string>
     <string name="widget_event_target">Esdeveniment · %1$s</string>
+    <string name="widget_customize">Personalitza el giny</string>
+    <string name="widget_customize_collapse">Amaga la personalització</string>
+    <string name="widget_customize_count">Color del comptador</string>
+    <string name="widget_customize_name">Color del nom de l’esdeveniment</string>
+    <string name="widget_customize_auto">Automàtic</string>
+    <string name="widget_customize_preset">Fes servir l’estil de fons</string>
+    <string name="widget_customize_solid">Llis %1$s</string>
+    <string name="widget_customize_show_name">Mostra el nom de l’esdeveniment</string>
+    <string name="widget_customize_show_icon">Mostra la icona de l’esdeveniment</string>
+    <string name="widget_customize_count_only_hint">Amaga el nom i la icona per mostrar només el comptador.</string>
+    <string name="widget_customize_contrast">El text pot costar de llegir. Prova l’opció Automàtic o tria un color amb més contrast.</string>
+    <string name="widget_customize_reset">Restableix la personalització</string>
+    <string name="widget_customize_hex">Color hexadecimal</string>
+    <string name="widget_customize_hex_hint">Exemple: #B8C7D2</string>
+    <string name="widget_customize_invalid_hex">Introdueix sis dígits hexadecimals, com ara #B8C7D2.</string>
+    <string name="widget_customize_apply">Aplica</string>
+    <string name="widget_customize_black">Negre</string>
+    <string name="widget_customize_white">Blanc</string>
+    <string name="widget_customize_summary">%1$s · %2$s</string>
 </resources>

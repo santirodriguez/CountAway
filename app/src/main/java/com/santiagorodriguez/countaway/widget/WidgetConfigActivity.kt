@@ -41,7 +41,7 @@ class WidgetConfigActivity : BaseActivity() {
     private lateinit var appearanceSpinner: Spinner
     private lateinit var backgroundSpinner: Spinner
     private lateinit var previewController: WidgetPreviewController
-    private var customization = WidgetCustomization.DEFAULT
+    private lateinit var customizationEditor: WidgetCustomizationEditor
     private lateinit var saveButton: Button
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var events: List<CountdownEvent> = emptyList()
@@ -156,13 +156,19 @@ class WidgetConfigActivity : BaseActivity() {
                 backgroundName = savedInstanceState.getString(STATE_BACKGROUND),
             )
         }
-        customization = initialStyle.customization
+        customizationEditor = WidgetCustomizationEditor(this, footer.findViewById(R.id.widgetCustomization),
+            initialStyle.customization, savedInstanceState, ::updateStylePreview)
         appearanceSpinner.setSelection(WidgetAppearance.entries.indexOf(initialStyle.appearance))
         backgroundSpinner.setSelection(WidgetBackground.entries.indexOf(initialStyle.background))
 
         val styleListener = SimpleItemSelectedListener { updateStylePreview() }
         appearanceSpinner.onItemSelectedListener = styleListener
-        backgroundSpinner.onItemSelectedListener = SimpleItemSelectedListener { updateStylePreview() }
+        var previousPreset = backgroundSpinner.selectedItemPosition
+        backgroundSpinner.onItemSelectedListener = SimpleItemSelectedListener { position ->
+            val changed = position != previousPreset
+            previousPreset = position
+            if (!changed || !customizationEditor.selectPreset()) updateStylePreview()
+        }
         updateStylePreview()
 
         eventList.choiceMode = ListView.CHOICE_MODE_SINGLE
@@ -204,8 +210,14 @@ class WidgetConfigActivity : BaseActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        if (::customizationEditor.isInitialized) customizationEditor.dismissPicker()
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         if (!::appearanceSpinner.isInitialized) { super.onSaveInstanceState(outState); return }
+        customizationEditor.saveState(outState)
         outState.putParcelable(STATE_LIST, eventList.onSaveInstanceState())
         outState.putString(STATE_EVENT_ID, selectedEventId?.let(EventTransport::wireId))
         outState.putString(STATE_SELECTION_MODE, selectedMode.name)
@@ -297,7 +309,7 @@ class WidgetConfigActivity : BaseActivity() {
     private fun <T : View> control(id: Int): T = header.findViewById<T>(id) ?: footer.findViewById(id)
 
     private fun updateStylePreview() {
-        if (!::previewController.isInitialized) return
+        if (!::customizationEditor.isInitialized) return
         val selection = WidgetStyleSelection(
             appearance = WidgetAppearance.entries.getOrElse(appearanceSpinner.selectedItemPosition) {
                 WidgetAppearance.SYSTEM
@@ -305,11 +317,12 @@ class WidgetConfigActivity : BaseActivity() {
             background = WidgetBackground.entries.getOrElse(backgroundSpinner.selectedItemPosition) {
                 WidgetBackground.CLASSIC
             },
-            customization = customization,
+            customization = customizationEditor.value,
         )
+        customizationEditor.updateAppearance(selection.appearance, selection.background)
         control<TextView>(R.id.widgetStyleSummary).text = getString(
             R.string.widget_style_summary,
-            getString(WidgetStyleLabels.background(selection.background)),
+            customizationEditor.backgroundLabel(selection.background),
             getString(WidgetStyleLabels.appearance(selection.appearance)),
         )
         previewController.renderStyle(selection, previewDimensions())
@@ -370,7 +383,7 @@ class WidgetConfigActivity : BaseActivity() {
             appearance = appearance,
             background = background,
             eventSelection = selectedMode,
-            customization = customization,
+            customization = customizationEditor.value,
         )
         if (isNewWidget) WidgetDefaultsPreferences(applicationContext).save(style)
         val snapshot = CountdownTime.snapshot()

@@ -90,15 +90,22 @@ internal object WidgetThemeResolver {
 
     private fun opaque(rgb: Int) = rgb or 0xFF000000.toInt()
 
-    private fun contrastInk(color: Int): Int {
+    private fun contrastInk(color: Int): Int =
+        if (contrastRatio(opaque(0xFFFFFF), color) >= contrastRatio(opaque(0), color)) opaque(0xFFFFFF)
+        else opaque(0)
+
+    internal fun contrastRatio(first: Int, second: Int): Double {
+        val a = luminance(first)
+        val b = luminance(second)
+        return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+    }
+
+    private fun luminance(color: Int): Double {
         fun linear(shift: Int): Double {
             val channel = ((color shr shift) and 0xFF) / 255.0
             return if (channel <= 0.04045) channel / 12.92
             else ((channel + 0.055) / 1.055).pow(2.4)
         }
-        val luminance = 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
-        val whiteContrast = 1.05 / (luminance + 0.05)
-        val blackContrast = (luminance + 0.05) / 0.05
-        return if (whiteContrast >= blackContrast) opaque(0xFFFFFF) else opaque(0)
+        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
     }
 }

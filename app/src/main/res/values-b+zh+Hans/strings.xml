@@ -412,4 +412,23 @@
     <string name="widget_pin_conflict">该小组件已设置，光阴计保留了原有设置。</string>
     <string name="widget_instance_unavailable">该小组件已不可用。</string>
     <string name="widget_style_summary">样式：%1$s · 外观：%2$s</string>
+    <string name="widget_customize">自定义小组件</string>
+    <string name="widget_customize_collapse">收起自定义设置</string>
+    <string name="widget_customize_count">计数颜色</string>
+    <string name="widget_customize_name">事件名称颜色</string>
+    <string name="widget_customize_auto">自动</string>
+    <string name="widget_customize_preset">使用预设背景</string>
+    <string name="widget_customize_solid">纯色 %1$s</string>
+    <string name="widget_customize_show_name">显示事件名称</string>
+    <string name="widget_customize_show_icon">显示事件图标</string>
+    <string name="widget_customize_count_only_hint">同时隐藏名称和图标即可只显示计数。</string>
+    <string name="widget_customize_contrast">文字可能难以辨认。请试用自动颜色，或选择对比度更高的颜色。</string>
+    <string name="widget_customize_reset">重置自定义设置</string>
+    <string name="widget_customize_hex">十六进制颜色</string>
+    <string name="widget_customize_hex_hint">例如：#B8C7D2</string>
+    <string name="widget_customize_invalid_hex">请输入六位十六进制数字，例如 #B8C7D2。</string>
+    <string name="widget_customize_apply">应用</string>
+    <string name="widget_customize_black">黑色</string>
+    <string name="widget_customize_white">白色</string>
+    <string name="widget_customize_summary">%1$s · %2$s</string>
 </resources>

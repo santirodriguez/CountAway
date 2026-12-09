@@ -36,6 +36,7 @@ class WidgetPinSetupActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
     private lateinit var appearanceGroup: RadioGroup
     private lateinit var backgroundRows: LinearLayout
+    private lateinit var customizationEditor: WidgetCustomizationEditor
     private lateinit var previewController: WidgetPreviewController
     private lateinit var addButton: Button
     private lateinit var eventId: String
@@ -137,6 +138,8 @@ class WidgetPinSetupActivity : BaseActivity() {
             appearanceName = savedInstanceState?.getString(STATE_APPEARANCE),
             backgroundName = savedInstanceState?.getString(STATE_BACKGROUND),
         )
+        customizationEditor = WidgetCustomizationEditor(this, findViewById(R.id.widgetCustomization),
+            restored.customization, savedInstanceState, { updatePreview() })
         selectedBackground = restored.background
         applyAppearance(restored.appearance)
 
@@ -193,6 +196,11 @@ class WidgetPinSetupActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (!::customizationEditor.isInitialized) {
+            super.onSaveInstanceState(outState)
+            return
+        }
+        customizationEditor.saveState(outState)
         val selection = currentSelection()
         outState.putBoolean(STATE_CHOOSE_DEFAULT, chooseInitialFamily)
         outState.putString(STATE_TIME_FORMAT, timeFormat.key)
@@ -209,6 +217,7 @@ class WidgetPinSetupActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        if (::customizationEditor.isInitialized) customizationEditor.dismissPicker()
         if (::temporalInvalidation.isInitialized) temporalInvalidation.stop()
         loadGeneration += 1
         reconcileGeneration += 1
@@ -465,6 +474,7 @@ class WidgetPinSetupActivity : BaseActivity() {
             else -> WidgetAppearance.SYSTEM
         },
         background = selectedBackground,
+        customization = customizationEditor.value,
     )
 
     private fun applyAppearance(appearance: WidgetAppearance) {
@@ -509,7 +519,7 @@ class WidgetPinSetupActivity : BaseActivity() {
         background: WidgetBackground,
         appearance: WidgetAppearance,
     ): LinearLayout {
-        val selected = background == selectedBackground
+        val selected = background == selectedBackground && customizationEditor.value.solidRgb == null
         val label = getString(backgroundLabel(background))
         val theme = WidgetThemeResolver.resolve(this, appearance, background)
         return LinearLayout(this).apply {
@@ -528,16 +538,7 @@ class WidgetPinSetupActivity : BaseActivity() {
             contentDescription = label
             setOnClickListener {
                 selectedBackground = background
-                for (i in 0 until backgroundRows.childCount) {
-                    val row = backgroundRows.getChildAt(i) as android.view.ViewGroup
-                    for (j in 0 until row.childCount) {
-                        row.getChildAt(j).apply {
-                            isSelected = tag == selectedBackground
-                            setBackgroundResource(if (isSelected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
-                        }
-                    }
-                }
-                updatePreview()
+                if (!customizationEditor.selectPreset()) updatePreview()
             }
 
             addView(
@@ -590,10 +591,13 @@ class WidgetPinSetupActivity : BaseActivity() {
     }
 
     private fun updatePreview(snapshot: CountdownTimeSnapshot = CountdownTime.snapshot()) {
+        if (!::customizationEditor.isInitialized) return
         val selection = currentSelection()
+        customizationEditor.updateAppearance(selection.appearance, selection.background)
+        updateBackgroundSelection(selection.customization.solidRgb == null)
         findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text = getString(
             R.string.widget_style_summary,
-            getString(backgroundLabel(selection.background)),
+            customizationEditor.backgroundLabel(selection.background),
             getString(appearanceLabel(selection.appearance)),
         )
         val currentEvent = event ?: return
@@ -615,7 +619,8 @@ class WidgetPinSetupActivity : BaseActivity() {
         if (family == WidgetFamily.TIME && eligible) {
             val size = if (expanded.isChecked) WidgetPreviewDimensions(280, 210) else WidgetPreviewDimensions(150, 50)
             val views = TimeWidgetRenderer.render(this, this, AppWidgetManager.INVALID_APPWIDGET_ID,
-                WidgetConfiguration(currentEvent.id, selection.appearance, selection.background, timeFormat = timeFormat),
+                WidgetConfiguration(currentEvent.id, selection.appearance, selection.background,
+                    timeFormat = timeFormat, customization = selection.customization),
                 currentEvent, null, snapshot, size.widthDp, size.heightDp, mutableMapOf(), interactive = false)
             timeFrame.addView(views.apply(this, timeFrame))
             WidgetPreviewGeometry.fit(previewContainer, timeFrame, size)
@@ -635,6 +640,20 @@ class WidgetPinSetupActivity : BaseActivity() {
         )
     }
 
+    private fun updateBackgroundSelection(showPreset: Boolean) {
+        for (i in 0 until backgroundRows.childCount) {
+            val row = backgroundRows.getChildAt(i) as android.view.ViewGroup
+            for (j in 0 until row.childCount) {
+                val choice = row.getChildAt(j)
+                if (choice.tag !is WidgetBackground) continue
+                val selected = showPreset && choice.tag == selectedBackground
+                if (selected == choice.isSelected) continue
+                choice.isSelected = selected
+                choice.setBackgroundResource(if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
+            }
+        }
+    }
+
     private fun appearanceLabel(appearance: WidgetAppearance): Int = when (appearance) {
         WidgetAppearance.SYSTEM -> R.string.widget_appearance_system
         WidgetAppearance.LIGHT -> R.string.widget_appearance_light
@@ -652,6 +671,7 @@ class WidgetPinSetupActivity : BaseActivity() {
         enable(findViewById(R.id.widgetPinSetupEditExisting))
         enable(appearanceGroup)
         enable(backgroundRows)
+        customizationEditor.setEnabled(enabled)
     }
 
     private fun setAddEnabled(enabled: Boolean) {

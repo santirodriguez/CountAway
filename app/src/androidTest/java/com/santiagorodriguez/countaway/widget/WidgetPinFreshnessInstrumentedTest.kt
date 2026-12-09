@@ -8,6 +8,12 @@ import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.countdown.CountdownTimeSnapshot
@@ -167,6 +173,66 @@ class WidgetPinFreshnessInstrumentedTest {
                         awaiting.setBoolean(activity, false)
                         pending.set(activity, null)
                     }
+                }
+            }
+        } finally {
+            drain()
+            repository.save(original)
+        }
+    }
+
+    @Test fun hexPickerPreviewsOnlyValidColorsAndRestoresTheDraft() {
+        val original = (repository.loadResult() as CountdownLoadResult.Success).events
+        val event = CountdownEvent(UUID.randomUUID().toString(), "Custom preview",
+            LocalDate.now().plusDays(7), EventType.EVENT, createdAt = Instant.now())
+        repository.save(original + event)
+        try {
+            ActivityScenario.launch<WidgetPinSetupActivity>(Intent(context, WidgetPinSetupActivity::class.java)
+                .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, event.id)).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    activity.findViewById<Button>(R.id.widgetCustomizeToggle).performClick()
+                    activity.findViewById<Button>(R.id.widgetCustomizeCountColor).performClick()
+                }
+                val input = onView(withId(R.id.widgetCustomizeHexInput)).inRoot(isDialog())
+                val apply = onView(withText(R.string.widget_customize_apply)).inRoot(isDialog())
+                input.perform(replaceText("#123"))
+                apply.perform(click())
+                input.perform(replaceText("#B8c7D2"))
+                apply.perform(click())
+                scenario.recreate()
+                drain()
+                scenario.onActivity { activity ->
+                    val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
+                    assertTrue(color.text.contains("#B8C7D2"))
+                    val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
+                    assertEquals(0xFFB8C7D2.toInt(), frame.findViewById<TextView>(R.id.widgetCount).currentTextColor)
+                    color.performClick()
+                }
+                input.perform(replaceText("#FFFFFF"))
+                onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click())
+                scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeCountColor).text.contains("#B8C7D2"))
+                    activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).performClick()
+                }
+                onView(withText(R.string.widget_customize_black)).inRoot(isDialog()).perform(click())
+                scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text.contains("#000000"))
+                    activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
+                    activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
+                    val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
+                    assertNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
+                    val panel = activity.findViewById<android.view.View>(R.id.widgetCustomization)
+                    panel.requestRectangleOnScreen(android.graphics.Rect(0, 0, panel.width, panel.height), true)
+                }
+                instrumentation.waitForIdleSync()
+                val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                try {
+                    val file = java.io.File(context.filesDir, "layout-evidence/widget-customization/pin-controls.png")
+                    file.parentFile!!.mkdirs()
+                    file.outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+                } finally {
+                    bitmap.recycle()
                 }
             }
         } finally {

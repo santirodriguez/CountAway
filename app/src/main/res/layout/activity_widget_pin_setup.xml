@@ -183,6 +183,8 @@
             android:textColor="@color/secondary_text"
             android:textSize="12sp" />
 
+        <include layout="@layout/widget_customization" />
+
         <Button
             android:id="@+id/widgetPinSetupEditExisting"
             style="@style/Widget.CountAway.Button.Secondary"

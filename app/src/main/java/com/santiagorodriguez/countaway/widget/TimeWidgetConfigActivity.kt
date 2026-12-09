@@ -33,7 +33,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private lateinit var repository: CountdownRepository
     private lateinit var formatSpinner: Spinner
-    private var customization = WidgetCustomization.DEFAULT
+    private lateinit var customizationEditor: WidgetCustomizationEditor
     private var formats = TimeWidgetFormat.selectable
     private lateinit var eventList: ListView
     private lateinit var header: View
@@ -106,7 +106,8 @@ class TimeWidgetConfigActivity : BaseActivity() {
         // existing instances always restore their exact saved appearance/background.
         val style = saved?.let { WidgetStyleSelection(it.appearance, it.background, it.customization) }
             ?: WidgetStyleSelection(defaults.appearance, WidgetBackground.HORIZON)
-        customization = style.customization
+        customizationEditor = WidgetCustomizationEditor(this, footer.findViewById(R.id.widgetCustomization),
+            style.customization, savedInstanceState, ::refreshPreview)
         selectedId = savedInstanceState?.getString(STATE_EVENT_ID) ?: saved?.eventId
         appearanceSpinner.setSelection(savedInstanceState?.getInt(STATE_APPEARANCE)
             ?: WidgetAppearance.entries.indexOf(style.appearance))
@@ -114,7 +115,12 @@ class TimeWidgetConfigActivity : BaseActivity() {
             ?: WidgetBackground.entries.indexOf(style.background))
         val listener = SimpleItemSelectedListener { refreshPreview() }
         appearanceSpinner.onItemSelectedListener = listener
-        backgroundSpinner.onItemSelectedListener = SimpleItemSelectedListener { refreshPreview() }
+        var previousPreset = backgroundSpinner.selectedItemPosition
+        backgroundSpinner.onItemSelectedListener = SimpleItemSelectedListener { position ->
+            val changed = position != previousPreset
+            previousPreset = position
+            if (!changed || !customizationEditor.selectPreset()) refreshPreview()
+        }
         eventList.setOnItemClickListener { _, _, position, _ ->
             if (loading) return@setOnItemClickListener
             val index = position - eventList.headerViewsCount
@@ -150,8 +156,14 @@ class TimeWidgetConfigActivity : BaseActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        if (::customizationEditor.isInitialized) customizationEditor.dismissPicker()
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         if (::appearanceSpinner.isInitialized) {
+            customizationEditor.saveState(outState)
             outState.putString(STATE_EVENT_ID, selectedId?.let(EventTransport::wireId))
             outState.putString(STATE_FORMAT, selectedFormat().key)
             outState.putInt(STATE_APPEARANCE, appearanceSpinner.selectedItemPosition)
@@ -218,7 +230,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
     }
 
     private fun refreshPreview() {
-        if (!::preview.isInitialized) return
+        if (!::customizationEditor.isInitialized) return
         val appearance = WidgetAppearance.entries.getOrElse(appearanceSpinner.selectedItemPosition) {
             WidgetAppearance.SYSTEM
         }
@@ -226,7 +238,8 @@ class TimeWidgetConfigActivity : BaseActivity() {
             WidgetBackground.HORIZON
         }
         val configuration = WidgetConfiguration(selectedId, appearance, background,
-            timeFormat = selectedFormat(), customization = customization)
+            timeFormat = selectedFormat(), customization = customizationEditor.value)
+        customizationEditor.updateAppearance(appearance, background)
         val event = events.firstOrNull { it.id == selectedId }
         val dimensions = WidgetPreviewGeometry.dimensions(
             AppWidgetManager.getInstance(applicationContext).getAppWidgetOptions(widgetId),
@@ -244,7 +257,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
         }.onFailure { android.util.Log.w("CountAwayTimeWidget", "Preview unavailable", it) }
         footer.findViewById<TextView>(R.id.widgetStyleSummary).text = getString(
             R.string.widget_style_summary,
-            getString(WidgetStyleLabels.background(background)),
+            customizationEditor.backgroundLabel(background),
             getString(WidgetStyleLabels.appearance(appearance)))
     }
 
@@ -263,7 +276,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
         val background = WidgetBackground.entries.getOrNull(backgroundSpinner.selectedItemPosition)
             ?: return
         WidgetPreferences(applicationContext).save(widgetId, id, appearance, background,
-            WidgetEventSelection.FIXED, timeFormat = selectedFormat(), customization = customization)
+            WidgetEventSelection.FIXED, timeFormat = selectedFormat(), customization = customizationEditor.value)
         val appContext = applicationContext
         CountdownIo.execute {
             runCatching { TimeWidgetProvider.updateWidget(appContext, manager, widgetId) }
