@@ -4,7 +4,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -51,7 +53,10 @@ internal class WidgetCustomizationEditor(
             expanded = !expanded
             render()
         }
-        colorButtons.forEach { (role, button) -> button.setOnClickListener { showColorPicker(role) } }
+        colorButtons.forEach { (role, button) ->
+            button.isSaveEnabled = false
+            button.setOnClickListener { showColorPicker(role) }
+        }
         showName.setOnCheckedChangeListener { _, checked ->
             if (!rendering) change(value.copy(showTitle = checked))
         }
@@ -174,6 +179,13 @@ internal class WidgetCustomizationEditor(
             setHint(R.string.widget_customize_hex_hint)
             contentDescription = activity.getString(R.string.widget_customize_hex_hint)
             setText(draft ?: role.read(value)?.let(::formatHex).orEmpty())
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(text: Editable?) {
+                    if (error != null) error = null
+                }
+            })
         }
         val label = TextView(activity).apply {
             setText(R.string.widget_customize_hex)
@@ -208,9 +220,7 @@ internal class WidgetCustomizationEditor(
         colorDialog = dialog
         hexInput = input
         dialog.setOnDismissListener {
-            colorDialog = null
-            hexInput = null
-            activeRole = null
+            if (colorDialog === dialog) clearPicker()
         }
         dialog.show()
         content.requestFocus()
@@ -221,9 +231,16 @@ internal class WidgetCustomizationEditor(
                 input.requestFocus()
             } else {
                 change(role.write(value, rgb))
+                clearPicker()
                 dialog.dismiss()
             }
         }
+    }
+
+    private fun clearPicker() {
+        colorDialog = null
+        hexInput = null
+        activeRole = null
     }
 
     private fun swatch(rgb: Int) = GradientDrawable().apply {

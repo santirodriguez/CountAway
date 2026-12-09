@@ -200,11 +200,15 @@ class WidgetPinFreshnessInstrumentedTest {
                 apply.perform(click())
                 input.perform(replaceText("#B8c7D2"))
                 apply.perform(click())
+                scenario.onActivity { activity ->
+                    val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
+                    assertTrue("Applied color before recreation: ${color.text}", color.text.contains("#B8C7D2"))
+                }
                 scenario.recreate()
                 drain()
                 scenario.onActivity { activity ->
                     val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
-                    assertTrue(color.text.contains("#B8C7D2"))
+                    assertTrue("Restored color after recreation: ${color.text}", color.text.contains("#B8C7D2"))
                     val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
                     assertEquals(0xFFB8C7D2.toInt(), frame.findViewById<TextView>(R.id.widgetCount).currentTextColor)
                     color.performClick()
