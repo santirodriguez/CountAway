@@ -154,6 +154,11 @@ class WidgetCustomizationRenderingInstrumentedTest {
                 assertEquals(color, image.getPixel(inset, y))
                 assertEquals(color, image.getPixel(root.width - inset - 1, y))
             }
+            if (evidence != null) {
+                val file = File(app.filesDir, "layout-evidence/widget-customization/$evidence.png")
+                file.parentFile?.mkdirs()
+                file.outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            }
             for (reading in readings) {
                 val bounds = Rect(0, 0, reading.width, reading.height)
                 (root as FrameLayout).offsetDescendantRectToMyCoords(reading, bounds)
@@ -166,12 +171,8 @@ class WidgetCustomizationRenderingInstrumentedTest {
                         if (image.getPixel(x, y) == reading.currentTextColor) ink++
                     }
                 }
-                assertTrue("$evidence: missing visible digits for ${reading.text} at $bounds, size ${reading.textSize}", ink >= 20)
-            }
-            if (evidence != null) {
-                val file = File(app.filesDir, "layout-evidence/widget-customization/$evidence.png")
-                file.parentFile?.mkdirs()
-                file.outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                assertTrue("$evidence: missing visible digits for ${reading.text} at $bounds, " +
+                    "size ${reading.textSize}, layout width ${reading.layout?.width}, scroll ${reading.scrollX}", ink >= 20)
             }
         } finally {
             image.recycle()
