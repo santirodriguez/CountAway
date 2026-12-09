@@ -45,6 +45,7 @@ import com.santiagorodriguez.countaway.widget.TimeWidgetProvider
 import com.santiagorodriguez.countaway.widget.WidgetPinning
 import com.santiagorodriguez.countaway.widget.WidgetAppearance
 import com.santiagorodriguez.countaway.widget.WidgetBackground
+import com.santiagorodriguez.countaway.widget.WidgetCustomization
 import com.santiagorodriguez.countaway.widget.WidgetDefaultsPreferences
 import com.santiagorodriguez.countaway.widget.WidgetEventSelection
 import com.santiagorodriguez.countaway.widget.WidgetPinSetupActivity
@@ -160,6 +161,15 @@ class ReleaseScreenshotReviewInstrumentedTest {
             repository.save(listOf(day, weekend, born, timed))
             drain()
 
+            shell("input keyevent KEYCODE_HOME")
+            SystemClock.sleep(1_000)
+            verifiedLauncherPackage = instrumentation.uiAutomation.rootInActiveWindow
+                ?.packageName?.toString()
+                ?.takeIf { it in setOf("com.google.android.apps.nexuslauncher", "com.android.launcher3") }
+            if (verifiedLauncherPackage == null) {
+                notes += "status=NOT_CAPTURED; reason=launcher_not_foreground"
+                return
+            }
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
             val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes, day,
@@ -173,10 +183,16 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 Triple(born, TimeWidgetFormat.FULL_COUNTER, WidgetBackground.FOREST),
             ).map { (sample, format, background) ->
                 val id = requireNotNull(requestLauncherWidget(timeProvider, notes, sample,
-                    WidgetAppearance.DARK, background, true))
-                widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED, format)
+                    WidgetAppearance.DARK, background, true)) { "Launcher did not bind ${format.key}" }
+                val customization = if (format == TimeWidgetFormat.HOURS) {
+                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false)
+                } else WidgetCustomization.DEFAULT
+                widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED,
+                    format, customization)
                 TimeWidgetProvider.updateWidget(app, manager, id)
-                check(widgets.get(id)?.timeFormat == format && widgets.get(id)?.eventId == sample.id)
+                val configured = requireNotNull(widgets.get(id))
+                check(configured.timeFormat == format && configured.eventId == sample.id &&
+                    configured.customization == customization)
                 notes += "widget_id=$id format=${format.key}"
                 id
             }
@@ -188,11 +204,10 @@ class ReleaseScreenshotReviewInstrumentedTest {
             val foreground = instrumentation.uiAutomation.rootInActiveWindow
                 ?.packageName?.toString()
             notes += "foreground_package=$foreground"
-            if (foreground !in setOf("com.google.android.apps.nexuslauncher", "com.android.launcher3")) {
+            if (foreground != verifiedLauncherPackage) {
                 notes += "status=NOT_CAPTURED; reason=launcher_not_foreground"
                 return
             }
-            verifiedLauncherPackage = foreground
             val launcherTree = instrumentation.uiAutomation.rootInActiveWindow
             val classicVisible = launcherTree?.findAccessibilityNodeInfosByText(day.title)
                 ?.any { it.isVisibleToUser } == true
@@ -243,9 +258,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
     ): Int? {
         val manager = AppWidgetManager.getInstance(app)
         val existing = manager.getAppWidgetIds(provider).toSet()
-        var requested = false
         ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
             drain()
+            var requested = false
             scenario.onActivity { activity ->
                 requested = if (timed) {
                     manager.requestPinAppWidget(provider, null, null)
@@ -269,11 +284,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
             } else {
                 notes += "classic_uses_product_pin_callback=true"
             }
-        }
-        repeat(24) {
-            val added = manager.getAppWidgetIds(provider).firstOrNull { it !in existing }
-            if (added != null) return added
-            SystemClock.sleep(450)
+            // Keep the requesting activity alive until the asynchronous launcher bind completes.
+            repeat(40) {
+                val added = manager.getAppWidgetIds(provider).firstOrNull { it !in existing }
+                if (added != null) return added
+                SystemClock.sleep(450)
+            }
         }
         notes += "pin_bound_timeout_${provider.shortClassName}"
         return null

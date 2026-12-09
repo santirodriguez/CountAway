@@ -413,25 +413,34 @@ jobs:
                     "$screenshot_locale" "$screenshot_exit" >> layout-evidence/store-capture-status.txt
                 fi
   
-                # Capture actual launcher widgets with the same localized native
-                # widget preferences and a historical date-only count-up.
-                set +e
-                adb shell am instrument -w \
-                  -e class 'com.santiagorodriguez.countaway.ui.ReleaseScreenshotReviewInstrumentedTest#attemptRealLauncherWidgetCaptureForHumanReview' \
-                  -e countawayLauncherReview true \
-                  -e countawayScreenshotLocale "$screenshot_locale" \
-                  "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" \
-                  > "layout-evidence/launcher-$screenshot_locale-instrumentation.txt" 2>&1
-                launcher_exit=$?
-                set -e
-                if [ "$launcher_exit" -eq 0 ] &&
-                   grep -Eq '^OK \(1 test\)' "layout-evidence/launcher-$screenshot_locale-instrumentation.txt"; then
-                  printf 'locale=%s launcher_probe=completed\n' "$screenshot_locale" \
-                    >> layout-evidence/launcher-probe-status.txt
-                else
+                # The instrumentation command can succeed even if no widget was bound.
+                # Retry a binding timeout once after confirmed launcher cleanup.
+                launcher_captured=0
+                for attempt in 1 2; do
+                  receipt="layout-evidence/launcher-$screenshot_locale-attempt-$attempt.txt"
+                  instrumentation_log="layout-evidence/launcher-$screenshot_locale-attempt-$attempt-instrumentation.txt"
+                  if adb shell am instrument -w \
+                    -e class 'com.santiagorodriguez.countaway.ui.ReleaseScreenshotReviewInstrumentedTest#attemptRealLauncherWidgetCaptureForHumanReview' \
+                    -e countawayLauncherReview true \
+                    -e countawayScreenshotLocale "$screenshot_locale" \
+                    "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" > "$instrumentation_log" 2>&1 &&
+                    grep -Eq '^OK \(1 test\)' "$instrumentation_log" &&
+                    adb exec-out run-as "$PACKAGE" cat \
+                      "files/layout-evidence/release-review/$screenshot_locale/LAUNCHER_CAPTURE.txt" > "$receipt"; then
+                    if grep -Fxq 'status=CAPTURED_REVIEW_ONLY; native_pin_and_widget_config=true' "$receipt"; then
+                      launcher_captured=1
+                      break
+                    fi
+                    if grep -q '^pin_bound_timeout_' "$receipt" && grep -Fxq 'launcher_cleanup=Success' "$receipt"; then
+                      continue
+                    fi
+                  fi
+                  break
+                done
+                printf 'locale=%s launcher_capture=%s attempt=%s\n' "$screenshot_locale" "$launcher_captured" "$attempt" \
+                  >> layout-evidence/launcher-probe-status.txt
+                if [ "$launcher_captured" -ne 1 ]; then
                   capture_failed=1
-                  printf 'locale=%s launcher_probe=failed instrument_exit=%s\n' \
-                    "$screenshot_locale" "$launcher_exit" >> layout-evidence/launcher-probe-status.txt
                 fi
               done
               # The EXIT collector verifies every locale and all six original roles.
