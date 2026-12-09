@@ -29,6 +29,12 @@ internal data class WidgetEventContent(
         else -> countText
     }
 
+    fun countOnlyText(context: Context): String {
+        val days = if (status == CountdownStatus.DONE) "−$countText"
+        else countTextFor(WidgetSize.SHORT, unitVisible = false)
+        return context.getString(R.string.widget_counter_days, days)
+    }
+
     fun statusDescription(context: Context): String {
         val days = countText.toLongOrNull() ?: 0L
         countUpState?.let { return EventCountText.countUpStatus(context, it, days) }

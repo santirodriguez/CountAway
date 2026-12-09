@@ -2,12 +2,15 @@ package com.santiagorodriguez.countaway.widget
 
 import android.content.Context
 import android.content.res.Configuration
+import kotlin.math.pow
 
 internal data class WidgetTheme(
     val dark: Boolean,
     val primaryTextColor: Int,
     val secondaryTextColor: Int,
     val accentTextColor: Int,
+    val countTextColor: Int = accentTextColor,
+    val solidColor: Int? = null,
 )
 
 internal data class WidgetPalette(
@@ -58,18 +61,44 @@ internal object WidgetThemeResolver {
         context: Context,
         appearance: WidgetAppearance,
         background: WidgetBackground = WidgetBackground.CLASSIC,
+        customization: WidgetCustomization = WidgetCustomization.DEFAULT,
     ): WidgetTheme {
         val systemContext = context.applicationContext
         val systemDark = systemContext.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = appearance.resolveDark(systemDark)
-        val palette = WidgetPaletteResolver.resolve(background, dark)
+        return resolve(background, dark, customization)
+    }
 
+    internal fun resolve(
+        background: WidgetBackground,
+        dark: Boolean,
+        customization: WidgetCustomization,
+    ): WidgetTheme {
+        val palette = WidgetPaletteResolver.resolve(background, dark)
+        val solid = customization.solidRgb?.let(::opaque)
+        val solidInk = solid?.let(::contrastInk)
         return WidgetTheme(
             dark = dark,
-            primaryTextColor = palette.primaryTextColor,
-            secondaryTextColor = palette.secondaryTextColor,
-            accentTextColor = palette.accentTextColor,
+            primaryTextColor = customization.titleRgb?.let(::opaque) ?: solidInk ?: palette.primaryTextColor,
+            secondaryTextColor = solidInk ?: palette.secondaryTextColor,
+            accentTextColor = solidInk ?: palette.accentTextColor,
+            countTextColor = customization.countRgb?.let(::opaque) ?: solidInk ?: palette.accentTextColor,
+            solidColor = solid,
         )
+    }
+
+    private fun opaque(rgb: Int) = rgb or 0xFF000000.toInt()
+
+    private fun contrastInk(color: Int): Int {
+        fun linear(shift: Int): Double {
+            val channel = ((color shr shift) and 0xFF) / 255.0
+            return if (channel <= 0.04045) channel / 12.92
+            else ((channel + 0.055) / 1.055).pow(2.4)
+        }
+        val luminance = 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        val whiteContrast = 1.05 / (luminance + 0.05)
+        val blackContrast = (luminance + 0.05) / 0.05
+        return if (whiteContrast >= blackContrast) opaque(0xFFFFFF) else opaque(0)
     }
 }

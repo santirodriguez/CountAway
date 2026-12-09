@@ -203,12 +203,15 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             backgroundCache: MutableMap<BackgroundKey, Bitmap>,
         ): RemoteViews {
             val size = WidgetSize.fromDimensions(widthDp, heightDp)
-            val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(size))
+            val event = (renderData as? WidgetRenderData.Ready)?.resolve(configuration)
             val appearance = configuration?.appearance ?: WidgetAppearance.SYSTEM
             val background = configuration?.background ?: WidgetBackground.CLASSIC
-            val theme = WidgetThemeResolver.resolve(context, appearance, background)
-            val event = (renderData as? WidgetRenderData.Ready)?.resolve(configuration)
-            applyTheme(context, views, theme, background, widthDp, heightDp, backgroundCache)
+            val customization = if (event != null) configuration?.customization ?: WidgetCustomization.DEFAULT
+                else WidgetCustomization(solidRgb = configuration?.customization?.solidRgb)
+            val theme = WidgetThemeResolver.resolve(context, appearance, background, customization)
+            val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(size, customization.countOnly))
+            applyBackground(context, views, theme, background, widthDp, heightDp, backgroundCache)
+            WidgetRemoteViewsPresentation.applyColors(views, theme, customization.countOnly)
 
             when (renderData) {
                 is WidgetRenderData.Failure -> renderDataError(displayContext, views, appWidgetId,
@@ -219,7 +222,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                             noUpcoming = configuration?.eventSelection == WidgetEventSelection.NEXT,
                             size = size, heightDp = heightDp)
                     } else {
-                        renderEvent(displayContext, views, appWidgetId, event, today, size, widthDp, heightDp)
+                        renderEvent(displayContext, views, appWidgetId, event, today, size, widthDp, heightDp, customization)
                     }
                 }
             }
@@ -227,9 +230,10 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         }
 
         private fun renderEvent(context: Context, views: RemoteViews, appWidgetId: Int,
-            event: CountdownEvent, today: LocalDate, size: WidgetSize, widthDp: Int, heightDp: Int) {
+            event: CountdownEvent, today: LocalDate, size: WidgetSize, widthDp: Int, heightDp: Int,
+            customization: WidgetCustomization) {
             WidgetRemoteViewsPresentation.applyEvent(context, views, WidgetEventContentFactory.from(event.copy(title = EventTransport.preview(event.title)), today),
-                size, context.resources.configuration.fontScale, heightDp, widthDp)
+                size, context.resources.configuration.fontScale, heightDp, widthDp, customization)
             views.setOnClickPendingIntent(R.id.widgetRoot, editPendingIntent(context, appWidgetId, event.id))
         }
 
@@ -259,9 +263,10 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent(context, appWidgetId))
         }
 
-        private fun applyTheme(context: Context, views: RemoteViews, theme: WidgetTheme,
+        private fun applyBackground(context: Context, views: RemoteViews, theme: WidgetTheme,
             background: WidgetBackground, widthDp: Int, heightDp: Int,
             backgroundCache: MutableMap<BackgroundKey, Bitmap>) {
+            if (WidgetBackgroundRenderer.applySolid(views, R.id.widgetBackground, theme.solidColor)) return
             val key = BackgroundKey(background, theme.dark, widthDp, heightDp)
             val bitmap = try {
                 backgroundCache.getOrPut(key) {
@@ -277,12 +282,6 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setImageViewBitmap(R.id.widgetBackground, bitmap)
             }
-            views.setInt(R.id.widgetIcon, "setColorFilter", theme.accentTextColor)
-            views.setTextColor(R.id.widgetTitle, theme.primaryTextColor)
-            views.setTextColor(R.id.widgetCount, theme.accentTextColor)
-            views.setTextColor(R.id.widgetMilestone, theme.secondaryTextColor)
-            views.setTextColor(R.id.widgetUnit, theme.secondaryTextColor)
-            views.setTextColor(R.id.widgetDate, theme.secondaryTextColor)
         }
 
         private fun editPendingIntent(context: Context, appWidgetId: Int, eventId: String): PendingIntent {

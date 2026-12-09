@@ -17,6 +17,7 @@ internal class WidgetPreviewController(
     private val frame: FrameLayout,
 ) {
     private var currentSize: WidgetSize? = null
+    private var countOnly = false
     private var currentHeightDp: Int = 0
     private var currentStyle: WidgetStyleSelection? = null
     private var currentDimensions: WidgetPreviewDimensions? = null
@@ -33,31 +34,52 @@ internal class WidgetPreviewController(
         currentHeightDp = dimensions.heightDp
         currentStyle = selection
         currentDimensions = dimensions
-        ensureLayout(dimensions.size)
+        ensureLayout(dimensions.size, currentContent != null && selection.customization.countOnly)
         applyFrame(dimensions)
-        val theme = WidgetThemeResolver.resolve(context, selection.appearance, selection.background)
-        renderBackground()
-        iconView.setColorFilter(theme.accentTextColor)
-        titleView.setTextColor(theme.primaryTextColor)
-        countView.setTextColor(theme.accentTextColor)
-        milestoneView.setTextColor(theme.secondaryTextColor)
-        unitView.setTextColor(theme.secondaryTextColor)
-        dateView.setTextColor(theme.secondaryTextColor)
+        applyTheme()
         currentContent?.let(::renderEvent)
     }
 
-    private fun renderBackground() {
-        val style = currentStyle ?: return
-        val dimensions = currentDimensions ?: return
-        val theme = WidgetThemeResolver.resolve(context, style.appearance, style.background)
-        backgroundView.setImageBitmap(WidgetBackgroundRenderer.render(context.applicationContext,
-            style.background, theme.dark, dimensions.widthDp, dimensions.heightDp))
+    private fun applyTheme() {
+        val style = requireNotNull(currentStyle)
+        val dimensions = requireNotNull(currentDimensions)
+        val customization = if (currentContent != null) style.customization
+            else WidgetCustomization(solidRgb = style.customization.solidRgb)
+        val theme = WidgetThemeResolver.resolve(context, style.appearance, style.background, customization)
+        if (theme.solidColor != null) {
+            backgroundView.setImageResource(R.drawable.widget_background_solid)
+            backgroundView.setColorFilter(theme.solidColor)
+        } else {
+            backgroundView.clearColorFilter()
+            backgroundView.setImageBitmap(WidgetBackgroundRenderer.render(context.applicationContext,
+                style.background, theme.dark, dimensions.widthDp, dimensions.heightDp))
+        }
+        countView.setTextColor(theme.countTextColor)
+        if (countOnly) return
+        iconView.setColorFilter(theme.accentTextColor)
+        titleView.setTextColor(theme.primaryTextColor)
+        milestoneView.setTextColor(theme.secondaryTextColor)
+        unitView.setTextColor(theme.secondaryTextColor)
+        dateView.setTextColor(theme.secondaryTextColor)
     }
 
     fun renderEvent(content: WidgetEventContent) {
+        val wasPlaceholder = currentContent == null
         currentContent = content
-        val presentation = WidgetPresentationResolver.resolve(content, requireNotNull(currentSize),
-            context.resources.configuration.fontScale, currentHeightDp)
+        val customization = requireNotNull(currentStyle).customization
+        val size = requireNotNull(currentSize)
+        if (ensureLayout(size, customization.countOnly) || wasPlaceholder) applyTheme()
+        frame.findViewById<View>(R.id.widgetRoot).contentDescription = content.description(context)
+        if (countOnly) {
+            countView.text = content.countOnlyText(context)
+            return
+        }
+        val presentation = WidgetPresentationResolver.resolve(content, size,
+            context.resources.configuration.fontScale, currentHeightDp, customization)
+        if (size == WidgetSize.LARGE) {
+            frame.findViewById<View>(R.id.widgetCardHeader).visibility =
+                if (presentation.showIcon || presentation.showTitle) View.VISIBLE else View.GONE
+        }
         iconView.visibility = if (presentation.showIcon) View.VISIBLE else View.GONE
         titleView.visibility = if (presentation.showTitle) View.VISIBLE else View.GONE
         titleView.maxLines = presentation.titleMaxLines
@@ -80,7 +102,6 @@ internal class WidgetPreviewController(
         milestoneView.visibility = if (presentation.showMilestone) View.VISIBLE else View.GONE
         unitView.visibility = if (presentation.showUnit) View.VISIBLE else View.GONE
         dateView.visibility = if (presentation.showDate) View.VISIBLE else View.GONE
-        frame.findViewById<View>(R.id.widgetRoot).contentDescription = content.description(context)
     }
 
     fun renderPlaceholder(
@@ -89,8 +110,12 @@ internal class WidgetPreviewController(
         countText: String = context.getString(R.string.widget_preview_sample_count),
         iconRes: Int = R.drawable.ic_event_calendar,
     ) {
+        val wasConfigured = currentContent != null
         currentContent = null
-        if (currentSize == WidgetSize.COMPACT) {
+        val size = requireNotNull(currentSize)
+        if (ensureLayout(size, false) || wasConfigured) applyTheme()
+        if (size == WidgetSize.LARGE) frame.findViewById<View>(R.id.widgetCardHeader).visibility = View.VISIBLE
+        if (size == WidgetSize.COMPACT) {
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, WidgetCompactTitleFitter.normalSizeSp)
         }
         val presentation = WidgetPresentationResolver.placeholder(requireNotNull(currentSize),
@@ -110,15 +135,18 @@ internal class WidgetPreviewController(
         frame.findViewById<View>(R.id.widgetRoot).contentDescription = "$title, $unit"
     }
 
-    private fun ensureLayout(size: WidgetSize) {
-        if (currentSize == size && frame.childCount > 0) return
+    private fun ensureLayout(size: WidgetSize, useCountOnly: Boolean): Boolean {
+        if (currentSize == size && countOnly == useCountOnly && frame.childCount > 0) return false
         frame.removeAllViews()
-        LayoutInflater.from(context).inflate(WidgetLayoutResolver.layoutRes(size), frame, true)
+        LayoutInflater.from(context).inflate(WidgetLayoutResolver.layoutRes(size, useCountOnly), frame, true)
+        currentSize = size
+        countOnly = useCountOnly
         backgroundView = frame.findViewById(R.id.widgetBackground)
+        countView = frame.findViewById(R.id.widgetCount)
+        if (countOnly) return true
         iconView = frame.findViewById(R.id.widgetIcon)
         titleView = frame.findViewById(R.id.widgetTitle)
         milestoneView = frame.findViewById(R.id.widgetMilestone)
-        countView = frame.findViewById(R.id.widgetCount)
         if (size != WidgetSize.SHORT) {
             // The attached preview resizes after inflation. Give autosizing the final
             // row width instead of retaining a wrap-content width from its small frame.
@@ -128,7 +156,7 @@ internal class WidgetPreviewController(
         }
         unitView = frame.findViewById(R.id.widgetUnit)
         dateView = frame.findViewById(R.id.widgetDate)
-        currentSize = size
+        return true
     }
 
     private fun applyFrame(dimensions: WidgetPreviewDimensions) {

@@ -7,6 +7,8 @@ data class WidgetCustomization(
     val showIcon: Boolean = true,
     val showTitle: Boolean = true,
 ) {
+    internal val countOnly: Boolean get() = !showIcon && !showTitle
+
     init {
         require(listOfNotNull(countRgb, titleRgb, solidRgb).all { it in 0..MAX_RGB })
     }

@@ -8,9 +8,19 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.widget.RemoteViews
+import com.santiagorodriguez.countaway.R
 import kotlin.math.roundToInt
 
 object WidgetBackgroundRenderer {
+    internal fun applySolid(views: RemoteViews, imageId: Int, solidColor: Int?): Boolean {
+        // A transparent filter in SRC_ATOP mode restores the preset when a host reuses its views.
+        views.setInt(imageId, "setColorFilter", solidColor ?: Color.TRANSPARENT)
+        if (solidColor == null) return false
+        views.setImageViewResource(imageId, R.drawable.widget_background_solid)
+        return true
+    }
+
     internal fun renderShareRidge(
         dark: Boolean,
         sizePx: Int,

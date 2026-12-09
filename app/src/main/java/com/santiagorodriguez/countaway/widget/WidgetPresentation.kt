@@ -47,6 +47,7 @@ internal object WidgetPresentationResolver {
         size: WidgetSize,
         fontScale: Float,
         heightDp: Int = WidgetPreviewSizing.representative(size).heightDp,
+        customization: WidgetCustomization = WidgetCustomization.DEFAULT,
     ): WidgetPresentation {
         val largeFont = fontScale >= LARGE_FONT_SCALE
         val milestone = content.status?.let(ArrivalMood::marker)
@@ -62,11 +63,11 @@ internal object WidgetPresentationResolver {
         val compactLineHeight = ceil(14 * fontScale).toInt()
         // Large accessibility fonts may use every title row. Still keep the
         // fixed-size event icon when it fits beside the essential count.
-        val compactIconFits = heightDp >= 8 + compactCountHeight +
-            (if (largeFont) 0 else compactLineHeight) + 16
+        val compactIconFits = customization.showIcon && heightDp >= 8 + compactCountHeight +
+            (if (largeFont || !customization.showTitle) 0 else compactLineHeight) + 16
         val compactTitleLines = ((heightDp - 8 - compactCountHeight -
             if (compactIconFits) 16 else 0) / compactLineHeight).coerceIn(0, 3)
-        val showIcon = when (size) {
+        val showIcon = customization.showIcon && when (size) {
             WidgetSize.COMPACT -> compactIconFits
             WidgetSize.SHORT -> fontScale < LARGE_FONT_SCALE || content.countTextFor(WidgetSize.SHORT, false).length <= 5
             WidgetSize.LARGE -> milestone == null &&
@@ -96,12 +97,12 @@ internal object WidgetPresentationResolver {
 
         // Replace the old marker with background artwork. Only restore the event icon
         // when it fits without taking away any title line available in the old layout.
-        val restoreArrivalIcon = if (showMilestone) {
+        val restoreArrivalIcon = if (customization.showIcon && showMilestone) {
             val large = size == WidgetSize.LARGE
             val fixed = (if (large) 28 else 20) + ceil((if (large) 22 else 20) * fontScale).toInt() +
                 (if (showUnit) 2 * ceil((if (large) 20 else 16) * fontScale).toInt() else 0) +
                 (if (showDate) 2 * ceil(20 * fontScale).toInt() + 4 else 0)
-            val title = titleMaxLines * ceil((if (large) 22 else 18) * fontScale).toInt()
+            val title = if (customization.showTitle) titleMaxLines * ceil((if (large) 22 else 18) * fontScale).toInt() else 0
             heightDp >= fixed + title + if (large) 35 else 25
         } else false
 
@@ -113,7 +114,7 @@ internal object WidgetPresentationResolver {
             showMilestone = false,
             showDate = showDate,
             showIcon = showIcon || restoreArrivalIcon,
-            showTitle = size != WidgetSize.COMPACT || compactTitleLines > 0,
+            showTitle = customization.showTitle && (size != WidgetSize.COMPACT || compactTitleLines > 0),
             titleMaxLines = titleMaxLines,
         )
     }
@@ -126,7 +127,9 @@ internal object WidgetPresentationResolver {
 }
 
 internal object WidgetLayoutResolver {
-    fun layoutRes(size: WidgetSize): Int = when (size) {
+    fun layoutRes(size: WidgetSize, countOnly: Boolean = false): Int = if (countOnly) {
+        R.layout.widget_countdown_count_only
+    } else when (size) {
         WidgetSize.COMPACT -> R.layout.widget_countdown_compact
         WidgetSize.SHORT -> R.layout.widget_countdown_short
         WidgetSize.STANDARD -> R.layout.widget_countdown_standard
@@ -135,6 +138,17 @@ internal object WidgetLayoutResolver {
 }
 
 internal object WidgetRemoteViewsPresentation {
+    fun applyColors(views: RemoteViews, theme: WidgetTheme, countOnly: Boolean) {
+        views.setTextColor(R.id.widgetCount, theme.countTextColor)
+        if (countOnly) return
+        views.setInt(R.id.widgetIcon, "setColorFilter", theme.accentTextColor)
+        views.setTextColor(R.id.widgetTitle, theme.primaryTextColor)
+        views.setTextColor(R.id.widgetMilestone, theme.secondaryTextColor)
+        views.setTextColor(R.id.widgetUnit, theme.secondaryTextColor)
+        views.setTextColor(R.id.widgetDate, theme.secondaryTextColor)
+    }
+
+
     fun applyPlaceholder(
         views: RemoteViews,
         size: WidgetSize,
@@ -145,8 +159,10 @@ internal object WidgetRemoteViewsPresentation {
         heightDp: Int = WidgetPreviewSizing.representative(size).heightDp,
     ) {
         val presentation = WidgetPresentationResolver.placeholder(size, fontScale, heightDp)
+        if (size == WidgetSize.LARGE) views.setViewVisibility(R.id.widgetCardHeader, View.VISIBLE)
         views.setImageViewResource(R.id.widgetIcon, R.drawable.ic_event_calendar)
         views.setTextViewText(R.id.widgetTitle, title)
+        resetCompactTitle(views, size)
         views.setTextViewText(R.id.widgetCount, countText)
         views.setTextViewText(R.id.widgetUnit, action)
         views.setTextViewText(R.id.widgetDate, "")
@@ -167,8 +183,19 @@ internal object WidgetRemoteViewsPresentation {
         fontScale: Float,
         heightDp: Int = WidgetPreviewSizing.representative(size).heightDp,
         widthDp: Int = WidgetPreviewSizing.representative(size).widthDp,
+        customization: WidgetCustomization = WidgetCustomization.DEFAULT,
     ) {
-        val presentation = WidgetPresentationResolver.resolve(content, size, fontScale, heightDp)
+        views.setContentDescription(R.id.widgetRoot, content.description(context))
+        if (customization.countOnly) {
+            views.setTextViewText(R.id.widgetCount, content.countOnlyText(context))
+            return
+        }
+        val presentation = WidgetPresentationResolver.resolve(content, size, fontScale, heightDp, customization)
+        if (size == WidgetSize.LARGE) {
+            views.setViewVisibility(R.id.widgetCardHeader,
+                if (presentation.showIcon || presentation.showTitle) View.VISIBLE else View.GONE)
+        }
+        resetCompactTitle(views, size)
         views.setViewVisibility(R.id.widgetIcon, if (presentation.showIcon) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widgetTitle, if (presentation.showTitle) View.VISIBLE else View.GONE)
         views.setInt(R.id.widgetTitle, "setMaxLines", presentation.titleMaxLines)
@@ -191,6 +218,12 @@ internal object WidgetRemoteViewsPresentation {
         views.setViewVisibility(R.id.widgetUnit, if (presentation.showUnit) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widgetMilestone, if (presentation.showMilestone) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widgetDate, if (presentation.showDate) View.VISIBLE else View.GONE)
-        views.setContentDescription(R.id.widgetRoot, content.description(context))
+    }
+
+    private fun resetCompactTitle(views: RemoteViews, size: WidgetSize) {
+        if (size == WidgetSize.COMPACT) {
+            views.setTextViewTextSize(R.id.widgetTitle, TypedValue.COMPLEX_UNIT_SP,
+                WidgetCompactTitleFitter.normalSizeSp)
+        }
     }
 }

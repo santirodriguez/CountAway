@@ -57,10 +57,32 @@ internal object TimeWidgetRenderer {
         // One-row/short Time widgets prioritize the actual event over app branding.
         // Roomier Time layouts preserve the established brand presentation.
         val compactIdentity = heightDp < 110
-        val views = RemoteViews(context.packageName,
-            if (compact) R.layout.widget_time_compact else R.layout.widget_time_live)
-        val layout = TimeWidgetLayoutPlanner.plan(widthDp, heightDp,
-            fontScale)
+        val timed = event?.takeIf { it.eventTime != null && it.eventZone != null }
+        val count = timed?.let { runCatching { TimedEventResolver.resolve(it, snapshot.now) }.getOrNull() }
+        val requested = configuration?.customization ?: WidgetCustomization.DEFAULT
+        val customization = if (count != null) requested else WidgetCustomization(solidRgb = requested.solidRgb)
+        val layout = TimeWidgetLayoutPlanner.plan(widthDp, heightDp, fontScale)
+        val layoutRes = when {
+            customization.countOnly -> R.layout.widget_time_count_only
+            compact -> R.layout.widget_time_compact
+            else -> R.layout.widget_time_live
+        }
+        val views = RemoteViews(context.packageName, layoutRes)
+        val background = configuration?.background ?: WidgetBackground.HORIZON
+        val theme = WidgetThemeResolver.resolve(context, configuration?.appearance ?: WidgetAppearance.SYSTEM,
+            background, customization)
+        applyBackground(context, views, theme, background, widthDp, heightDp, cache)
+        if (customization.countOnly && timed != null && count != null) {
+            val target = count.target
+            val targetText = accessibleTarget(displayContext, target, snapshot)
+            val now = Instant.now()
+            val elapsedRealtime = SystemClock.elapsedRealtime()
+            val plan = TimeWidgetClockPolicy.plan(now, target.toInstant(), elapsedRealtime, timed.countMode)
+            renderCountOnly(views, displayContext, timed, target, targetText, snapshot, format, plan,
+                now, elapsedRealtime, layout, widthDp, heightDp, compact, theme, customization)
+            if (interactive) views.setOnClickPendingIntent(R.id.timeWidgetRoot, editIntent(context, widgetId, timed.id))
+            return views
+        }
         // The pre-API-37 RemoteViews padding overload expects physical pixels.
         val density = displayContext.resources.displayMetrics.density
         val horizontalPaddingPx = (layout.horizontalPaddingDp * density).roundToInt()
@@ -84,9 +106,9 @@ internal object TimeWidgetRenderer {
             views.setViewVisibility(R.id.timeWidgetSubday, View.GONE)
         }
         views.setViewVisibility(R.id.timeWidgetAccentLine,
-            if (layout.showAccent) View.VISIBLE else View.GONE)
+            visibleIf(layout.showAccent && theme.solidColor == null))
         views.setViewVisibility(R.id.timeWidgetLiveDot,
-            if (layout.showLiveIndicator) View.VISIBLE else View.GONE)
+            visibleIf(layout.showLiveIndicator && theme.solidColor == null))
         // The actual colorful CA artwork is a separate ImageView, never color-filtered.
         // Explicit state changes remain correct when Android re-applies RemoteViews.
         views.setViewVisibility(R.id.timeWidgetBrandLogo, View.GONE)
@@ -96,41 +118,24 @@ internal object TimeWidgetRenderer {
         views.setContentDescription(R.id.timeWidgetLongDays, null)
         views.setViewVisibility(R.id.timeWidgetDetailHint, View.GONE)
         views.setContentDescription(R.id.timeWidgetDate, null)
-        val appearance = configuration?.appearance ?: WidgetAppearance.SYSTEM
-        val background = configuration?.background ?: WidgetBackground.HORIZON
-        val theme = WidgetThemeResolver.resolve(context, appearance, background)
-        val key = TimeWidgetBackgroundKey(background, theme.dark, widthDp, heightDp)
-        val bitmap = try {
-            cache.getOrPut(key) {
-                WidgetBackgroundRenderer.render(context.applicationContext, background, theme.dark, widthDp, heightDp,
-                    hideHorizonDisc = widthDp <= 320)
-            }
-        } catch (failure: RuntimeException) {
-            android.util.Log.w("CountAwayTimeWidget", "Background bitmap unavailable; using native drawable", failure)
-            null
-        }
-        if (bitmap == null) {
-            views.setImageViewResource(R.id.timeWidgetBackground, background.drawableRes(theme.dark))
-        } else {
-            views.setImageViewBitmap(R.id.timeWidgetBackground, bitmap)
-        }
+        views.setViewVisibility(R.id.timeWidgetHeader, View.VISIBLE)
+        views.setViewVisibility(R.id.timeWidgetTitle, View.VISIBLE)
         views.setInt(R.id.timeWidgetIcon, "setColorFilter", theme.accentTextColor)
         views.setInt(R.id.timeWidgetAccentLine, "setColorFilter", theme.accentTextColor)
         views.setInt(R.id.timeWidgetLiveDot, "setColorFilter", theme.accentTextColor)
         views.setTextColor(R.id.timeWidgetTitle, theme.primaryTextColor)
         views.setTextColor(R.id.timeWidgetCaption, theme.secondaryTextColor)
-        views.setTextColor(R.id.timeWidgetClock, theme.accentTextColor)
-        views.setTextColor(R.id.timeWidgetLongDays, theme.accentTextColor)
+        views.setTextColor(R.id.timeWidgetClock, theme.countTextColor)
+        views.setTextColor(R.id.timeWidgetLongDays, theme.countTextColor)
         views.setTextColor(R.id.timeWidgetDetailHint, theme.secondaryTextColor)
-        views.setTextColor(R.id.timeWidgetFallback, theme.accentTextColor)
+        views.setTextColor(R.id.timeWidgetFallback, theme.countTextColor)
         views.setTextColor(R.id.timeWidgetDate, theme.secondaryTextColor)
         if (!compact) {
             views.setTextColor(R.id.timeWidgetZone, theme.secondaryTextColor)
-            views.setTextColor(R.id.timeWidgetSubday, theme.accentTextColor)
+            views.setTextColor(R.id.timeWidgetSubday, theme.countTextColor)
         }
 
-        val timed = event?.takeIf { it.eventTime != null && it.eventZone != null }
-        val count = timed?.let { runCatching { TimedEventResolver.resolve(it, snapshot.now) }.getOrNull() }
+        views.setContentDescription(R.id.timeWidgetRoot, null)
         if (count == null) {
             val message = if (problem == CountdownDataProblem.UNSUPPORTED_SCHEMA) {
                 R.string.widget_data_newer_version
@@ -153,21 +158,25 @@ internal object TimeWidgetRenderer {
             return views
         }
 
-        views.setImageViewResource(R.id.timeWidgetIcon,
-            EventIconPresentation.drawableRes(timed.icon))
-        views.setViewVisibility(R.id.timeWidgetIcon,
-            if (compactIdentity) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.timeWidgetBrandLogo,
-            if (compactIdentity) View.GONE else View.VISIBLE)
-        views.setTextViewText(R.id.timeWidgetTitle, EventTransport.preview(timed.title))
-        // The ticking digits identify this as a live timer; omit the old oversized label.
+        views.setImageViewResource(R.id.timeWidgetIcon, EventIconPresentation.drawableRes(timed.icon))
+        val decorated = theme.solidColor == null
+        val showLegacyIcon = customization.showIcon && (compactIdentity || !decorated)
+        val showBrand = customization.showIcon && !compactIdentity && decorated
+        val showLiveDot = layout.showLiveIndicator && decorated
+        views.setViewVisibility(R.id.timeWidgetIcon, visibleIf(showLegacyIcon))
+        views.setViewVisibility(R.id.timeWidgetBrandLogo, visibleIf(showBrand))
+        views.setViewVisibility(R.id.timeWidgetTitle, visibleIf(customization.showTitle))
+        views.setViewVisibility(R.id.timeWidgetHeader,
+            visibleIf(showLegacyIcon || showBrand || customization.showTitle || showLiveDot))
+        val title = EventTransport.preview(timed.title)
+        views.setTextViewText(R.id.timeWidgetTitle, title)
         views.setViewVisibility(R.id.timeWidgetCaption, View.GONE)
         val targetText = EventTimeText.dateTime(displayContext, count.target)
-        val ambiguous = count.target.zone.rules
-            .getValidOffsets(count.target.toLocalDateTime()).size > 1
-        val zoneSuffix = if (count.target.zone != snapshot.zone || ambiguous) {
-            " · " + count.target.zone.id + (if (ambiguous) " (${count.target.offset})" else "")
-        } else ""
+        val accessibleTarget = accessibleTarget(displayContext, count.target, snapshot)
+        if (!customization.showTitle) {
+            views.setContentDescription(R.id.timeWidgetRoot,
+                listOf(title, accessibleTarget, displayContext.getString(R.string.widget_open_event)).joinToString(", "))
+        }
         val clockNow = Instant.now()
         val plan = TimeWidgetClockPolicy.plan(
             clockNow, count.target.toInstant(), SystemClock.elapsedRealtime(), timed.countMode,
@@ -175,7 +184,7 @@ internal object TimeWidgetRenderer {
         val showDetailedZone = !compact && layout.showZone && layout.showDate &&
             (format != TimeWidgetFormat.LEGACY || plan != null)
         views.setTextViewText(R.id.timeWidgetDate,
-            targetText + if (showDetailedZone) "" else zoneSuffix)
+            if (showDetailedZone) targetText else accessibleTarget)
         if (showDetailedZone) {
             // Preserve the exact IANA zone identity from the original date
             // label; a city-only abbreviation can be ambiguous after travel.
@@ -189,7 +198,7 @@ internal object TimeWidgetRenderer {
         }
         if (format != TimeWidgetFormat.LEGACY) {
             renderFormat(views, displayContext, format, timed, count.target, snapshot.now,
-                plan, layout, widthDp, heightDp, compact, targetText + zoneSuffix, showDetailedZone)
+                plan, layout, widthDp, heightDp, compact, accessibleTarget, showDetailedZone, customization)
         } else if (plan != null) {
             views.setViewVisibility(R.id.timeWidgetClock, View.VISIBLE)
             views.setViewVisibility(R.id.timeWidgetFallback, View.GONE)
@@ -233,14 +242,14 @@ internal object TimeWidgetRenderer {
                         }))
                 views.setViewVisibility(R.id.timeWidgetLongDays, View.VISIBLE)
                 views.setViewVisibility(R.id.timeWidgetAccentLine,
-                    if (showAccent) View.VISIBLE else View.GONE)
+                    visibleIf(showAccent && decorated))
                 views.setViewVisibility(R.id.timeWidgetDate,
                     if (showDate) View.VISIBLE else View.GONE)
                 if (!compact) views.setViewVisibility(R.id.timeWidgetZone, View.GONE)
                 views.setViewVisibility(R.id.timeWidgetClock,
                     if (showSubday) View.VISIBLE else View.GONE)
                 views.setViewVisibility(R.id.timeWidgetLiveDot,
-                    if (showSubday && layout.showLiveIndicator) View.VISIBLE else View.GONE)
+                    visibleIf(showSubday && showLiveDot))
                 views.setViewVisibility(R.id.timeWidgetFallback, View.GONE)
                 views.setViewVisibility(R.id.timeWidgetDetailHint,
                     if (showHint) View.VISIBLE else View.GONE)
@@ -268,15 +277,112 @@ internal object TimeWidgetRenderer {
         return views
     }
 
+    private fun applyBackground(
+        context: Context, views: RemoteViews, theme: WidgetTheme, background: WidgetBackground,
+        widthDp: Int, heightDp: Int, cache: MutableMap<TimeWidgetBackgroundKey, Bitmap>,
+    ) {
+        if (WidgetBackgroundRenderer.applySolid(views, R.id.timeWidgetBackground, theme.solidColor)) return
+        val key = TimeWidgetBackgroundKey(background, theme.dark, widthDp, heightDp)
+        val bitmap = try {
+            cache.getOrPut(key) {
+                WidgetBackgroundRenderer.render(context.applicationContext, background, theme.dark, widthDp, heightDp,
+                    hideHorizonDisc = widthDp <= 320)
+            }
+        } catch (failure: RuntimeException) {
+            android.util.Log.w("CountAwayTimeWidget", "Background bitmap unavailable; using native drawable", failure)
+            null
+        }
+        if (bitmap == null) {
+            views.setImageViewResource(R.id.timeWidgetBackground, background.drawableRes(theme.dark))
+        } else {
+            views.setImageViewBitmap(R.id.timeWidgetBackground, bitmap)
+        }
+    }
+
+    private fun renderCountOnly(
+        views: RemoteViews, context: Context, event: CountdownEvent, target: ZonedDateTime,
+        targetText: String, snapshot: CountdownTimeSnapshot, format: TimeWidgetFormat,
+        plan: TimeWidgetClockPlan?, now: Instant, elapsedRealtime: Long,
+        layout: TimeWidgetLayoutPlan, widthDp: Int, heightDp: Int, compact: Boolean,
+        theme: WidgetTheme, customization: WidgetCustomization,
+    ) {
+        views.setContentDescription(R.id.timeWidgetRoot, listOf(
+            EventTransport.preview(event.title), targetText, context.getString(R.string.widget_open_event),
+        ).joinToString(", "))
+        for (id in intArrayOf(R.id.timeWidgetClock, R.id.timeWidgetLongDays, R.id.timeWidgetSubday, R.id.timeWidgetFallback)) {
+            views.setViewVisibility(id, View.GONE)
+            views.setTextColor(id, theme.countTextColor)
+        }
+        views.setContentDescription(R.id.timeWidgetLongDays, null)
+        if (format != TimeWidgetFormat.LEGACY) {
+            renderFormat(views, context, format, event, target, snapshot.now, plan, layout, widthDp, heightDp,
+                compact, targetText, false, customization)
+            return
+        }
+
+        val metrics = context.resources.displayMetrics
+        val padding = readingPadding(widthDp)
+        val horizontal = (padding * metrics.density).roundToInt()
+        val vertical = (5 * metrics.density).roundToInt()
+        views.setViewPadding(R.id.timeWidgetContent, horizontal, vertical, horizontal, vertical)
+        val width = ((widthDp - 2 * padding - 3) * metrics.density).roundToInt().coerceAtLeast(1)
+        val height = ((heightDp - 12) * metrics.density).roundToInt().coerceAtLeast(1)
+        val face = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        if (plan != null) {
+            views.setViewVisibility(R.id.timeWidgetClock, View.VISIBLE)
+            views.setTextViewTextSize(R.id.timeWidgetClock, TypedValue.COMPLEX_UNIT_SP,
+                fitTextSp(widestClockLabel(now, target.toInstant()), face, metrics, width, height, 64f))
+            views.setChronometer(R.id.timeWidgetClock, plan.elapsedRealtimeBase, null, true)
+            views.setChronometerCountDown(R.id.timeWidgetClock, plan.countDown)
+            return
+        }
+
+        val longRange = TimeWidgetLongRangePolicy.plan(now, target.toInstant(), elapsedRealtime, event.countMode)
+        if (longRange == null) {
+            views.setViewVisibility(R.id.timeWidgetFallback, View.VISIBLE)
+            views.setTextViewText(R.id.timeWidgetFallback, context.getString(R.string.time_widget_far_target))
+            return
+        }
+        val numbers = NumberFormat.getIntegerInstance(context.resources.configuration.locales[0])
+        val reading = context.getString(R.string.time_widget_long_days, numbers.format(longRange.signedDays))
+        views.setViewVisibility(R.id.timeWidgetLongDays, View.VISIBLE)
+        views.setTextViewText(R.id.timeWidgetLongDays, reading)
+        val showClock = heightDp >= if (context.resources.configuration.fontScale >= 1.6f) 135 else 96
+        val clockHeight = if (showClock) height / 3 else 0
+        views.setTextViewTextSize(R.id.timeWidgetLongDays, TypedValue.COMPLEX_UNIT_SP,
+            fitTextSp(reading, face, metrics, width, height - clockHeight, 64f))
+        if (showClock) {
+            views.setViewVisibility(R.id.timeWidgetClock, View.VISIBLE)
+            views.setTextViewTextSize(R.id.timeWidgetClock, TypedValue.COMPLEX_UNIT_SP,
+                fitTextSp("88:88:88", face, metrics, width, clockHeight, 32f))
+            views.setChronometer(R.id.timeWidgetClock, longRange.subdayClock.elapsedRealtimeBase, null, true)
+            views.setChronometerCountDown(R.id.timeWidgetClock, longRange.subdayClock.countDown)
+        }
+    }
+
+    private fun readingPadding(widthDp: Int) = (widthDp / 12).coerceIn(6, 18)
+
+    private fun visibleIf(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
+
+    private fun accessibleTarget(context: Context, target: ZonedDateTime, snapshot: CountdownTimeSnapshot): String {
+        val text = EventTimeText.dateTime(context, target)
+        val ambiguous = target.zone.rules.getValidOffsets(target.toLocalDateTime()).size > 1
+        return if (target.zone != snapshot.zone || ambiguous) {
+            text + " · " + target.zone.id + if (ambiguous) " (${target.offset})" else ""
+        } else text
+    }
+
     private fun renderFormat(
         views: RemoteViews, context: Context, format: TimeWidgetFormat, event: CountdownEvent,
         target: ZonedDateTime, now: ZonedDateTime, clock: TimeWidgetClockPlan?,
         layout: TimeWidgetLayoutPlan, widthDp: Int, heightDp: Int,
         compact: Boolean, accessibleTarget: String, showZone: Boolean,
+        customization: WidgetCustomization,
     ) {
         val scale = context.resources.configuration.fontScale
         val large = scale >= 1.6f
-        val padding = layout.horizontalPaddingDp
+        val countOnly = customization.countOnly
+        val padding = if (countOnly) readingPadding(widthDp) else layout.horizontalPaddingDp
         val counter = if (format == TimeWidgetFormat.FULL_COUNTER) {
             TimeWidgetCalendarReading.between(now, target)
         } else null
@@ -289,6 +395,7 @@ internal object TimeWidgetRenderer {
         val locale = context.resources.configuration.locales[0]
         val numbers = NumberFormat.getIntegerInstance(locale)
         val maxClock = when {
+            countOnly -> 64f
             heightDp >= 70 -> layout.clockMaxSizeSp
             large -> if (heightDp < 53) 8.5f else 10f
             scale >= 1.3f -> 15f
@@ -314,11 +421,15 @@ internal object TimeWidgetRenderer {
         }
         val titleLines = if (compact || heightDp < 160 || large) 1 else layout.titleLines.coerceAtMost(2)
         val verticalPaddingDp = when {
+            countOnly -> 5
             compact && heightDp >= 70 -> 4
             compact -> 1
             else -> layout.verticalPaddingDp
         }
-        val showAccent = layout.showAccent && heightDp >= 180 && !large
+        val decorated = customization.solidRgb == null
+        val showAccent = decorated && layout.showAccent && heightDp >= 180 && !large
+        val showMark = decorated && customization.showTitle && widthDp >= 144 && !large &&
+            (!compact || EventTransport.preview(event.title).length <= 16)
         val secondaryFace = Typeface.create("sans-serif", Typeface.NORMAL)
         val mainFace = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         val maxDateSp = when {
@@ -331,31 +442,41 @@ internal object TimeWidgetRenderer {
         // Give the event date its own space before scaling the primary reading.
         val titleHeight = textLineHeight(Typeface.create("sans-serif-medium", Typeface.NORMAL), titleSp, metrics)
         val dateHeight = textLineHeight(secondaryFace, dateSp, metrics)
-        val reservedHeight = maxOf(pixels(if (compact) 16 else 20), titleHeight * titleLines) +
+        val headerHeight = maxOf(
+            if (customization.showIcon) pixels(if (compact) 16 else 20) else 0,
+            if (customization.showTitle) titleHeight * titleLines else 0,
+            if (showMark) pixels(14) else 0,
+        )
+        val reservedHeight = if (countOnly) pixels(2 * verticalPaddingDp) else headerHeight +
             dateHeight + pixels(2 * verticalPaddingDp + if (compact) 2 else 18) +
             (if (showAccent) pixels(12) else 0) +
             (if (showZone) textLineHeight(secondaryFace, 10f, metrics) + pixels(2) else 0)
         // The host can round line metrics up independently, including fallback glyphs.
         val valueHeight = (pixels(heightDp) - reservedHeight - pixels(2)).coerceAtLeast(1)
-        val separateClock = counter != null && (counter.hours > 0 || counter.minutes > 0) && heightDp >= (if (large) 175 else 120) &&
+        val splitHeight = if (countOnly) { if (large) 135 else 86 } else if (large) 175 else 120
+        val separateClock = (countOnly || !compact) && counter != null &&
+            (counter.hours > 0 || counter.minutes > 0) && heightDp >= splitHeight &&
             valueHeight >= pixels(35) && (counter.years > 0 || counter.months > 0 || counter.days > 0)
 
-        views.setViewVisibility(R.id.timeWidgetBrandLogo, View.GONE)
-        views.setViewVisibility(R.id.timeWidgetIcon, View.VISIBLE)
-        val showMark = widthDp >= 144 && !large && (!compact || EventTransport.preview(event.title).length <= 16)
-        views.setViewVisibility(R.id.timeWidgetMark, if (showMark) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.timeWidgetLiveDot, View.GONE)
-        views.setViewVisibility(R.id.timeWidgetFallback, View.GONE)
-        views.setViewVisibility(R.id.timeWidgetAccentLine, if (showAccent) View.VISIBLE else View.GONE)
         val horizontal = pixels(padding)
         val vertical = pixels(verticalPaddingDp)
         views.setViewPadding(R.id.timeWidgetContent, horizontal, vertical, horizontal, vertical)
-        views.setTextViewTextSize(R.id.timeWidgetTitle, TypedValue.COMPLEX_UNIT_SP, titleSp)
-        views.setInt(R.id.timeWidgetTitle, "setMaxLines", titleLines)
-        views.setTextViewText(R.id.timeWidgetDate, visibleDate)
-        views.setTextViewTextSize(R.id.timeWidgetDate, TypedValue.COMPLEX_UNIT_SP, dateSp)
-        views.setContentDescription(R.id.timeWidgetDate, dateDescription)
-        views.setViewVisibility(R.id.timeWidgetDate, View.VISIBLE)
+        views.setViewVisibility(R.id.timeWidgetFallback, View.GONE)
+        if (!countOnly) {
+            views.setViewVisibility(R.id.timeWidgetBrandLogo, View.GONE)
+            views.setViewVisibility(R.id.timeWidgetIcon, visibleIf(customization.showIcon))
+            views.setViewVisibility(R.id.timeWidgetMark, visibleIf(showMark))
+            views.setViewVisibility(R.id.timeWidgetLiveDot, View.GONE)
+            views.setViewVisibility(R.id.timeWidgetHeader,
+                visibleIf(customization.showIcon || customization.showTitle || showMark))
+            views.setViewVisibility(R.id.timeWidgetAccentLine, visibleIf(showAccent))
+            views.setTextViewTextSize(R.id.timeWidgetTitle, TypedValue.COMPLEX_UNIT_SP, titleSp)
+            views.setInt(R.id.timeWidgetTitle, "setMaxLines", titleLines)
+            views.setTextViewText(R.id.timeWidgetDate, visibleDate)
+            views.setTextViewTextSize(R.id.timeWidgetDate, TypedValue.COMPLEX_UNIT_SP, dateSp)
+            views.setContentDescription(R.id.timeWidgetDate, dateDescription)
+            views.setViewVisibility(R.id.timeWidgetDate, View.VISIBLE)
+        }
         views.setViewVisibility(R.id.timeWidgetClock, if (staticValue) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.timeWidgetLongDays, if (staticValue) View.VISIBLE else View.GONE)
         if (counter != null) {
@@ -394,10 +515,11 @@ internal object TimeWidgetRenderer {
             )
             // Two stacked readings can use taller fallback glyphs than Paint reports.
             // Leave one secondary line of headroom for the final date row.
-            val readingHeight = if (separateClock) (valueHeight - dateHeight).coerceAtLeast(1) else valueHeight
+            val readingHeight = if (separateClock && !countOnly) (valueHeight - dateHeight).coerceAtLeast(1) else valueHeight
             val subdayHeight = if (separateClock) readingHeight / 3 else 0
             views.setTextViewText(R.id.timeWidgetLongDays, value)
-            views.setContentDescription(R.id.timeWidgetLongDays, spokenValue)
+            views.setContentDescription(R.id.timeWidgetLongDays,
+                if (countOnly) "$spokenValue. $dateDescription" else spokenValue)
             views.setTextViewTextSize(R.id.timeWidgetLongDays, TypedValue.COMPLEX_UNIT_SP,
                 fitTextSp(value, mainFace, metrics, widthPx, readingHeight - subdayHeight, maxClock))
             if (separateClock) {
@@ -427,7 +549,8 @@ internal object TimeWidgetRenderer {
                     if (targetInstant.isAfter(instant)) R.string.widget_snapshot_remaining
                     else R.string.widget_snapshot_elapsed, label)
                 else label
-            views.setContentDescription(R.id.timeWidgetLongDays, spokenValue)
+            views.setContentDescription(R.id.timeWidgetLongDays,
+                if (countOnly) "$spokenValue. $dateDescription" else spokenValue)
             views.setTextViewTextSize(R.id.timeWidgetLongDays, TypedValue.COMPLEX_UNIT_SP,
                 fitTextSp(label, mainFace, metrics, widthPx, valueHeight, maxClock))
         } else if (clock != null) {
