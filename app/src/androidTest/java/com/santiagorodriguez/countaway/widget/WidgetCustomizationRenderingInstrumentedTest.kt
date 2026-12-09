@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -93,13 +94,14 @@ class WidgetCustomizationRenderingInstrumentedTest {
                 assertEquals(View.VISIBLE, reading.visibility)
                 assertTrue(reading.text.isNotBlank())
                 assertEquals(0xFFB8C7D2.toInt(), reading.currentTextColor)
-                assertTrue(reading.top >= 0 && reading.bottom <= root.height)
+                val readings = mutableListOf(reading)
                 if (format == TimeWidgetFormat.FULL_COUNTER && height >= 110) {
                     val second = root.findViewById<TextView>(R.id.timeWidgetSubday)
                     assertEquals(View.VISIBLE, second.visibility)
                     assertEquals(reading.currentTextColor, second.currentTextColor)
+                    readings += second
                 }
-                verifyFill(root, Color.BLACK, "${format.key}-${width}x$height")
+                verifyFill(root, Color.BLACK, "${format.key}-${width}x$height", readings)
                 verifyFill(alternate, 0xFF13263B.toInt())
             }
         }
@@ -142,13 +144,29 @@ class WidgetCustomizationRenderingInstrumentedTest {
         }
     }
 
-    private fun verifyFill(root: View, color: Int, evidence: String? = null) {
+    private fun verifyFill(
+        root: View, color: Int, evidence: String? = null, readings: List<TextView> = emptyList(),
+    ) {
         val image = bitmap(root)
         try {
             val inset = (5 * root.resources.displayMetrics.density).roundToInt()
             for (y in listOf(root.height / 4, root.height / 2, 3 * root.height / 4)) {
                 assertEquals(color, image.getPixel(inset, y))
                 assertEquals(color, image.getPixel(root.width - inset - 1, y))
+            }
+            for (reading in readings) {
+                val bounds = Rect(0, 0, reading.width, reading.height)
+                (root as FrameLayout).offsetDescendantRectToMyCoords(reading, bounds)
+                assertTrue("$evidence: reading outside the widget: $bounds",
+                    bounds.width() > 0 && bounds.height() > 0 &&
+                        bounds.left >= 0 && bounds.top >= 0 && bounds.right <= image.width && bounds.bottom <= image.height)
+                var ink = 0
+                for (y in bounds.top until bounds.bottom) {
+                    for (x in bounds.left until bounds.right) {
+                        if (image.getPixel(x, y) == reading.currentTextColor) ink++
+                    }
+                }
+                assertTrue("$evidence: missing visible digits for ${reading.text} at $bounds, size ${reading.textSize}", ink >= 20)
             }
             if (evidence != null) {
                 val file = File(app.filesDir, "layout-evidence/widget-customization/$evidence.png")

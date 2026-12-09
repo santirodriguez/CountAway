@@ -331,7 +331,7 @@ internal object TimeWidgetRenderer {
         if (plan != null) {
             views.setViewVisibility(R.id.timeWidgetClock, View.VISIBLE)
             views.setTextViewTextSize(R.id.timeWidgetClock, TypedValue.COMPLEX_UNIT_SP,
-                fitTextSp(widestClockLabel(now, target.toInstant()), face, metrics, width, height, 64f))
+                fitTextSp(widestClockLabel(now, target.toInstant()), face, metrics, width, height, readingMaxSize(heightDp)))
             views.setChronometer(R.id.timeWidgetClock, plan.elapsedRealtimeBase, null, true)
             views.setChronometerCountDown(R.id.timeWidgetClock, plan.countDown)
             return
@@ -350,7 +350,7 @@ internal object TimeWidgetRenderer {
         val showClock = heightDp >= if (context.resources.configuration.fontScale >= 1.6f) 135 else 96
         val clockHeight = if (showClock) height / 3 else 0
         views.setTextViewTextSize(R.id.timeWidgetLongDays, TypedValue.COMPLEX_UNIT_SP,
-            fitTextSp(reading, face, metrics, width, height - clockHeight, 64f))
+            fitTextSp(reading, face, metrics, width, height - clockHeight, readingMaxSize(heightDp)))
         if (showClock) {
             views.setViewVisibility(R.id.timeWidgetClock, View.VISIBLE)
             views.setTextViewTextSize(R.id.timeWidgetClock, TypedValue.COMPLEX_UNIT_SP,
@@ -361,6 +361,8 @@ internal object TimeWidgetRenderer {
     }
 
     private fun readingPadding(widthDp: Int) = (widthDp / 12).coerceIn(6, 18)
+
+    private fun readingMaxSize(heightDp: Int) = (heightDp * 0.62f).coerceIn(12f, 64f)
 
     private fun visibleIf(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
 
@@ -395,7 +397,7 @@ internal object TimeWidgetRenderer {
         val locale = context.resources.configuration.locales[0]
         val numbers = NumberFormat.getIntegerInstance(locale)
         val maxClock = when {
-            countOnly -> 64f
+            countOnly -> readingMaxSize(heightDp)
             heightDp >= 70 -> layout.clockMaxSizeSp
             large -> if (heightDp < 53) 8.5f else 10f
             scale >= 1.3f -> 15f
