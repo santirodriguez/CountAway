@@ -9,6 +9,7 @@ import com.santiagorodriguez.countaway.ui.EditorActivity
 import android.os.Bundle
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -424,7 +425,7 @@ class WidgetPinSetupActivity : BaseActivity() {
                 else R.string.widget_home_days,
             )
             listOfNotNull(familyLabel, title?.let(EventTransport::preview),
-                config?.background?.let { getString(backgroundLabel(it)) }, "#$id").joinToString(" · ")
+                config?.background?.let { getString(WidgetStyleLabels.background(it)) }, "#$id").joinToString(" · ")
         }.toTypedArray()
         AlertDialog.Builder(this).setTitle(R.string.widget_home_edit_existing)
             .setItems(labels) { _, index -> open(choices[index]) }.show()
