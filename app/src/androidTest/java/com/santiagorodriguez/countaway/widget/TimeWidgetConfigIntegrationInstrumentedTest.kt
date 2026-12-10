@@ -11,6 +11,12 @@ import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
+import org.hamcrest.CoreMatchers.equalTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
@@ -80,10 +86,10 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                     assertTrue(activity.findViewById<Button>(R.id.widgetSaveButton).isEnabled)
                     activity.findViewById<Spinner>(R.id.widgetAppearanceSpinner).setSelection(
                         WidgetAppearance.entries.indexOf(WidgetAppearance.DARK))
-                    activity.findViewById<Spinner>(R.id.widgetBackgroundSpinner).setSelection(
-                        WidgetBackground.entries.indexOf(WidgetBackground.MONOGRAM))
+                    activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
                 }
-                instrumentation.waitForIdleSync()
+                onView(withTagValue(equalTo<Any>(WidgetBackground.MONOGRAM))).inRoot(isDialog())
+                    .perform(scrollTo(), click())
                 scenario.onActivity { activity ->
                     assertEquals(
                         activity.getString(R.string.widget_style_summary,
@@ -114,8 +120,8 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                     assertEquals(1, list.checkedItemPosition)
                     assertEquals(WidgetAppearance.entries.indexOf(WidgetAppearance.DARK),
                         activity.findViewById<Spinner>(R.id.widgetAppearanceSpinner).selectedItemPosition)
-                    assertEquals(WidgetBackground.entries.indexOf(WidgetBackground.MONOGRAM),
-                        activity.findViewById<Spinner>(R.id.widgetBackgroundSpinner).selectedItemPosition)
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeStyles).text
+                        .contains(activity.getString(R.string.widget_background_six)))
                     assertTrue(activity.findViewById<Button>(R.id.widgetSaveButton).isEnabled)
                     val frame = activity.findViewById<android.widget.FrameLayout>(R.id.widgetPreviewFrame)
                     assertNull(frame.findViewById<android.view.View>(R.id.timeWidgetTitle))

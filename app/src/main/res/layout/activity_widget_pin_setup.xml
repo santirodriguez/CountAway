@@ -183,8 +183,6 @@
             android:textColor="@color/secondary_text"
             android:textSize="12sp" />
 
-        <include layout="@layout/widget_customization" />
-
         <Button
             android:id="@+id/widgetPinSetupEditExisting"
             style="@style/Widget.CountAway.Button.Secondary"
@@ -192,23 +190,6 @@
             android:layout_height="wrap_content"
             android:text="@string/widget_home_edit_existing"
             android:visibility="gone" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/widget_background_label"
-            android:labelFor="@id/widgetPinSetupBackgroundRows"
-            android:textColor="@color/foreground"
-            android:textSize="14sp" />
-
-        <LinearLayout
-            android:id="@+id/widgetPinSetupBackgroundRows"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="vertical" />
 
         <TextView
             android:layout_width="match_parent"
@@ -267,6 +248,8 @@
             android:text="@string/widget_pin_setup_system_hint"
             android:textColor="@color/secondary_text"
             android:textSize="12sp" />
+
+        <include layout="@layout/widget_customization" />
 
         <Button
             android:id="@+id/widgetPinSetupAddButton"

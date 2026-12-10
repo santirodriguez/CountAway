@@ -9,6 +9,36 @@
     android:paddingHorizontal="12dp"
     android:paddingVertical="4dp">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingTop="8dp"
+        android:accessibilityHeading="true"
+        android:text="@string/widget_background_label"
+        android:textColor="@color/secondary_text"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/widgetCustomizeStyles"
+        style="@style/Widget.CountAway.WidgetOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp" />
+
+    <Button
+        android:id="@+id/widgetCustomizeBackgroundColor"
+        style="@style/Widget.CountAway.WidgetOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/outline"
+        android:importantForAccessibility="no" />
+
     <Button
         android:id="@+id/widgetCustomizeToggle"
         style="@style/Widget.CountAway.WidgetOption"
@@ -25,6 +55,16 @@
         android:paddingBottom="8dp"
         android:visibility="gone">
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:paddingStart="4dp"
+            android:accessibilityHeading="true"
+            android:text="@string/widget_customize_text_colors"
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp" />
+
         <Button
             android:id="@+id/widgetCustomizeCountColor"
             style="@style/Widget.CountAway.WidgetOption"
@@ -39,12 +79,15 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp" />
 
-        <Button
-            android:id="@+id/widgetCustomizeBackgroundColor"
-            style="@style/Widget.CountAway.WidgetOption"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp" />
+            android:layout_marginTop="8dp"
+            android:paddingStart="4dp"
+            android:accessibilityHeading="true"
+            android:text="@string/widget_customize_content"
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp" />
 
         <Switch
             android:id="@+id/widgetCustomizeShowName"

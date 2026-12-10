@@ -218,6 +218,15 @@
     <string name="widget_counter_under_minute">Menos de 1 min</string>
     <string name="widget_event_from">Desde el %1$s</string>
     <string name="widget_event_target">Evento · %1$s</string>
+    <string name="widget_customize_styles">Estilos</string>
+    <string name="widget_customize_solid_color">Color liso</string>
+    <string name="widget_customize_text_colors">Colores del texto</string>
+    <string name="widget_customize_content">Contenido</string>
+    <string name="widget_customize_selected">Seleccionado</string>
+    <string name="widget_customize_hex_advanced">Avanzado · Color HEX</string>
+    <string name="widget_customize_hue">Tono</string>
+    <string name="widget_customize_saturation">Saturación</string>
+    <string name="widget_customize_brightness">Brillo</string>
     <string name="widget_customize">Personalizar widget</string>
     <string name="widget_customize_collapse">Ocultar personalización</string>
     <string name="widget_customize_count">Color del contador</string>

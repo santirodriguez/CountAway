@@ -39,7 +39,6 @@ class WidgetConfigActivity : BaseActivity() {
     private lateinit var eventList: ListView
     private lateinit var emptyState: TextView
     private lateinit var appearanceSpinner: Spinner
-    private lateinit var backgroundSpinner: Spinner
     private lateinit var previewController: WidgetPreviewController
     private lateinit var customizationEditor: WidgetCustomizationEditor
     private lateinit var saveButton: Button
@@ -85,7 +84,6 @@ class WidgetConfigActivity : BaseActivity() {
         restoredListState = listState
         emptyState = control(R.id.widgetEmptyState)
         appearanceSpinner = control(R.id.widgetAppearanceSpinner)
-        backgroundSpinner = control(R.id.widgetBackgroundSpinner)
         previewController = WidgetPreviewController(
             context = this,
             container = control(R.id.widgetPreviewContainer),
@@ -94,31 +92,9 @@ class WidgetConfigActivity : BaseActivity() {
         saveButton = control(R.id.widgetSaveButton)
         setSaveEnabled(false)
 
-        appearanceSpinner.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            listOf(
-                getString(R.string.widget_appearance_system),
-                getString(R.string.widget_appearance_light),
-                getString(R.string.widget_appearance_dark),
-            ),
-        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-
-        backgroundSpinner.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            listOf(
-                getString(R.string.widget_background_classic),
-                getString(R.string.widget_background_mist),
-                getString(R.string.widget_background_horizon),
-                getString(R.string.widget_background_forest),
-                getString(R.string.widget_background_sunset),
-                getString(R.string.widget_background_pulse),
-                getString(R.string.widget_background_breeze),
-                getString(R.string.widget_background_ember),
-                getString(R.string.widget_background_six),
-            ),
-        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        appearanceSpinner.useWidgetOptions(
+            WidgetAppearance.entries.map { getString(WidgetStyleLabels.appearance(it)) },
+        )
 
         val existing = WidgetPreferences(applicationContext).get(appWidgetId)
         isNewWidget = existing == null
@@ -157,18 +133,9 @@ class WidgetConfigActivity : BaseActivity() {
             )
         }
         customizationEditor = WidgetCustomizationEditor(this, footer.findViewById(R.id.widgetCustomization),
-            initialStyle.customization, savedInstanceState, ::updateStylePreview)
+            initialStyle, savedInstanceState, ::updateStylePreview)
         appearanceSpinner.setSelection(WidgetAppearance.entries.indexOf(initialStyle.appearance))
-        backgroundSpinner.setSelection(WidgetBackground.entries.indexOf(initialStyle.background))
-
-        val styleListener = SimpleItemSelectedListener { updateStylePreview() }
-        appearanceSpinner.onItemSelectedListener = styleListener
-        var previousPreset = backgroundSpinner.selectedItemPosition
-        backgroundSpinner.onItemSelectedListener = SimpleItemSelectedListener { position ->
-            val changed = position != previousPreset
-            previousPreset = position
-            if (!changed || !customizationEditor.selectPreset()) updateStylePreview()
-        }
+        appearanceSpinner.onItemSelectedListener = SimpleItemSelectedListener { updateStylePreview() }
         updateStylePreview()
 
         eventList.choiceMode = ListView.CHOICE_MODE_SINGLE
@@ -224,9 +191,7 @@ class WidgetConfigActivity : BaseActivity() {
         WidgetAppearance.entries.getOrNull(appearanceSpinner.selectedItemPosition)?.let {
             outState.putString(STATE_APPEARANCE, it.name)
         }
-        WidgetBackground.entries.getOrNull(backgroundSpinner.selectedItemPosition)?.let {
-            outState.putString(STATE_BACKGROUND, it.name)
-        }
+        outState.putString(STATE_BACKGROUND, customizationEditor.background.name)
         super.onSaveInstanceState(outState)
     }
 
@@ -314,12 +279,10 @@ class WidgetConfigActivity : BaseActivity() {
             appearance = WidgetAppearance.entries.getOrElse(appearanceSpinner.selectedItemPosition) {
                 WidgetAppearance.SYSTEM
             },
-            background = WidgetBackground.entries.getOrElse(backgroundSpinner.selectedItemPosition) {
-                WidgetBackground.CLASSIC
-            },
+            background = customizationEditor.background,
             customization = customizationEditor.value,
         )
-        customizationEditor.updateAppearance(selection.appearance, selection.background)
+        customizationEditor.updateAppearance(selection.appearance)
         control<TextView>(R.id.widgetStyleSummary).text = getString(
             R.string.widget_style_summary,
             customizationEditor.backgroundLabel(selection.background),
@@ -346,17 +309,18 @@ class WidgetConfigActivity : BaseActivity() {
             events = events,
             today = today,
         )
-        if (event != null) {
-            previewController.renderEvent(WidgetEventContentFactory.from(event, today))
+        if (event == null && selectedMode == WidgetEventSelection.NEXT) {
+            previewController.renderPlaceholder(
+                title = getString(R.string.widget_no_upcoming),
+                unit = getString(R.string.widget_tap_to_configure),
+                countText = getString(R.string.widget_preview_value),
+            )
             return
         }
-        previewController.renderPlaceholder(
-            title = getString(
-                if (selectedMode == WidgetEventSelection.NEXT) R.string.widget_no_upcoming else R.string.widget_select_event,
-            ),
-            unit = getString(R.string.widget_tap_to_configure),
-            countText = getString(R.string.widget_preview_value),
+        val previewEvent = event ?: widgetEditorSampleEvent(
+            CountdownTime.snapshot(), getString(R.string.time_widget_preview_title), today,
         )
+        previewController.renderEvent(WidgetEventContentFactory.from(previewEvent, today))
     }
 
     private fun setSaveEnabled(enabled: Boolean) {
@@ -375,7 +339,7 @@ class WidgetConfigActivity : BaseActivity() {
             return
         }
         val appearance = WidgetAppearance.entries[appearanceSpinner.selectedItemPosition]
-        val background = WidgetBackground.entries[backgroundSpinner.selectedItemPosition]
+        val background = customizationEditor.background
         val style = WidgetStyleSelection(appearance = appearance, background = background)
         WidgetPreferences(applicationContext).save(
             appWidgetId = appWidgetId,

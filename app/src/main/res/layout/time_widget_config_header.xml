@@ -21,7 +21,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
-        android:prompt="@string/widget_format_info" />
+        android:background="@drawable/widget_picker_anchor"
+        android:paddingStart="14dp"
+        android:paddingEnd="32dp"
+        android:popupBackground="@drawable/control_surface"
+        android:spinnerMode="dropdown" />
     <TextView android:id="@+id/widgetEmptyState"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="16dp" android:background="@drawable/surface_card"

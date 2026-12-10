@@ -7,10 +7,8 @@ import android.view.View
 import android.widget.CheckBox
 import com.santiagorodriguez.countaway.ui.EditorActivity
 import android.os.Bundle
-import android.view.Gravity
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -24,7 +22,6 @@ import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.EventTransport
 import com.santiagorodriguez.countaway.model.CountdownEvent
-import com.santiagorodriguez.countaway.ui.ChoiceAccessibility
 import com.santiagorodriguez.countaway.ui.BaseActivity
 import com.santiagorodriguez.countaway.ui.EventIconPresentation
 import com.santiagorodriguez.countaway.ui.InsetUtils
@@ -35,7 +32,6 @@ import java.time.format.FormatStyle
 class WidgetPinSetupActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
     private lateinit var appearanceGroup: RadioGroup
-    private lateinit var backgroundRows: LinearLayout
     private lateinit var customizationEditor: WidgetCustomizationEditor
     private lateinit var previewController: WidgetPreviewController
     private lateinit var addButton: Button
@@ -47,7 +43,6 @@ class WidgetPinSetupActivity : BaseActivity() {
     private var orderedForTime: Boolean? = null
     private var family = WidgetFamily.DAYS
     private lateinit var familyGroup: RadioGroup
-    private var selectedBackground = WidgetBackground.CLASSIC
     private var loadGeneration = 0
     private var eventLoading = true
     private lateinit var temporalInvalidation: TemporalInvalidationController
@@ -89,7 +84,6 @@ class WidgetPinSetupActivity : BaseActivity() {
                 button.layoutParams = params
             }
         }
-        backgroundRows = findViewById(R.id.widgetPinSetupBackgroundRows)
         previewController = WidgetPreviewController(
             context = this,
             container = findViewById(R.id.widgetPinSetupPreviewContainer),
@@ -139,8 +133,7 @@ class WidgetPinSetupActivity : BaseActivity() {
             backgroundName = savedInstanceState?.getString(STATE_BACKGROUND),
         )
         customizationEditor = WidgetCustomizationEditor(this, findViewById(R.id.widgetCustomization),
-            restored.customization, savedInstanceState, { updatePreview() })
-        selectedBackground = restored.background
+            restored, savedInstanceState, { updatePreview() })
         applyAppearance(restored.appearance)
 
         awaitingPinResult = savedInstanceState?.getBoolean(STATE_AWAITING_PIN, false) == true
@@ -152,7 +145,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         pendingSnapshot = restorePendingSnapshot(savedInstanceState)
 
         appearanceGroup.setOnCheckedChangeListener { _, _ ->
-            renderBackgroundChoices()
             updatePreview()
         }
 
@@ -160,7 +152,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         addButton.setOnClickListener { requestPin() }
 
         setAddEnabled(false)
-        renderBackgroundChoices()
         setStyleEnabled(!awaitingPinResult)
     }
 
@@ -473,7 +464,7 @@ class WidgetPinSetupActivity : BaseActivity() {
             R.id.widgetPinSetupAppearanceDark -> WidgetAppearance.DARK
             else -> WidgetAppearance.SYSTEM
         },
-        background = selectedBackground,
+        background = customizationEditor.background,
         customization = customizationEditor.value,
     )
 
@@ -487,114 +478,10 @@ class WidgetPinSetupActivity : BaseActivity() {
         )
     }
 
-    private fun renderBackgroundChoices() {
-        backgroundRows.removeAllViews()
-        val appearance = currentSelection().appearance
-        val columns = if (resources.configuration.fontScale >= 1.3f ||
-            resources.configuration.screenWidthDp < 360) 2 else 3
-        WidgetBackground.entries.chunked(columns).forEach { backgrounds ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            backgrounds.forEach { background ->
-                row.addView(
-                    backgroundChoice(background, appearance),
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        setMargins(dp(4), dp(4), dp(4), dp(4))
-                    },
-                )
-            }
-            repeat(columns - backgrounds.size) {
-                row.addView(
-                    FrameLayout(this),
-                    LinearLayout.LayoutParams(0, 1, 1f),
-                )
-            }
-            backgroundRows.addView(row)
-        }
-    }
-
-    private fun backgroundChoice(
-        background: WidgetBackground,
-        appearance: WidgetAppearance,
-    ): LinearLayout {
-        val selected = background == selectedBackground && customizationEditor.value.solidRgb == null
-        val label = getString(backgroundLabel(background))
-        val theme = WidgetThemeResolver.resolve(this, appearance, background)
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            tag = background
-            isSelected = selected
-            ChoiceAccessibility.apply(this)
-            descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-            isClickable = true
-            isFocusable = true
-            setPadding(dp(6), dp(6), dp(6), dp(7))
-            setBackgroundResource(
-                if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive,
-            )
-            contentDescription = label
-            setOnClickListener {
-                selectedBackground = background
-                if (!customizationEditor.selectPreset()) updatePreview()
-            }
-
-            addView(
-                ImageView(this@WidgetPinSetupActivity).apply {
-                    // Keep every 72x44 artwork swatch at its original ratio.
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setImageBitmap(
-                        WidgetBackgroundRenderer.render(
-                            context = applicationContext,
-                            background = background,
-                            dark = theme.dark,
-                            widthDp = 72,
-                            heightDp = 44,
-                        ),
-                    )
-                    contentDescription = null
-                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                },
-                LinearLayout.LayoutParams(dp(72), dp(44)).apply {
-                    gravity = Gravity.CENTER
-                },
-            )
-            addView(
-                TextView(this@WidgetPinSetupActivity).apply {
-                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    text = label
-                    gravity = Gravity.CENTER
-                    setTextColor(getColor(R.color.foreground))
-                    textSize = 12f
-                    maxLines = 3
-                },
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(5) },
-            )
-        }
-    }
-
-    private fun backgroundLabel(background: WidgetBackground): Int = when (background) {
-        WidgetBackground.CLASSIC -> R.string.widget_background_classic
-        WidgetBackground.MIST -> R.string.widget_background_mist
-        WidgetBackground.HORIZON -> R.string.widget_background_horizon
-        WidgetBackground.FOREST -> R.string.widget_background_forest
-        WidgetBackground.SUNSET -> R.string.widget_background_sunset
-        WidgetBackground.PULSE -> R.string.widget_background_pulse
-        WidgetBackground.BREEZE -> R.string.widget_background_breeze
-        WidgetBackground.EMBER -> R.string.widget_background_ember
-        WidgetBackground.MONOGRAM -> R.string.widget_background_six
-    }
-
     private fun updatePreview(snapshot: CountdownTimeSnapshot = CountdownTime.snapshot()) {
         if (!::customizationEditor.isInitialized) return
         val selection = currentSelection()
-        customizationEditor.updateAppearance(selection.appearance, selection.background)
-        updateBackgroundSelection(selection.customization.solidRgb == null)
+        customizationEditor.updateAppearance(selection.appearance)
         findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text = getString(
             R.string.widget_style_summary,
             customizationEditor.backgroundLabel(selection.background),
@@ -640,20 +527,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         )
     }
 
-    private fun updateBackgroundSelection(showPreset: Boolean) {
-        for (i in 0 until backgroundRows.childCount) {
-            val row = backgroundRows.getChildAt(i) as android.view.ViewGroup
-            for (j in 0 until row.childCount) {
-                val choice = row.getChildAt(j)
-                if (choice.tag !is WidgetBackground) continue
-                val selected = showPreset && choice.tag == selectedBackground
-                if (selected == choice.isSelected) continue
-                choice.isSelected = selected
-                choice.setBackgroundResource(if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
-            }
-        }
-    }
-
     private fun appearanceLabel(appearance: WidgetAppearance): Int = when (appearance) {
         WidgetAppearance.SYSTEM -> R.string.widget_appearance_system
         WidgetAppearance.LIGHT -> R.string.widget_appearance_light
@@ -670,7 +543,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         enable(familyGroup)
         enable(findViewById(R.id.widgetPinSetupEditExisting))
         enable(appearanceGroup)
-        enable(backgroundRows)
         customizationEditor.setEnabled(enabled)
     }
 
@@ -678,9 +550,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         addButton.isEnabled = enabled
         addButton.alpha = if (enabled) 1f else 0.45f
     }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
 
     companion object {
         const val EXTRA_EVENT_ID = "event_id"

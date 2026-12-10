@@ -412,6 +412,15 @@
     <string name="widget_pin_conflict">该小组件已设置，光阴计保留了原有设置。</string>
     <string name="widget_instance_unavailable">该小组件已不可用。</string>
     <string name="widget_style_summary">样式：%1$s · 外观：%2$s</string>
+    <string name="widget_customize_styles">样式</string>
+    <string name="widget_customize_solid_color">纯色</string>
+    <string name="widget_customize_text_colors">文字颜色</string>
+    <string name="widget_customize_content">内容</string>
+    <string name="widget_customize_selected">已选中</string>
+    <string name="widget_customize_hex_advanced">高级 · 十六进制颜色</string>
+    <string name="widget_customize_hue">色相</string>
+    <string name="widget_customize_saturation">饱和度</string>
+    <string name="widget_customize_brightness">亮度</string>
     <string name="widget_customize">自定义小组件</string>
     <string name="widget_customize_collapse">收起自定义设置</string>
     <string name="widget_customize_count">计数颜色</string>

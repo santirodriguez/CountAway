@@ -218,6 +218,15 @@
     <string name="widget_counter_under_minute">Menys d’1 min</string>
     <string name="widget_event_from">Des de %1$s</string>
     <string name="widget_event_target">Esdeveniment · %1$s</string>
+    <string name="widget_customize_styles">Estils</string>
+    <string name="widget_customize_solid_color">Color llis</string>
+    <string name="widget_customize_text_colors">Colors del text</string>
+    <string name="widget_customize_content">Contingut</string>
+    <string name="widget_customize_selected">Seleccionat</string>
+    <string name="widget_customize_hex_advanced">Avançat · Color HEX</string>
+    <string name="widget_customize_hue">To</string>
+    <string name="widget_customize_saturation">Saturació</string>
+    <string name="widget_customize_brightness">Brillantor</string>
     <string name="widget_customize">Personalitza el giny</string>
     <string name="widget_customize_collapse">Amaga la personalització</string>
     <string name="widget_customize_count">Color del comptador</string>

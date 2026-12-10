@@ -12,7 +12,6 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
@@ -76,16 +75,17 @@ class WidgetPinLargeTextInstrumentedTest {
                                     View.MeasureSpec.makeMeasureSpec((heightDp * density).toInt(), View.MeasureSpec.EXACTLY))
                                 root.layout(0, 0, root.measuredWidth, root.measuredHeight)
                                 val case = "pin-$language-$scale-$theme-${widthDp}x$heightDp"
-                                val rows = activity.findViewById<LinearLayout>(R.id.widgetPinSetupBackgroundRows)
-                                for (i in 0 until rows.childCount) {
-                                    val row = rows.getChildAt(i) as LinearLayout
-                                    for (j in 0 until row.childCount) {
-                                        val cell = row.getChildAt(j) as? LinearLayout ?: continue
-                                        if (cell.tag !is WidgetBackground) continue
-                                        val label = cell.getChildAt(1) as TextView
-                                        if (!textFits(label) || !cell.isFocusable || cell.contentDescription.isNullOrBlank())
-                                            failures += "$case background=${cell.tag} lines=${label.layout?.lineCount} height=${label.height}"
-                                    }
+                                for (style in WidgetBackground.entries) {
+                                    val cell = activity.widgetStyleCard(
+                                        WidgetStyleSelection(WidgetAppearance.SYSTEM, style), style, true,
+                                    ) {}
+                                    cell.measure(View.MeasureSpec.makeMeasureSpec(
+                                        (minOf(widthDp, 520) * density).toInt(), View.MeasureSpec.EXACTLY),
+                                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                                    cell.layout(0, 0, cell.measuredWidth, cell.measuredHeight)
+                                    val label = cell.getChildAt(1) as TextView
+                                    if (!textFits(label) || !cell.isFocusable || cell.contentDescription.isNullOrBlank())
+                                        failures += "$case background=${cell.tag} lines=${label.layout?.lineCount} height=${label.height}"
                                 }
                                 val appearances = activity.findViewById<RadioGroup>(R.id.widgetPinSetupAppearanceGroup)
                                 for (i in 0 until appearances.childCount) {

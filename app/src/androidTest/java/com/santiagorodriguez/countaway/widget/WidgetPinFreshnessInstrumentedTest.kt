@@ -11,6 +11,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
+import org.hamcrest.CoreMatchers.equalTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -200,7 +203,9 @@ class WidgetPinFreshnessInstrumentedTest {
                 val input = onView(withId(R.id.widgetCustomizeHexInput)).inRoot(isDialog())
                 val apply = onView(withText(R.string.widget_customize_apply)).inRoot(isDialog())
                 val error = onView(withId(R.id.widgetCustomizeHexError)).inRoot(isDialog())
-                input.perform(replaceText("#123"))
+                val advanced = onView(withText(R.string.widget_customize_hex_advanced)).inRoot(isDialog())
+                advanced.perform(scrollTo(), click())
+                input.perform(scrollTo(), replaceText("#123"))
                 apply.perform(click())
                 error.check(matches(withEffectiveVisibility(Visibility.VISIBLE)))
                 input.perform(replaceText("#B8c7D2"))
@@ -219,10 +224,29 @@ class WidgetPinFreshnessInstrumentedTest {
                     assertEquals(0xFFB8C7D2.toInt(), frame.findViewById<TextView>(R.id.widgetCount).currentTextColor)
                     color.performClick()
                 }
-                input.perform(replaceText("#FFFFFF"))
+                advanced.perform(scrollTo(), click())
+                input.perform(scrollTo(), replaceText("#FFFFFF"))
                 onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click())
                 scenario.onActivity { activity ->
                     assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeCountColor).text.contains("#B8C7D2"))
+                    activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).performClick()
+                }
+                onView(withText(R.string.widget_customize_black)).inRoot(isDialog()).perform(scrollTo(), click())
+                scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).isSelected)
+                    activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
+                }
+                onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click())
+                scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).isSelected)
+                    activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
+                }
+                onView(withTagValue(equalTo<Any>(WidgetBackground.PULSE))).inRoot(isDialog())
+                    .perform(scrollTo(), click())
+                scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeStyles).isSelected)
+                    assertTrue(activity.findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text
+                        .contains(activity.getString(R.string.widget_background_pulse)))
                     activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).performClick()
                 }
                 onView(withText(R.string.widget_customize_black)).inRoot(isDialog()).perform(click())
