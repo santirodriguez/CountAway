@@ -216,6 +216,12 @@ internal class WidgetCustomizationEditor(
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             visibility = View.GONE
         }
+        val theme = WidgetThemeResolver.resolve(activity, appearance, background, value)
+        val initialColor = (role.read(value) ?: when (role) {
+            ColorRole.COUNT -> theme.countTextColor
+            ColorRole.TITLE -> theme.primaryTextColor
+            ColorRole.BACKGROUND -> 0xFFFFFF
+        }) and 0xFFFFFF
         val input = EditText(activity).apply {
             id = R.id.widgetCustomizeHexInput
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -223,12 +229,6 @@ internal class WidgetCustomizationEditor(
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             setHint(R.string.widget_customize_hex_hint)
             contentDescription = activity.getString(R.string.widget_customize_hex_hint)
-            val theme = WidgetThemeResolver.resolve(activity, appearance, background, value)
-            val initialColor = (role.read(value) ?: when (role) {
-                ColorRole.COUNT -> theme.countTextColor
-                ColorRole.TITLE -> theme.primaryTextColor
-                ColorRole.BACKGROUND -> 0xFFFFFF
-            }) and 0xFFFFFF
             setText(draft ?: formatHex(initialColor))
         }
         val advanced = LinearLayout(activity).apply {
