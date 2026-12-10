@@ -302,7 +302,7 @@ internal class WidgetCustomizationEditor(
             })
             val slider = SeekBar(activity).apply {
                 max = if (index == 0) 359 else 100
-                minHeight = dp(42)
+                minimumHeight = dp(48)
                 contentDescription = activity.getString(label)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
