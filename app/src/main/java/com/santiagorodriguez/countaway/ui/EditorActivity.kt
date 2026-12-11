@@ -755,7 +755,7 @@ class EditorActivity : BaseActivity() {
         if (editorBusy || timeDialog?.isShowing == true) return
         dialogFocus.capture(timeButton)
         val now = CountdownTime.snapshot()
-        val starting = selectedTime ?: now.now.toLocalTime()
+        val starting = (selectedTime ?: now.now.toLocalTime()).withSecond(0).withNano(0)
         fun accept(hour: Int, minute: Int) {
             selectedTime = LocalTime.of(hour, minute)
             selectedTimeZone = selectedTimeZone ?: now.zone
@@ -829,6 +829,14 @@ class EditorActivity : BaseActivity() {
                 // the minute field. Preserve a pending keyboard edit before that.
                 val minuteInput = picker.findViewById<EditText>(minuteInputId)
                 val keyboardVisible = minuteInput?.isShown == true
+                // A validated, untouched clock already contains the time shown to the user.
+                if (!keyboardVisible && !textEdited && validatedInitialTime &&
+                    picker.hour == starting.hour && picker.minute == starting.minute
+                ) {
+                    accept(starting.hour, starting.minute)
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
                 val minuteText = minuteInput?.takeIf { keyboardVisible }?.text?.toString()
                 val minute = minuteText?.takeIf(String::isNotEmpty)?.let(TimePickerCommitPolicy::parseMinute)
                 val validBeforeFocusLoss = picker.validateInput()
