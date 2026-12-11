@@ -18,39 +18,47 @@
         android:layout_marginTop="8dp"
         android:minHeight="52dp" />
 
-    <Button
-        android:id="@+id/widgetCustomizeBackgroundColor"
-        style="@style/Widget.CountAway.WidgetOption"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:minHeight="52dp" />
+        android:layout_marginTop="10dp"
+        android:background="@drawable/control_surface"
+        android:orientation="vertical"
+        android:padding="12dp">
+        <Button
+            android:id="@+id/widgetCustomizeBackgroundColor"
+            style="@style/Widget.CountAway.WidgetOption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
+            android:minHeight="52dp" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:paddingStart="4dp"
-        android:accessibilityHeading="true"
-        android:text="@string/widget_customize_text_colors"
-        android:textColor="@color/secondary_text"
-        android:textSize="13sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:paddingStart="4dp"
+            android:accessibilityHeading="true"
+            android:text="@string/widget_customize_text_colors"
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp" />
 
-    <Button
-        android:id="@+id/widgetCustomizeCountColor"
-        style="@style/Widget.CountAway.WidgetOption"
-        android:layout_marginTop="6dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp" />
+        <Button
+            android:id="@+id/widgetCustomizeCountColor"
+            style="@style/Widget.CountAway.WidgetOption"
+            android:layout_marginTop="6dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
 
-    <Button
-        android:id="@+id/widgetCustomizeTitleColor"
-        style="@style/Widget.CountAway.WidgetOption"
-        android:layout_marginTop="6dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp" />
+        <Button
+            android:id="@+id/widgetCustomizeTitleColor"
+            style="@style/Widget.CountAway.WidgetOption"
+            android:layout_marginTop="6dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
@@ -64,6 +72,10 @@
 
     <Switch
         android:id="@+id/widgetCustomizeShowName"
+        android:drawableStart="@drawable/editor_customize"
+        android:drawableTint="@color/accent_text"
+        android:drawablePadding="12dp"
+        android:paddingHorizontal="8dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
@@ -73,6 +85,10 @@
 
     <Switch
         android:id="@+id/widgetCustomizeShowIcon"
+        android:drawableStart="@drawable/ic_event_star"
+        android:drawableTint="@color/accent_text"
+        android:drawablePadding="12dp"
+        android:paddingHorizontal="8dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
