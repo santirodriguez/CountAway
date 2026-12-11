@@ -53,7 +53,8 @@ internal object WidgetPreviewGeometry {
             frame.layoutParams = FrameLayout.LayoutParams(width, height, Gravity.CENTER)
             frame.pivotX = width / 2f
             frame.pivotY = height / 2f
-            val scale = minOf(fitted.width.toFloat() / width, fitted.height.toFloat() / height)
+            // Keep the logo and small labels close to their size on the home screen.
+            val scale = minOf(1f, fitted.width.toFloat() / width, fitted.height.toFloat() / height)
             frame.scaleX = scale
             frame.scaleY = scale
         }

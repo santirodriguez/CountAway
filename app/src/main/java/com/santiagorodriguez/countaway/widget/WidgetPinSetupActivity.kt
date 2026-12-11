@@ -505,7 +505,7 @@ class WidgetPinSetupActivity : BaseActivity() {
         timeFrame.visibility = if (family == WidgetFamily.TIME) View.VISIBLE else View.GONE
         timeFrame.removeAllViews()
         if (family == WidgetFamily.TIME && eligible) {
-            val size = if (expanded.isChecked) WidgetPreviewDimensions(280, 210) else WidgetPreviewDimensions(150, 50)
+            val size = if (expanded.isChecked) WidgetPreviewDimensions(280, 210) else WidgetPreviewSizing.defaultTime
             val views = TimeWidgetRenderer.render(this, this, AppWidgetManager.INVALID_APPWIDGET_ID,
                 WidgetConfiguration(currentEvent.id, selection.appearance, selection.background,
                     timeFormat = timeFormat, customization = selection.customization),
