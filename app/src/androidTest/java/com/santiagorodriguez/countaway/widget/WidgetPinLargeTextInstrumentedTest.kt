@@ -68,6 +68,10 @@ class WidgetPinLargeTextInstrumentedTest {
                         .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, event.id)).use { scenario ->
                         drain()
                         scenario.onActivity { activity ->
+                            val options = activity.findViewById<View>(R.id.widgetCustomizeOptions)
+                            assertEquals(View.GONE, options.visibility)
+                            assertTrue(activity.findViewById<View>(R.id.widgetCustomizeToggle).performClick())
+                            assertEquals(View.VISIBLE, options.visibility)
                             for ((widthDp, heightDp) in listOf(320 to 640, 640 to 360)) {
                                 val root = activity.findViewById<ScrollView>(R.id.widgetPinSetupRoot)
                                 val density = activity.resources.displayMetrics.density
