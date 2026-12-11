@@ -9,6 +9,10 @@ import android.widget.EditText
 import android.widget.TimePicker
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.clearText
+import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -185,26 +189,13 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.timeButton).performClick()
             }
-            // Use native text input, not an assignment to picker.minute.
-            onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, error ->
-                if (error != null) throw error
-                val picker = view as TimePicker
-                val toggleId = picker.resources.getIdentifier("toggle_mode", "id", "android")
-                val minuteId = picker.resources.getIdentifier("input_minute", "id", "android")
-                assertTrue("Native picker has no keyboard-mode toggle", toggleId != 0)
-                assertTrue("Native picker has no minute input field", minuteId != 0)
-                val toggle = picker.findViewById<View>(toggleId)
-                assertNotNull("Native keyboard-mode toggle is missing", toggle)
-                assertTrue("Cannot enter native keyboard mode", requireNotNull(toggle).performClick())
-                val minute = picker.findViewById<EditText>(minuteId)
-                assertNotNull("Native minute text input is missing", minute)
-                val input = requireNotNull(minute)
-                assertTrue("Native minute text input is not visible", input.isShown)
-                assertTrue("Cannot focus native minute text input", input.requestFocus())
-                input.setText("47")
-                input.setSelection(input.text.length)
-                assertTrue("Native minute input lost focus before OK", input.hasFocus())
-            }
+            // Allow the native mode transition to settle before typing into its editor.
+            val toggleId = context.resources.getIdentifier("toggle_mode", "id", "android")
+            val minuteId = context.resources.getIdentifier("input_minute", "id", "android")
+            onView(withId(toggleId)).inRoot(isDialog()).perform(click())
+            onView(withId(minuteId)).inRoot(isDialog())
+                .perform(click(), clearText(), typeText("47"))
+                .check(matches(withText("47")))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             scenario.onActivity { activity ->
                 assertEditorTime(activity, LocalTime.of(18, 47),
