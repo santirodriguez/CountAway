@@ -417,7 +417,7 @@
     <string name="widget_customize_text_colors">文字色</string>
     <string name="widget_customize_content">表示内容</string>
     <string name="widget_customize_selected">選択中</string>
-    <string name="widget_customize_hex_advanced">詳細設定 · HEX カラー</string>
+    <string name="widget_customize_hex_advanced">カスタムカラー</string>
     <string name="widget_customize_hue">色相</string>
     <string name="widget_customize_saturation">彩度</string>
     <string name="widget_customize_brightness">明度</string>

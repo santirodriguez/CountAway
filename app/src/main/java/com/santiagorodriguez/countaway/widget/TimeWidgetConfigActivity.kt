@@ -81,6 +81,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
         previewContainer = footer.findViewById(R.id.widgetPreviewContainer)
         appearanceSpinner.useWidgetOptions(
             WidgetAppearance.entries.map { getString(WidgetStyleLabels.appearance(it)) },
+            appearanceIcons = true,
         )
         val saved = WidgetPreferences(applicationContext).get(widgetId)
         formatSpinner = header.findViewById(R.id.timeConfigFormat)

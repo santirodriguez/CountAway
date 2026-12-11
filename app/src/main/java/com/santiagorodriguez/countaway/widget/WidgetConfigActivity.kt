@@ -94,6 +94,7 @@ class WidgetConfigActivity : BaseActivity() {
 
         appearanceSpinner.useWidgetOptions(
             WidgetAppearance.entries.map { getString(WidgetStyleLabels.appearance(it)) },
+            appearanceIcons = true,
         )
 
         val existing = WidgetPreferences(applicationContext).get(appWidgetId)

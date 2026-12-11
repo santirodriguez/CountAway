@@ -24,13 +24,25 @@ import com.santiagorodriguez.countaway.ui.ChoiceAccessibility
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-internal fun Spinner.useWidgetOptions(labels: List<String>) {
+internal fun Spinner.useWidgetOptions(labels: List<String>, appearanceIcons: Boolean = false) {
     val spinner = this
+    fun TextView.decorate(position: Int, checked: Boolean) {
+        if (!appearanceIcons) return
+        val icon = when (WidgetAppearance.entries[position]) {
+            WidgetAppearance.SYSTEM -> R.drawable.ic_theme_device
+            WidgetAppearance.LIGHT -> R.drawable.ic_theme_sun
+            WidgetAppearance.DARK -> R.drawable.ic_theme_moon
+        }
+        setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0,
+            if (checked) R.drawable.ic_backup_check_circle else 0, 0)
+        compoundDrawablePadding = dp(12)
+    }
     adapter = object : ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, labels) {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
             (super.getView(position, convertView, parent) as TextView).apply {
                 setTextColor(context.getColor(R.color.foreground))
                 textSize = 16f
+                decorate(position, false)
             }
 
         override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
@@ -43,7 +55,10 @@ internal fun Spinner.useWidgetOptions(labels: List<String>) {
                 setPaddingRelative(dp(14), dp(8), dp(14), dp(8))
                 setTextColor(context.getColor(R.color.foreground))
                 setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
-                setBackgroundResource(if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
+                decorate(position, selected)
+                if (appearanceIcons) {
+                    setBackgroundColor(context.getColor(if (selected) R.color.accent_soft else R.color.surface))
+                } else setBackgroundResource(if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
                 isSelected = selected
             }
     }

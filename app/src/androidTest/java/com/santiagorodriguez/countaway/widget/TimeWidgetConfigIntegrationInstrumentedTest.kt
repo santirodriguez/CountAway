@@ -84,6 +84,10 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                     list.performItemClick(list.getChildAt(1 - list.firstVisiblePosition),
                         1, list.adapter.getItemId(1))
                     assertTrue(activity.findViewById<Button>(R.id.widgetSaveButton).isEnabled)
+                    val options = activity.findViewById<android.view.View>(R.id.widgetCustomizeOptions)
+                    assertEquals(android.view.View.GONE, options.visibility)
+                    activity.findViewById<android.view.View>(R.id.widgetCustomizeToggle).performClick()
+                    assertEquals(android.view.View.VISIBLE, options.visibility)
                     activity.findViewById<Spinner>(R.id.widgetAppearanceSpinner).setSelection(
                         WidgetAppearance.entries.indexOf(WidgetAppearance.DARK))
                     activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
@@ -104,7 +108,6 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                 }
                 instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
-                    activity.findViewById<android.view.View>(R.id.widgetCustomizeToggle).performClick()
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
                 }

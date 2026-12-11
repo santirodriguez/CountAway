@@ -223,7 +223,7 @@
     <string name="widget_customize_text_colors">Colores del texto</string>
     <string name="widget_customize_content">Contenido</string>
     <string name="widget_customize_selected">Seleccionado</string>
-    <string name="widget_customize_hex_advanced">Avanzado · Color HEX</string>
+    <string name="widget_customize_hex_advanced">Color personalizado</string>
     <string name="widget_customize_hue">Tono</string>
     <string name="widget_customize_saturation">Saturación</string>
     <string name="widget_customize_brightness">Brillo</string>
