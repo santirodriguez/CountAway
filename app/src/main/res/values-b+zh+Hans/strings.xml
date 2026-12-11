@@ -439,6 +439,12 @@
     <string name="widget_customize_apply">应用</string>
     <string name="widget_customize_black">黑色</string>
     <string name="widget_customize_white">白色</string>
+    <string name="widget_color_turquoise">绿松石色</string>
+    <string name="widget_color_sky_blue">天蓝色</string>
+    <string name="widget_color_lavender">薰衣草色</string>
+    <string name="widget_color_pink">粉色</string>
+    <string name="widget_color_peach">蜜桃色</string>
+    <string name="widget_color_mint">薄荷绿</string>
     <string name="widget_customize_summary">%1$s · %2$s</string>
     <string name="home_search">搜索事件</string>
     <string name="home_search_close">关闭搜索</string>

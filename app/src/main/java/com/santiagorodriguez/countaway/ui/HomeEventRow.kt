@@ -39,6 +39,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val actions: View get() = findViewById(R.id.eventActions)
     private val sectionLabel: TextView get() = findViewById(R.id.eventSectionLabel)
     private val sectionLine: View get() = findViewById(R.id.eventSectionLine)
+    private var actionTouchBounds: Rect? = null
     private val notchCurve = Path()
     private val notchFill = Path()
     private val notchSurface = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.surface_secondary) }
@@ -222,6 +223,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     private fun updateActionTouchDelegate() {
         if (actions.visibility != View.VISIBLE || actions.width == 0) {
+            actionTouchBounds = null
             touchDelegate = null
             return
         }
@@ -231,7 +233,10 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         } else {
             target.left = (target.right - dp(48)).coerceAtLeast(0)
         }
-        touchDelegate = TouchDelegate(target, actions)
+        if (target != actionTouchBounds) {
+            actionTouchBounds = target
+            touchDelegate = TouchDelegate(target, actions)
+        }
     }
 
     private fun updateActionNotch() {

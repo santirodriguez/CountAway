@@ -253,6 +253,12 @@
     <string name="widget_customize_apply">Apply</string>
     <string name="widget_customize_black">Black</string>
     <string name="widget_customize_white">White</string>
+    <string name="widget_color_turquoise">Turquoise</string>
+    <string name="widget_color_sky_blue">Sky blue</string>
+    <string name="widget_color_lavender">Lavender</string>
+    <string name="widget_color_pink">Pink</string>
+    <string name="widget_color_peach">Peach</string>
+    <string name="widget_color_mint">Mint</string>
     <string name="widget_customize_summary">%1$s · %2$s</string>
     <string name="home_search">Search events</string>
     <string name="home_search_close">Close search</string>

@@ -281,6 +281,13 @@ class CountdownEventAdapter(
             setOnClickListener {
                 if (interactionEnabled(this)) onEventActions?.invoke(event, this)
             }
+            setOnLongClickListener(onAddWidget?.let { add ->
+                View.OnLongClickListener {
+                    if (!interactionEnabled(this)) return@OnLongClickListener false
+                    add(event)
+                    true
+                }
+            })
         }
     }
 

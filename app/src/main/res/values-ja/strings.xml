@@ -439,6 +439,12 @@
     <string name="widget_customize_apply">適用</string>
     <string name="widget_customize_black">黒</string>
     <string name="widget_customize_white">白</string>
+    <string name="widget_color_turquoise">ターコイズ</string>
+    <string name="widget_color_sky_blue">空色</string>
+    <string name="widget_color_lavender">ラベンダー</string>
+    <string name="widget_color_pink">ピンク</string>
+    <string name="widget_color_peach">ピーチ</string>
+    <string name="widget_color_mint">ミント</string>
     <string name="widget_customize_summary">%1$s · %2$s</string>
     <string name="home_search">予定を検索</string>
     <string name="home_search_close">検索を閉じる</string>

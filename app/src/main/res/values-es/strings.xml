@@ -245,6 +245,12 @@
     <string name="widget_customize_apply">Aplicar</string>
     <string name="widget_customize_black">Negro</string>
     <string name="widget_customize_white">Blanco</string>
+    <string name="widget_color_turquoise">Turquesa</string>
+    <string name="widget_color_sky_blue">Celeste</string>
+    <string name="widget_color_lavender">Lavanda</string>
+    <string name="widget_color_pink">Rosa</string>
+    <string name="widget_color_peach">Durazno</string>
+    <string name="widget_color_mint">Menta</string>
     <string name="widget_customize_summary">%1$s · %2$s</string>
     <string name="home_search">Buscar eventos</string>
     <string name="home_search_close">Cerrar búsqueda</string>

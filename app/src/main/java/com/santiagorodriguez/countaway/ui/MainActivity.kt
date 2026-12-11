@@ -187,8 +187,10 @@ class MainActivity : BaseActivity() {
 
     private fun refreshTemporalState(snapshot: CountdownTimeSnapshot) {
         val generation = ++loadGeneration
-        setAddEnabled(false)
-        countdownList.isEnabled = false
+        if (homeEvents == null || detachedListAnchor != null) {
+            setAddEnabled(false)
+            countdownList.isEnabled = false
+        }
         val context = applicationContext
 
         CountdownIo.submit(

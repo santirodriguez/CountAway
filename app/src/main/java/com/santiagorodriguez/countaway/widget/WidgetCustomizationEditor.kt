@@ -146,7 +146,7 @@ internal class WidgetCustomizationEditor(
             WidgetBackgroundRenderer.render(activity, background, theme.dark, 48, 32)).apply {
             setBounds(0, 0, dp(48), dp(32))
         }
-        styles.setCompoundDrawablesRelative(thumbnail, null, null, null)
+        styles.setCompoundDrawablesRelative(optionIcon(R.drawable.ic_action_widget), null, thumbnail, null)
         styles.compoundDrawablePadding = dp(12)
         renderBackgroundMode(styles, value.solidRgb == null)
         renderBackgroundMode(colorButtons.getValue(ColorRole.BACKGROUND), value.solidRgb != null)
@@ -161,7 +161,12 @@ internal class WidgetCustomizationEditor(
                 ColorRole.TITLE -> theme.primaryTextColor
                 ColorRole.BACKGROUND -> Color.WHITE
             }
-            button.setCompoundDrawablesRelative(swatch(previewColor), null, null, null)
+            if (role == ColorRole.BACKGROUND) {
+                button.setCompoundDrawablesRelative(optionIcon(R.drawable.editor_customize), null,
+                    rgb?.let(::swatch), null)
+            } else {
+                button.setCompoundDrawablesRelative(swatch(previewColor), null, null, null)
+            }
             button.compoundDrawablePadding = dp(8)
             button.isEnabled = enabled
         }
@@ -278,7 +283,16 @@ internal class WidgetCustomizationEditor(
             }
             sample.setTextColor(if (WidgetThemeResolver.contrastRatio(rgb, 0) >= 4.5) Color.BLACK else Color.WHITE)
         }
-        val paletteColors = listOf(0, 0xFFFFFF, 0x83E5DE, 0xA6D0FF, 0xCDB6FF, 0xF3B9D6, 0xFFCB90, 0xB0DDAB)
+        val paletteColors = linkedMapOf(
+            0 to R.string.widget_customize_black,
+            0xFFFFFF to R.string.widget_customize_white,
+            0x83E5DE to R.string.widget_color_turquoise,
+            0xA6D0FF to R.string.widget_color_sky_blue,
+            0xCDB6FF to R.string.widget_color_lavender,
+            0xF3B9D6 to R.string.widget_color_pink,
+            0xFFCB90 to R.string.widget_color_peach,
+            0xB0DDAB to R.string.widget_color_mint,
+        )
         val swatches = mutableMapOf<Int, Button>()
         val sliders = mutableListOf<SeekBar>()
         val hsv = FloatArray(3)
@@ -290,28 +304,18 @@ internal class WidgetCustomizationEditor(
             }
             refreshSample(rgb)
         }
-        paletteColors.chunked(4).forEach { colors ->
+        paletteColors.entries.chunked(2).forEach { colors ->
             val row = LinearLayout(activity)
-            colors.forEach { rgb ->
+            colors.forEach { (rgb, label) ->
                 val button = Button(activity, null, 0, R.style.Widget_CountAway_WidgetOption).apply {
-                    val name = when (rgb) {
-                        0 -> activity.getString(R.string.widget_customize_black)
-                        0xFFFFFF -> activity.getString(R.string.widget_customize_white)
-                        else -> formatHex(rgb)
-                    }
-                    contentDescription = name
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 0, 0, 0)
-                    background = GradientDrawable().apply {
-                        setColor(rgb or Color.BLACK)
-                        cornerRadius = dp(14).toFloat()
-                        setStroke(dp(1), activity.getColor(R.color.outline))
-                    }
-                    setTextColor(if (WidgetThemeResolver.contrastRatio(rgb, 0) >= 4.5) Color.BLACK else Color.WHITE)
+                    setText(label)
+                    contentDescription = activity.getString(label)
+                    setCompoundDrawablesRelative(swatch(rgb), null, null, null)
+                    compoundDrawablePadding = dp(8)
                     setOnClickListener { input.setText(formatHex(rgb)) }
                 }
-                row.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    setMargins(dp(3), dp(2), dp(3), dp(2))
                 })
                 swatches[rgb] = button
             }
@@ -320,7 +324,12 @@ internal class WidgetCustomizationEditor(
         fun markSwatch(rgb: Int?) {
             swatches.forEach { (color, button) ->
                 button.isSelected = rgb == color
-                button.text = if (button.isSelected) "✓" else ""
+                button.setBackgroundResource(if (button.isSelected) R.drawable.language_chip_active
+                    else R.drawable.language_chip_inactive)
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    button.stateDescription = if (button.isSelected)
+                        activity.getString(R.string.widget_customize_selected) else null
+                }
             }
         }
         markSwatch(parseHex(input.text.toString()))
@@ -410,6 +419,11 @@ internal class WidgetCustomizationEditor(
         hexInput = null
         hexOptions = null
         activeRole = null
+    }
+
+    private fun optionIcon(id: Int) = requireNotNull(activity.getDrawable(id)).mutate().apply {
+        setTint(activity.getColor(R.color.accent_text))
+        setBounds(0, 0, dp(20), dp(20))
     }
 
     private fun swatch(rgb: Int) = GradientDrawable().apply {

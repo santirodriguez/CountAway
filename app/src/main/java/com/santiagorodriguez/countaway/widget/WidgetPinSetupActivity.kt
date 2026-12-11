@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
@@ -43,7 +44,20 @@ class WidgetPinSetupActivity : BaseActivity() {
     private var timeFormat = TimeWidgetFormat.DAYS_HOURS
     private var orderedForTime: Boolean? = null
     private var family = WidgetFamily.DAYS
-    private lateinit var familyGroup: RadioGroup
+    private lateinit var familyGroup: LinearLayout
+    private data class FormatOption(val row: Int, val button: Int, val info: Int, val help: Int)
+
+    private val daysOption = FormatOption(R.id.widgetPinSetupDaysRow, R.id.widgetPinSetupDays,
+        R.id.widgetPinSetupDaysInfo, R.string.widget_days_info)
+    private val timeOptions = listOf(
+        FormatOption(R.id.widgetPinSetupTimeRow, R.id.widgetPinSetupTime,
+            R.id.widgetPinSetupTimeInfo, TimeWidgetFormat.DAYS_HOURS.help),
+        FormatOption(R.id.widgetPinSetupHoursRow, R.id.widgetPinSetupHours,
+            R.id.widgetPinSetupHoursInfo, TimeWidgetFormat.HOURS.help),
+        FormatOption(R.id.widgetPinSetupCounterRow, R.id.widgetPinSetupCounter,
+            R.id.widgetPinSetupCounterInfo, TimeWidgetFormat.FULL_COUNTER.help),
+    )
+    private val formatOptions = listOf(daysOption) + timeOptions
     private var loadGeneration = 0
     private var eventLoading = true
     private lateinit var temporalInvalidation: TemporalInvalidationController
@@ -96,29 +110,21 @@ class WidgetPinSetupActivity : BaseActivity() {
         chooseInitialFamily = savedInstanceState?.getBoolean(STATE_CHOOSE_DEFAULT, false) ?: true
         timeFormat = TimeWidgetFormat.fromKey(savedInstanceState?.getString(STATE_TIME_FORMAT))
             ?: TimeWidgetFormat.DAYS_HOURS
-        familyGroup.check(when {
-            family == WidgetFamily.DAYS -> R.id.widgetPinSetupDays
-            timeFormat == TimeWidgetFormat.HOURS -> R.id.widgetPinSetupHours
-            timeFormat == TimeWidgetFormat.FULL_COUNTER -> R.id.widgetPinSetupCounter
-            else -> R.id.widgetPinSetupTime
-        })
-        familyGroup.setOnCheckedChangeListener { _, checked ->
-            if (checked == View.NO_ID) return@setOnCheckedChangeListener
-            family = if (checked == R.id.widgetPinSetupDays) WidgetFamily.DAYS else WidgetFamily.TIME
-            timeFormat = when (checked) {
-                R.id.widgetPinSetupHours -> TimeWidgetFormat.HOURS
-                R.id.widgetPinSetupCounter -> TimeWidgetFormat.FULL_COUNTER
-                else -> TimeWidgetFormat.DAYS_HOURS
+        formatOptions.forEach { option ->
+            val button = findViewById<RadioButton>(option.button)
+            button.setOnClickListener { selectFormat(option.button) }
+            findViewById<View>(option.info).apply {
+                contentDescription = getString(R.string.widget_format_info) + " · " + button.text
+                setOnClickListener {
+                    AlertDialog.Builder(this@WidgetPinSetupActivity)
+                        .setTitle(button.text)
+                        .setMessage(option.help)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
             }
-            updatePreview()
         }
-        findViewById<View>(R.id.widgetFormatInfo).setOnClickListener {
-            val message = if (family == WidgetFamily.TIME) timeFormat.help else R.string.widget_days_info
-            AlertDialog.Builder(this)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-        }
+        selectFormat(selectedFormatButton())
         findViewById<CheckBox>(R.id.widgetPinSetupExpanded).setOnCheckedChangeListener { _, _ ->
             updatePreview()
         }
@@ -251,21 +257,35 @@ class WidgetPinSetupActivity : BaseActivity() {
         )
     }
 
+    private fun selectedFormatButton(): Int = when {
+        family == WidgetFamily.DAYS -> R.id.widgetPinSetupDays
+        timeFormat == TimeWidgetFormat.HOURS -> R.id.widgetPinSetupHours
+        timeFormat == TimeWidgetFormat.FULL_COUNTER -> R.id.widgetPinSetupCounter
+        else -> R.id.widgetPinSetupTime
+    }
+
+    private fun selectFormat(button: Int) {
+        family = if (button == R.id.widgetPinSetupDays) WidgetFamily.DAYS else WidgetFamily.TIME
+        timeFormat = when (button) {
+            R.id.widgetPinSetupHours -> TimeWidgetFormat.HOURS
+            R.id.widgetPinSetupCounter -> TimeWidgetFormat.FULL_COUNTER
+            else -> TimeWidgetFormat.DAYS_HOURS
+        }
+        formatOptions.forEach {
+            findViewById<RadioButton>(it.button).isChecked = it.button == button
+        }
+        updatePreview()
+    }
+
     private fun orderFormats(timed: Boolean) {
         if (orderedForTime == timed) return
         orderedForTime = timed
-        val timeOptions = listOf(R.id.widgetPinSetupTime, R.id.widgetPinSetupHours, R.id.widgetPinSetupCounter)
-        val order = if (timed) timeOptions + R.id.widgetPinSetupDays else listOf(R.id.widgetPinSetupDays) + timeOptions
-        val selected = if (chooseInitialFamily) order.first() else familyGroup.checkedRadioButtonId
-        chooseInitialFamily = false
-        val buttons = order.map { familyGroup.findViewById<android.widget.RadioButton>(it) }
-        familyGroup.clearCheck()
+        val order = if (timed) timeOptions + daysOption else formatOptions
+        val rows = order.map { familyGroup.findViewById<View>(it.row) }
         familyGroup.removeAllViews()
-        buttons.forEach {
-            it.isChecked = false
-            familyGroup.addView(it)
-        }
-        familyGroup.check(selected)
+        rows.forEach { familyGroup.addView(it) }
+        if (chooseInitialFamily) selectFormat(order.first().button)
+        chooseInitialFamily = false
     }
 
     private fun requestPin() {
