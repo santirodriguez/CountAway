@@ -284,7 +284,7 @@ object WidgetBackgroundRenderer {
             }
             trees.addRect(0f, base, width, height, Path.Direction.CW)
             paint.color = if (dark && layer == 0) 0xFFA6E3C3.toInt() else 0xFF032F24.toInt()
-            paint.alpha = if (dark) 28 + layer * 45 else 22 + layer * 16
+            paint.alpha = if (dark) 28 + layer * 45 else 12 + layer * 9
             canvas.drawPath(trees, paint)
         }
     }

@@ -10,6 +10,8 @@ import android.widget.TimePicker
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.clearText
+import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -147,19 +149,19 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.timeButton).performClick()
             }
+            // Let Espresso synchronize the native mode transition and IME layout before
+            // tapping OK. Never validate and mutate both fields inside one view assertion.
+            fun nativeId(name: String) = context.resources.getIdentifier(name, "id", "android")
+            onView(withId(nativeId("toggle_mode"))).inRoot(isDialog()).perform(click())
+            val hourText = if (android.text.format.DateFormat.is24HourFormat(context)) "21" else "9"
+            onView(withId(nativeId("input_hour"))).inRoot(isDialog())
+                .perform(click(), replaceText(hourText))
+            onView(withId(nativeId("input_minute"))).inRoot(isDialog())
+                .perform(click(), replaceText("45"), closeSoftKeyboard())
+                .check(matches(withText("45")))
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
-                // Exercise the visible native input. Setter-only edits can leave the
-                // keyboard delegate holding the original time when OK validates it.
-                fun nativeId(name: String) = picker.resources.getIdentifier(name, "id", "android")
-                assertTrue(picker.findViewById<View>(nativeId("toggle_mode")).performClick())
-                val hour = picker.findViewById<EditText>(nativeId("input_hour"))
-                val minute = picker.findViewById<EditText>(nativeId("input_minute"))
-                assertTrue(hour.isShown && hour.requestFocus())
-                hour.setText(if (picker.is24HourView()) "21" else "9")
-                assertTrue(minute.requestFocus())
-                minute.setText("45")
-                assertTrue(minute.hasFocus())
+                assertTrue(picker.findViewById<EditText>(nativeId("input_minute")).hasFocus())
                 assertTrue("Changed evening time must be valid before OK", picker.validateInput())
                 assertEquals(21, picker.hour)
                 assertEquals(45, picker.minute)

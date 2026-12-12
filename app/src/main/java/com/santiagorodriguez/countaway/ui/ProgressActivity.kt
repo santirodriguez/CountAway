@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.app.AlertDialog
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -181,7 +182,7 @@ class ProgressActivity : BaseActivity() {
                     else dayCount(days.toLong())
                 setTextColor(ink)
                 textSize = 16f
-                typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             })
             row.addView(TextView(this).apply {
                 text = dateFormat.format(period.start) + " – " + dateFormat.format(period.end)

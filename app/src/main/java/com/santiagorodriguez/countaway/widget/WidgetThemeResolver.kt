@@ -27,7 +27,7 @@ internal object WidgetPaletteResolver {
         WidgetBackground.CLASSIC -> palette(0x0C1830, 0x48566B, 0x0B5F5C)
         WidgetBackground.MIST -> palette(0x102A43, 0x334E68, 0x0B4F6C)
         WidgetBackground.HORIZON -> palette(0x102A43, 0x334E68, 0x075E68)
-        WidgetBackground.FOREST -> palette(0x102A2A, 0x2F4F46, 0x0B523E)
+        WidgetBackground.FOREST -> palette(0x102A2A, 0x203E36, 0x064331)
         WidgetBackground.SUNSET -> palette(0x3B1F2A, 0x5A3443, 0x6F2344)
         WidgetBackground.PULSE -> palette(0x251B35, 0x4B3A55, 0x55245E)
         WidgetBackground.BREEZE -> palette(0x16324F, 0x334E68, 0x075875)

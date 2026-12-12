@@ -175,7 +175,7 @@ class HomeLateralActionsInstrumentedTest {
                         assertEquals("Notch must remain compact below", context.getColor(R.color.surface), pixels.getPixel(x(1), center + dp(context, 18)))
                         // This checks actual child drawing near the edge. Geometry
                         // alone would miss clipping by the row's old end padding.
-                        assertEquals("Overflow dots must not be clipped", context.getColor(R.color.accent_text), pixels.getPixel(x(8), center))
+                        assertEquals("Overflow dots must not be clipped", context.getColor(R.color.accent_text), pixels.getPixel((menu.left + menu.right) / 2, center))
                     } finally { pixels.recycle() }
                     capture(row, "home-notch-$language-$dark-$scale-$direction")
                 }

@@ -556,6 +556,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         assertTrue(details.text.endsWith(activity.getString(R.string.progress_left, daysLeft)))
                         assertEquals(30, meter.max)
                         assertEquals(12, meter.progress)
+                        val percent = java.text.NumberFormat.getPercentInstance(activity.resources.configuration.locales[0])
+                        assertEquals(percent.format(0.4), meter.text.toString())
+                        assertEntirelyVisible(meter, "Progress goal ring ($theme)")
                         for (days in listOf(21, 14)) {
                             val length = activity.resources.getQuantityString(R.plurals.progress_days, days, days)
                             assertTrue((0 until history.childCount).any { index ->

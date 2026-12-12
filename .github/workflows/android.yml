@@ -186,8 +186,15 @@ jobs:
             # On API 36, starting instrumentation can kill the target process
             # while its asynchronous package-replacement receiver still runs.
             if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 36 ]]; then
-              timeout 60s adb shell am wait-for-broadcast-idle \
-                > layout-evidence/widget-upgrade/package-replacement-broadcasts.txt 2>&1
+              receipt=layout-evidence/widget-upgrade/package-replacement-broadcasts.txt
+              # A busy emulator can exceed the first deadline. Require a successful
+              # idle barrier before starting the upgrade check, even on retry.
+              timeout 60s adb shell am wait-for-broadcast-idle > "$receipt" 2>&1 || {
+                status=$?
+                if [[ "$status" != 124 ]]; then exit "$status"; fi
+                echo "Broadcast idle timed out, retrying once" | tee -a "$receipt"
+                timeout 60s adb shell am wait-for-broadcast-idle >> "$receipt" 2>&1
+              }
             fi
             if ! check_widget_upgrade after 18; then
               adb logcat -d > layout-evidence/widget-upgrade/after-logcat.txt || true
