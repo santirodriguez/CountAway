@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.content.Intent
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -9,6 +10,9 @@ import android.widget.EditText
 import android.widget.TimePicker
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.UiController
+import androidx.test.espresso.ViewAction
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
 import androidx.test.espresso.action.ViewActions.clearText
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
@@ -149,19 +153,16 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.timeButton).performClick()
             }
-            // Let Espresso synchronize the native mode transition and IME layout before
-            // tapping OK. Never validate and mutate both fields inside one view assertion.
-            fun nativeId(name: String) = context.resources.getIdentifier(name, "id", "android")
-            onView(withId(nativeId("toggle_mode"))).inRoot(isDialog()).perform(click())
+            openNativeTimeFields()
             val hourText = if (android.text.format.DateFormat.is24HourFormat(context)) "21" else "9"
-            onView(withId(nativeId("input_hour"))).inRoot(isDialog())
+            onView(withId(timeFieldId("input_hour"))).inRoot(isDialog())
                 .perform(click(), replaceText(hourText))
-            onView(withId(nativeId("input_minute"))).inRoot(isDialog())
+            onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
                 .perform(click(), replaceText("45"), closeSoftKeyboard())
                 .check(matches(withText("45")))
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
-                assertTrue(picker.findViewById<EditText>(nativeId("input_minute")).hasFocus())
+                assertTrue(picker.findViewById<EditText>(timeFieldId("input_minute")).hasFocus())
                 assertTrue("Changed evening time must be valid before OK", picker.validateInput())
                 assertEquals(21, picker.hour)
                 assertEquals(45, picker.minute)
@@ -191,11 +192,8 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.timeButton).performClick()
             }
-            // Allow the native mode transition to settle before typing into its editor.
-            val toggleId = context.resources.getIdentifier("toggle_mode", "id", "android")
-            val minuteId = context.resources.getIdentifier("input_minute", "id", "android")
-            onView(withId(toggleId)).inRoot(isDialog()).perform(click())
-            onView(withId(minuteId)).inRoot(isDialog())
+            openNativeTimeFields()
+            onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
                 .perform(click(), clearText(), typeText("47"))
                 .check(matches(withText("47")))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
@@ -287,6 +285,32 @@ class OptionalTimeEditorInstrumentedTest {
                 assertTimeControlsContained(activity, "timed")
             }
         }
+    }
+
+    private fun timeFieldId(name: String) = context.resources.getIdentifier(name, "id", "android")
+
+    private fun openNativeTimeFields() {
+        onView(withId(timeFieldId("toggle_mode"))).inRoot(isDialog()).perform(click())
+        // The dialog may be idle while the newly visible fields still measure 0 x 0.
+        // Wait on the picker, keeping Espresso's normal click constraints on both inputs.
+        onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
+            override fun getConstraints() = isAssignableFrom(TimePicker::class.java)
+            override fun getDescription() = "Wait for both native time fields to finish layout"
+
+            override fun perform(controller: UiController, view: View) {
+                val fields = listOf("input_hour", "input_minute").map { name ->
+                    requireNotNull(view.findViewById<EditText>(timeFieldId(name))) { "Missing $name" }
+                }
+                val visible = isDisplayingAtLeast(90)
+                val deadline = SystemClock.uptimeMillis() + 5_000L
+                while (!fields.all { it.isLaidOut && !it.isLayoutRequested && visible.matches(it) }) {
+                    check(SystemClock.uptimeMillis() < deadline) {
+                        "Native time fields did not finish layout: $fields"
+                    }
+                    controller.loopMainThreadForAtLeast(16L)
+                }
+            }
+        })
     }
 
     private fun assertTimeControlsContained(activity: EditorActivity, stage: String) {
