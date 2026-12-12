@@ -56,6 +56,7 @@ internal class WidgetCustomizationEditor(
     private var hexInput: EditText? = null
     private var colorDialog: AlertDialog? = null
     private var styleDialog: Dialog? = null
+    private var automaticDraft = false
     private var hexOptions: View? = null
 
     init {
@@ -89,7 +90,9 @@ internal class WidgetCustomizationEditor(
         if (restoredRole != null) {
             val draft = state?.getString(STATE_HEX)
             activity.window.decorView.post {
-                if (!activity.isFinishing && !activity.isDestroyed && enabled) showColorPicker(restoredRole, draft, state?.getBoolean(STATE_SHOW_HEX) == true)
+                if (!activity.isFinishing && !activity.isDestroyed && enabled) showColorPicker(
+                    restoredRole, draft, state?.getBoolean(STATE_SHOW_HEX) == true, state?.getBoolean(STATE_AUTO),
+                )
             }
         }
     }
@@ -99,6 +102,7 @@ internal class WidgetCustomizationEditor(
         out.putBoolean(STATE_EXPANDED, expanded)
         out.putString(STATE_COLOR_ROLE, activeRole?.name)
         out.putString(STATE_HEX, hexInput?.text?.toString())
+        out.putBoolean(STATE_AUTO, automaticDraft)
         out.putBoolean(STATE_SHOW_HEX, hexOptions?.visibility == View.VISIBLE)
     }
 
@@ -168,7 +172,8 @@ internal class WidgetCustomizationEditor(
                 button.setCompoundDrawablesRelative(swatch(previewColor), null, null, null)
             }
             button.compoundDrawablePadding = dp(8)
-            button.isEnabled = enabled
+            button.isEnabled = enabled && (role != ColorRole.TITLE || value.showTitle)
+            button.alpha = if (button.isEnabled) 1f else .52f
         }
         rendering = true
         showName.isChecked = value.showTitle
@@ -221,6 +226,7 @@ internal class WidgetCustomizationEditor(
         role: ColorRole,
         draft: String? = null,
         showHex: Boolean = false,
+        restoredAuto: Boolean? = null,
     ) {
         if (!enabled || colorDialog != null) return
         val content = LinearLayout(activity).apply {
@@ -255,19 +261,21 @@ internal class WidgetCustomizationEditor(
             addView(input, LinearLayout.LayoutParams(-1, -2))
             addView(errorMessage, LinearLayout.LayoutParams(-1, -2))
         }
-        fun applyChoice(rgb: Int?) {
-            change(role.write(value, rgb))
-            colorDialog?.dismiss()
+        automaticDraft = role != ColorRole.BACKGROUND && (restoredAuto ?: (role.read(value) == null))
+        var acceptingAuto = false
+        val automatic = if (role == ColorRole.BACKGROUND) null else {
+            val defaults = WidgetThemeResolver.resolve(activity, appearance, background, role.write(value, null))
+            val autoRgb = if (role == ColorRole.COUNT) defaults.countTextColor else defaults.primaryTextColor
+            Button(activity, null, 0, R.style.Widget_CountAway_WidgetOption).apply {
+                setText(role.defaultLabel)
+                setOnClickListener {
+                    acceptingAuto = true
+                    input.setText(formatHex(autoRgb and 0xFFFFFF))
+                    acceptingAuto = false
+                }
+                content.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            }
         }
-        fun choice(labelId: Int, rgb: Int?) {
-            content.addView(Button(activity, null, 0, R.style.Widget_CountAway_Button_Secondary).apply {
-                setText(labelId)
-                setCompoundDrawablesRelative(rgb?.let(::swatch), null, null, null)
-                compoundDrawablePadding = dp(8)
-                setOnClickListener { applyChoice(rgb) }
-            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
-        }
-        if (role != ColorRole.BACKGROUND) choice(role.defaultLabel, null)
 
         val sample = TextView(activity).apply {
             gravity = android.view.Gravity.CENTER
@@ -304,7 +312,9 @@ internal class WidgetCustomizationEditor(
             }
             refreshSample(rgb)
         }
-        paletteColors.entries.chunked(2).forEach { colors ->
+        val config = activity.resources.configuration
+        val columns = if (config.fontScale > 1.25f || config.screenWidthDp < 360) 1 else 2
+        paletteColors.entries.chunked(columns).forEach { colors ->
             val row = LinearLayout(activity)
             colors.forEach { (rgb, label) ->
                 val button = Button(activity, null, 0, R.style.Widget_CountAway_WidgetOption).apply {
@@ -322,8 +332,16 @@ internal class WidgetCustomizationEditor(
             content.addView(row)
         }
         fun markSwatch(rgb: Int?) {
+            automatic?.apply {
+                isSelected = automaticDraft
+                setBackgroundResource(if (isSelected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
+                setCompoundDrawablesRelative(null, null,
+                    if (isSelected) optionIcon(R.drawable.ic_backup_check_circle) else null, null)
+            }
             swatches.forEach { (color, button) ->
-                button.isSelected = rgb == color
+                button.isSelected = !automaticDraft && rgb == color
+                button.setCompoundDrawablesRelative(swatch(color), null,
+                    if (button.isSelected) optionIcon(R.drawable.ic_backup_check_circle) else null, null)
                 button.setBackgroundResource(if (button.isSelected) R.drawable.language_chip_active
                     else R.drawable.language_chip_inactive)
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -333,7 +351,7 @@ internal class WidgetCustomizationEditor(
             }
         }
         markSwatch(parseHex(input.text.toString()))
-        content.addView(sample, LinearLayout.LayoutParams(-1, -2))
+        content.addView(sample, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(12), 0, dp(8)) })
         listOf(R.string.widget_customize_hue, R.string.widget_customize_saturation,
             R.string.widget_customize_brightness).forEachIndexed { index, label ->
             advanced.addView(TextView(activity).apply {
@@ -366,6 +384,7 @@ internal class WidgetCustomizationEditor(
             override fun afterTextChanged(text: Editable?) {
                 errorMessage.visibility = View.GONE
                 val rgb = parseHex(text.toString())
+                automaticDraft = acceptingAuto
                 markSwatch(rgb)
                 if (rgb == null) return
                 if (changingWithSlider) refreshSample(rgb) else moveSliders(rgb)
@@ -402,7 +421,7 @@ internal class WidgetCustomizationEditor(
                 errorMessage.visibility = View.VISIBLE
                 return
             }
-            change(role.write(value, rgb))
+            change(role.write(value, if (automaticDraft) null else rgb))
             clearPicker()
             dialog.dismiss()
         }
@@ -457,6 +476,7 @@ internal class WidgetCustomizationEditor(
         private const val STATE_VALUE = "widget_customization_value"
         private const val STATE_EXPANDED = "widget_customization_expanded"
         private const val STATE_COLOR_ROLE = "widget_customization_color_role"
+        private const val STATE_AUTO = "widget_customization_auto"
         private const val STATE_SHOW_HEX = "widget_customization_show_hex"
         private const val STATE_HEX = "widget_customization_hex"
         private val hexPattern = Regex("[0-9a-fA-F]{6}")

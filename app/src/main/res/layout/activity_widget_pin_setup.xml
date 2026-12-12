@@ -194,9 +194,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
+            android:gravity="center"
             android:text="@string/widget_preview_label"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/foreground"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widgetPinSetupStyleSummary"

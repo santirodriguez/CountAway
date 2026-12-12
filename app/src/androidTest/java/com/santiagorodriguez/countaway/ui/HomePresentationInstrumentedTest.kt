@@ -143,8 +143,8 @@ class HomePresentationInstrumentedTest {
                 val header = row.findViewById<TextView>(R.id.eventSectionLabel)
                 assertEquals(View.VISIBLE, header.visibility)
                 assertEquals(labels[index], header.text.toString())
-                assertTrue("Section header became visually heavy", header.textSize <= 9f * context.resources.displayMetrics.scaledDensity + 0.6f)
-                assertTrue("Section cap exceeded compact budget", row.paddingTop <= dp(context, 30))
+                assertEquals(11f * context.resources.displayMetrics.scaledDensity, header.textSize, 0.6f)
+                assertTrue("Section cap exceeded compact budget", row.paddingTop <= dp(context, 35) && header.bottom < row.paddingTop)
             }
             measure(context, list, 411)
             capture(list, "home-sections-$language")

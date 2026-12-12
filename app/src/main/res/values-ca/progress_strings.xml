@@ -1,6 +1,9 @@
 <resources>
     <string name="progress_title">Progrés</string>
-    <string name="progress_goal">Objectiu en dies (deixa-ho buit per treure’l)</string>
+    <string name="progress_goal">Objectiu en dies</string>
+    <string name="progress_custom">Personalitzat</string>
+    <string name="progress_remove">Treu l’objectiu</string>
+    <string name="progress_best">Millor període</string>
     <string name="progress_toward_goal">%1$d de %2$d dies</string>
     <string name="progress_history_title">Historial de reinicis</string>
     <string name="progress_record">Registra els reinicis futurs</string>

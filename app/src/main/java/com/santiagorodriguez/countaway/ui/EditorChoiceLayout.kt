@@ -24,7 +24,7 @@ internal class EditorChoiceLayout(private val grid: GridLayout) {
         val width = (grid.width.takeIf { it > 0 }
             ?: dp((context.resources.configuration.screenWidthDp - 40).coerceAtLeast(120))) -
             grid.paddingLeft - grid.paddingRight
-        val columnTextWidth = ((width - dp(12)) / 3 - dp(8)).coerceAtLeast(1)
+        val columnTextWidth = ((width - 6 * dp(3)) / 3 - dp(8)).coerceAtLeast(1)
         val columns = if (choices.all { fitsGridLabel(it.label, columnTextWidth) }) 3 else 1
         val sameChoices = grid.childCount == choices.size && choices.indices.all {
             grid.getChildAt(it).tag == choices[it].key
@@ -76,7 +76,7 @@ internal class EditorChoiceLayout(private val grid: GridLayout) {
             ).apply {
                 this.width = 0
                 height = ViewGroup.LayoutParams.WRAP_CONTENT
-                setMargins(dp(2), dp(2), dp(2), dp(2))
+                setMargins(dp(3), dp(3), dp(3), dp(3))
             }
             val old = view.layoutParams as? GridLayout.LayoutParams
             if (old == null || old.rowSpec != params.rowSpec || old.columnSpec != params.columnSpec ||

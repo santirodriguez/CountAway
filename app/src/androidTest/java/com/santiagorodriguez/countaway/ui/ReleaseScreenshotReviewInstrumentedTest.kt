@@ -17,7 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.ScrollView
@@ -543,11 +543,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         )
                         val title = activity.findViewById<TextView>(R.id.progressEventTitle)
                         val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
-                        val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
+                        val recording = activity.findViewById<Switch>(R.id.progressRecording)
                         val current = activity.findViewById<TextView>(R.id.progressCurrent)
                         val details = activity.findViewById<TextView>(R.id.progressDetails)
-                        val meter = activity.findViewById<android.widget.ProgressBar>(R.id.progressMeter)
-                        val history = activity.findViewById<TextView>(R.id.progressHistory)
+                        val meter = activity.findViewById<com.santiagorodriguez.countaway.ui.GoalRing>(R.id.progressMeter)
+                        val history = activity.findViewById<android.widget.LinearLayout>(R.id.progressHistory)
                         val daysLeft = activity.resources.getQuantityString(R.plurals.progress_days, 18, 18)
                         assertEquals(labels.reading, title.text.toString())
                         assertEquals("30", goal.text.toString())
@@ -558,7 +558,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         assertEquals(12, meter.progress)
                         for (days in listOf(21, 14)) {
                             val length = activity.resources.getQuantityString(R.plurals.progress_days, days, days)
-                            assertTrue(history.text.lines().any { it.endsWith(length) })
+                            assertTrue((0 until history.childCount).any { index ->
+                                val timeline = history.getChildAt(index) as android.widget.LinearLayout
+                                val row = timeline.getChildAt(1) as android.widget.LinearLayout
+                                (row.getChildAt(0) as TextView).text.endsWith(length)
+                            })
                         }
                         assertEntirelyVisible(title, "Progress event title ($theme)")
                         assertEntirelyVisible(current, "Progress elapsed and goal ($theme)")

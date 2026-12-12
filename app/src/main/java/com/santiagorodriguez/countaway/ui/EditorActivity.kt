@@ -21,7 +21,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.Spinner
@@ -91,7 +91,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var temporalInvalidationController: TemporalInvalidationController
     private lateinit var progressSection: View
     private lateinit var goalInput: EditText
-    private lateinit var recordResets: CheckBox
+    private lateinit var recordResets: Switch
     private var existingEvent: CountdownEvent? = null
     private var selectedDate: LocalDate = CountdownTime.snapshot().today.plusDays(1)
     private var selectedTime: LocalTime? = null
@@ -167,7 +167,8 @@ class EditorActivity : BaseActivity() {
         reminderSpinner = findViewById(R.id.reminderSpinner)
         scheduleSummary = findViewById(R.id.editorScheduleSummary)
         progressSection = findViewById(R.id.editorProgressSection)
-        goalInput = findViewById(R.id.editorGoalInput)
+        goalInput = findViewById(R.id.progressGoalInput)
+        bindGoalControls(goalInput)
         recordResets = findViewById(R.id.editorRecordResets)
         registerBackCallback()
         temporalInvalidationController = TemporalInvalidationController(this) { snapshot ->

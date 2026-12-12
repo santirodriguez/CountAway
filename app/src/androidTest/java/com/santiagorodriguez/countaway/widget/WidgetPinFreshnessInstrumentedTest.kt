@@ -228,6 +228,21 @@ class WidgetPinFreshnessInstrumentedTest {
                 onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click())
                 scenario.onActivity { activity ->
                     assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeCountColor).text.contains("#B8C7D2"))
+                    activity.findViewById<Button>(R.id.widgetCustomizeCountColor).performClick()
+                }
+                val automatic = onView(withText(R.string.widget_customize_auto)).inRoot(isDialog())
+                automatic.perform(scrollTo(), click())
+                onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click())
+                scenario.onActivity { activity ->
+                    val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
+                    assertTrue(color.text.contains("#B8C7D2"))
+                    color.performClick()
+                }
+                automatic.perform(scrollTo(), click())
+                apply.perform(click())
+                scenario.onActivity { activity ->
+                    val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
+                    assertTrue(color.text.contains(activity.getString(R.string.widget_customize_auto)))
                     activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).performClick()
                 }
                 onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.widget_customize_black)).inRoot(isDialog()).perform(scrollTo(), click())
@@ -254,6 +269,7 @@ class WidgetPinFreshnessInstrumentedTest {
                 scenario.onActivity { activity ->
                     assertTrue(activity.findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text.contains("#000000"))
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
+                    assertTrue(!activity.findViewById<Button>(R.id.widgetCustomizeTitleColor).isEnabled)
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
                     val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
                     assertNull(frame.findViewById<android.view.View>(R.id.widgetTitle))

@@ -16,7 +16,7 @@ import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.Button
 import android.widget.GridLayout
@@ -86,10 +86,16 @@ class EditorPolishLayoutInstrumentedTest {
                     val label = activity.findViewById<TextView>(R.id.progressGoalLabel)
                     assertEquals(goal.id, label.labelFor)
                     assertEquals(activity.getString(R.string.progress_goal), label.text.toString())
-                    val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
+                    val recording = activity.findViewById<Switch>(R.id.progressRecording)
                     val node = recording.createAccessibilityNodeInfo()
                     assertTrue(node.isCheckable && node.isEnabled)
-                    assertEquals(activity.getString(R.string.progress_record), node.text.toString())
+                    assertTrue(node.text.toString().startsWith(activity.getString(R.string.progress_record)))
+                    activity.findViewById<Button>(R.id.progressPresetMonth).performClick()
+                    assertEquals("30", goal.text.toString())
+                    assertTrue(activity.findViewById<Button>(R.id.progressPresetMonth).isSelected)
+                    activity.findViewById<android.view.View>(R.id.removeGoal).performClick()
+                    assertTrue(goal.text.isEmpty())
+                    assertEquals(android.view.View.GONE, activity.findViewById<GoalRing>(R.id.progressMeter).visibility)
                     val presets = activity.findViewById<ViewGroup>(R.id.progressPresets)
                     for (i in 0 until presets.childCount) {
                         val button = presets.getChildAt(i) as Button

@@ -7,8 +7,9 @@
         android:paddingTop="8dp"
         android:accessibilityHeading="true"
         android:text="@string/widget_background_label"
-        android:textColor="@color/secondary_text"
-        android:textSize="13sp" />
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/foreground"
+        android:textSize="15sp" />
 
     <Button
         android:id="@+id/widgetCustomizeStyles"
@@ -40,8 +41,9 @@
             android:paddingStart="4dp"
             android:accessibilityHeading="true"
             android:text="@string/widget_customize_text_colors"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/foreground"
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/widgetCustomizeCountColor"
@@ -67,8 +69,9 @@
         android:paddingStart="4dp"
         android:accessibilityHeading="true"
         android:text="@string/widget_customize_content"
-        android:textColor="@color/secondary_text"
-        android:textSize="13sp" />
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/foreground"
+        android:textSize="15sp" />
 
     <Switch
         android:id="@+id/widgetCustomizeShowName"

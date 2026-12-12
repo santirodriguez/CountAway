@@ -109,7 +109,10 @@
     <string name="preset_preserved_type">当前类别：%1$s。选择一个模板即可更改。</string>
     <string name="editor_change_icon">更换图标 · %1$s</string>
     <string name="progress_title">进度</string>
-    <string name="progress_goal">目标天数（留空则取消目标）</string>
+    <string name="progress_goal">目标天数</string>
+    <string name="progress_custom">自定义</string>
+    <string name="progress_remove">移除目标</string>
+    <string name="progress_best">最长纪录</string>
     <string name="progress_toward_goal">已过 %1$d 天，目标 %2$d 天</string>
     <string name="progress_history_title">重置记录</string>
     <string name="progress_record">记录今后的重置</string>
