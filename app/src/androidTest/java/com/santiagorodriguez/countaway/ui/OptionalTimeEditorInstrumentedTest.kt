@@ -290,9 +290,6 @@ class OptionalTimeEditorInstrumentedTest {
     private fun timeFieldId(name: String) = context.resources.getIdentifier(name, "id", "android")
 
     private fun openNativeTimeFields() {
-        onView(withId(timeFieldId("toggle_mode"))).inRoot(isDialog()).perform(click())
-        // The dialog may be idle while the newly visible fields still measure 0 x 0.
-        // Wait on the picker, keeping Espresso's normal click constraints on both inputs.
         onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
             override fun getConstraints() = isAssignableFrom(TimePicker::class.java)
             override fun getDescription() = "Wait for both native time fields to finish layout"
@@ -301,6 +298,16 @@ class OptionalTimeEditorInstrumentedTest {
                 val fields = listOf("input_hour", "input_minute").map { name ->
                     requireNotNull(view.findViewById<EditText>(timeFieldId(name))) { "Missing $name" }
                 }
+                // Enter input mode deterministically. A coordinate tap during dialog
+                // startup can leave both fields inside the hidden keyboard panel.
+                if (fields.none { it.isShown }) {
+                    val toggle = requireNotNull(view.findViewById<View>(timeFieldId("toggle_mode")))
+                    check(toggle.isShown && toggle.isEnabled && toggle.performClick()) {
+                        "Native time mode switch unavailable"
+                    }
+                }
+                check(fields.all { it.isShown }) { "Keyboard panel is hidden after mode switch" }
+                view.requestLayout()
                 val visible = isDisplayingAtLeast(90)
                 val deadline = SystemClock.uptimeMillis() + 5_000L
                 while (!fields.all { it.isLaidOut && !it.isLayoutRequested && visible.matches(it) }) {
