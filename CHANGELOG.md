@@ -2,7 +2,7 @@
 
 ## 1.2.9
 
-- Customize the counter and event name colors independently and choose a solid background, including pure black.
+- Customize the counter, event name, and icon colors independently and choose a solid background, including pure black.
 - Hide the event name, the icon, or both for a centered count-only widget. Preview changes before saving.
 - Find events by name from the search button on Home.
 
