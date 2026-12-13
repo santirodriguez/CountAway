@@ -120,7 +120,7 @@ internal object TimeWidgetRenderer {
         views.setContentDescription(R.id.timeWidgetDate, null)
         views.setViewVisibility(R.id.timeWidgetHeader, View.VISIBLE)
         views.setViewVisibility(R.id.timeWidgetTitle, View.VISIBLE)
-        views.setInt(R.id.timeWidgetIcon, "setColorFilter", theme.accentTextColor)
+        views.setInt(R.id.timeWidgetIcon, "setColorFilter", theme.iconColor)
         views.setInt(R.id.timeWidgetAccentLine, "setColorFilter", theme.accentTextColor)
         views.setInt(R.id.timeWidgetLiveDot, "setColorFilter", theme.accentTextColor)
         views.setTextColor(R.id.timeWidgetTitle, theme.primaryTextColor)

@@ -228,7 +228,8 @@
     <string name="widget_event_target">Event · %1$s</string>
     <string name="widget_customize_styles">Styles</string>
     <string name="widget_customize_solid_color">Solid color</string>
-    <string name="widget_customize_text_colors">Text colors</string>
+    <string name="widget_customize_icon_color">Icon color</string>
+    <string name="widget_customize_text_colors">Colors</string>
     <string name="widget_customize_content">Content</string>
     <string name="widget_customize_selected">Selected</string>
     <string name="widget_customize_hex_advanced">Custom color</string>
@@ -245,7 +246,7 @@
     <string name="widget_customize_show_name">Show event name</string>
     <string name="widget_customize_show_icon">Show event icon</string>
     <string name="widget_customize_count_only_hint">Turn off the name and icon to show only the counter.</string>
-    <string name="widget_customize_contrast">This text may be hard to read. Try Automatic or choose a higher-contrast color.</string>
+    <string name="widget_customize_contrast">The text or icon may be hard to see. Try Automatic or choose a higher-contrast color.</string>
     <string name="widget_customize_reset">Reset customization</string>
     <string name="widget_customize_hex">Hex color</string>
     <string name="widget_customize_hex_hint">Example: #B8C7D2</string>

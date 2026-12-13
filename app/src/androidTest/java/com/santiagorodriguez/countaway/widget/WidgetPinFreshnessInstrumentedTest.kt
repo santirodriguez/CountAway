@@ -219,6 +219,7 @@ class WidgetPinFreshnessInstrumentedTest {
                 scenario.onActivity { activity ->
                     val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
                     assertTrue("Restored color after recreation: ${color.text}", color.text.contains("#B8C7D2"))
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeIconColor).isEnabled)
                     val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
                     assertEquals(0xFFB8C7D2.toInt(), frame.findViewById<TextView>(R.id.widgetCount).currentTextColor)
                     color.performClick()
@@ -243,8 +244,10 @@ class WidgetPinFreshnessInstrumentedTest {
                 scenario.onActivity { activity ->
                     val color = activity.findViewById<Button>(R.id.widgetCustomizeCountColor)
                     assertTrue(color.text.contains(activity.getString(R.string.widget_customize_auto)))
-                    activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).performClick()
+                    activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
                 }
+                onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.widget_customize_solid_color))
+                    .inRoot(isDialog()).perform(scrollTo(), click())
                 onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.widget_customize_black)).inRoot(isDialog()).perform(scrollTo(), click())
                 apply.perform(click())
                 scenario.onActivity { activity ->
@@ -262,8 +265,10 @@ class WidgetPinFreshnessInstrumentedTest {
                     assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeStyles).isSelected)
                     assertTrue(activity.findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text
                         .contains(activity.getString(R.string.widget_background_pulse)))
-                    activity.findViewById<Button>(R.id.widgetCustomizeBackgroundColor).performClick()
+                    activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
                 }
+                onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.widget_customize_solid_color))
+                    .inRoot(isDialog()).perform(scrollTo(), click())
                 onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.widget_customize_black)).inRoot(isDialog()).perform(click())
                 apply.perform(click())
                 scenario.onActivity { activity ->
@@ -271,6 +276,7 @@ class WidgetPinFreshnessInstrumentedTest {
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
                     assertTrue(!activity.findViewById<Button>(R.id.widgetCustomizeTitleColor).isEnabled)
                     activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
+                    assertTrue(!activity.findViewById<Button>(R.id.widgetCustomizeIconColor).isEnabled)
                     val frame = activity.findViewById<android.view.View>(R.id.widgetPinSetupPreviewFrame)
                     assertNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
                 }

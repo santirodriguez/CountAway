@@ -44,7 +44,8 @@ internal class WidgetCustomizationEditor(
     private val showName = panel.findViewById<Switch>(R.id.widgetCustomizeShowName)
     private val showIcon = panel.findViewById<Switch>(R.id.widgetCustomizeShowIcon)
     private val warning = panel.findViewById<TextView>(R.id.widgetCustomizeContrast)
-    private val reset = panel.findViewById<Button>(R.id.widgetCustomizeReset)
+    private val reset = panel.findViewById<View>(R.id.widgetCustomizeReset)
+    private var undo = state?.getString(STATE_UNDO)?.let { WidgetCustomization.decode(it) }
     private val colorButtons = ColorRole.entries.associateWith { panel.findViewById<Button>(it.button) }
 
     private var expanded = state?.getBoolean(STATE_EXPANDED) == true
@@ -62,7 +63,9 @@ internal class WidgetCustomizationEditor(
     init {
         styles.setOnClickListener {
             if (styleDialog?.isShowing == true) return@setOnClickListener
-            styleDialog = activity.showWidgetStylePicker(WidgetStyleSelection(appearance, background, value)) { preset ->
+            styleDialog = activity.showWidgetStylePicker(WidgetStyleSelection(appearance, background, value),
+                selectSolid = { showColorPicker(ColorRole.BACKGROUND) }) { preset ->
+                undo = null
                 background = preset
                 value = value.copy(solidRgb = null)
                 render()
@@ -83,7 +86,13 @@ internal class WidgetCustomizationEditor(
         showIcon.setOnCheckedChangeListener { _, checked ->
             if (!rendering) change(value.copy(showIcon = checked))
         }
-        reset.setOnClickListener { change(WidgetCustomization.DEFAULT) }
+        reset.setOnClickListener {
+            val previous = value
+            value = undo ?: WidgetCustomization.DEFAULT
+            undo = previous.takeUnless { it == WidgetCustomization.DEFAULT }
+            render()
+            onChange()
+        }
         render()
 
         val restoredRole = ColorRole.entries.firstOrNull { it.name == state?.getString(STATE_COLOR_ROLE) }
@@ -98,6 +107,7 @@ internal class WidgetCustomizationEditor(
     }
 
     fun saveState(out: Bundle) {
+        out.putString(STATE_UNDO, undo?.encode())
         out.putString(STATE_VALUE, value.encode())
         out.putBoolean(STATE_EXPANDED, expanded)
         out.putString(STATE_COLOR_ROLE, activeRole?.name)
@@ -130,6 +140,7 @@ internal class WidgetCustomizationEditor(
 
     private fun change(updated: WidgetCustomization) {
         if (!enabled || updated == value) return
+        undo = null
         value = updated
         render()
         onChange()
@@ -143,16 +154,17 @@ internal class WidgetCustomizationEditor(
         styles.text = activity.getString(
             R.string.widget_customize_summary,
             activity.getString(R.string.widget_customize_styles),
-            activity.getString(WidgetStyleLabels.background(background)),
+            backgroundLabel(background),
         )
         val theme = WidgetThemeResolver.resolve(activity, appearance, background, value)
-        val thumbnail = BitmapDrawable(activity.resources,
+        val thumbnail = value.solidRgb?.let { swatch(it) } ?: BitmapDrawable(activity.resources,
             WidgetBackgroundRenderer.render(activity, background, theme.dark, 48, 32)).apply {
             setBounds(0, 0, dp(48), dp(32))
         }
-        styles.setCompoundDrawablesRelative(optionIcon(R.drawable.ic_action_widget), null, thumbnail, null)
+        styles.setCompoundDrawablesRelative(optionIcon(R.drawable.ic_widget_palette), null, thumbnail, null)
         styles.compoundDrawablePadding = dp(12)
         renderBackgroundMode(styles, value.solidRgb == null)
+        colorButtons.getValue(ColorRole.BACKGROUND).visibility = if (value.solidRgb == null) View.GONE else View.VISIBLE
         renderBackgroundMode(colorButtons.getValue(ColorRole.BACKGROUND), value.solidRgb != null)
         colorButtons.forEach { (role, button) ->
             val rgb = role.read(value)
@@ -163,16 +175,18 @@ internal class WidgetCustomizationEditor(
             val previewColor = rgb ?: when (role) {
                 ColorRole.COUNT -> theme.countTextColor
                 ColorRole.TITLE -> theme.primaryTextColor
+                ColorRole.ICON -> theme.iconColor
                 ColorRole.BACKGROUND -> Color.WHITE
             }
             if (role == ColorRole.BACKGROUND) {
-                button.setCompoundDrawablesRelative(optionIcon(R.drawable.editor_customize), null,
+                button.setCompoundDrawablesRelative(optionIcon(R.drawable.ic_widget_palette), null,
                     rgb?.let(::swatch), null)
             } else {
                 button.setCompoundDrawablesRelative(swatch(previewColor), null, null, null)
             }
             button.compoundDrawablePadding = dp(8)
-            button.isEnabled = enabled && (role != ColorRole.TITLE || value.showTitle)
+            button.isEnabled = enabled && (role != ColorRole.TITLE || value.showTitle) &&
+                (role != ColorRole.ICON || value.showIcon)
             button.alpha = if (button.isEnabled) 1f else .52f
         }
         rendering = true
@@ -181,7 +195,11 @@ internal class WidgetCustomizationEditor(
         rendering = false
         showName.isEnabled = enabled
         showIcon.isEnabled = enabled
-        reset.isEnabled = enabled && value != WidgetCustomization.DEFAULT
+        reset.isEnabled = enabled
+        reset.visibility = if (value != WidgetCustomization.DEFAULT || undo != null) View.VISIBLE else View.GONE
+        reset.contentDescription = activity.getString(
+            if (undo == null) R.string.widget_customize_reset else R.string.event_reset_undo_action)
+        reset.scaleX = if (undo == null) 1f else -1f
         renderContrast()
     }
 
@@ -199,7 +217,8 @@ internal class WidgetCustomizationEditor(
     }
 
     private fun lowContrast(): Boolean {
-        val textColors = listOfNotNull(value.countRgb, value.titleRgb.takeIf { value.showTitle })
+        val textColors = listOfNotNull(value.countRgb, value.titleRgb.takeIf { value.showTitle },
+            value.iconRgb.takeIf { value.showIcon })
         if (textColors.isEmpty()) return false
         val theme = WidgetThemeResolver.resolve(activity, appearance, background, value)
         val solid = theme.solidColor
@@ -244,7 +263,8 @@ internal class WidgetCustomizationEditor(
         val initialColor = (role.read(value) ?: when (role) {
             ColorRole.COUNT -> theme.countTextColor
             ColorRole.TITLE -> theme.primaryTextColor
-            ColorRole.BACKGROUND -> 0xFFFFFF
+            ColorRole.ICON -> theme.iconColor
+            ColorRole.BACKGROUND -> 0x000000
         }) and 0xFFFFFF
         val input = EditText(activity).apply {
             id = R.id.widgetCustomizeHexInput
@@ -265,7 +285,11 @@ internal class WidgetCustomizationEditor(
         var acceptingAuto = false
         val automatic = if (role == ColorRole.BACKGROUND) null else {
             val defaults = WidgetThemeResolver.resolve(activity, appearance, background, role.write(value, null))
-            val autoRgb = if (role == ColorRole.COUNT) defaults.countTextColor else defaults.primaryTextColor
+            val autoRgb = when (role) {
+                ColorRole.COUNT -> defaults.countTextColor
+                ColorRole.ICON -> defaults.iconColor
+                else -> defaults.primaryTextColor
+            }
             Button(activity, null, 0, R.style.Widget_CountAway_WidgetOption).apply {
                 setText(role.defaultLabel)
                 setOnClickListener {
@@ -456,23 +480,27 @@ internal class WidgetCustomizationEditor(
 
     private enum class ColorRole(val button: Int, val label: Int, val defaultLabel: Int) {
         COUNT(R.id.widgetCustomizeCountColor, R.string.widget_customize_count, R.string.widget_customize_auto),
+        ICON(R.id.widgetCustomizeIconColor, R.string.widget_customize_icon_color, R.string.widget_customize_auto),
         TITLE(R.id.widgetCustomizeTitleColor, R.string.widget_customize_name, R.string.widget_customize_auto),
         BACKGROUND(R.id.widgetCustomizeBackgroundColor, R.string.widget_customize_solid_color, R.string.widget_customize_preset);
 
         fun read(value: WidgetCustomization): Int? = when (this) {
             COUNT -> value.countRgb
+            ICON -> value.iconRgb
             TITLE -> value.titleRgb
             BACKGROUND -> value.solidRgb
         }
 
         fun write(value: WidgetCustomization, rgb: Int?): WidgetCustomization = when (this) {
             COUNT -> value.copy(countRgb = rgb)
+            ICON -> value.copy(iconRgb = rgb)
             TITLE -> value.copy(titleRgb = rgb)
             BACKGROUND -> value.copy(solidRgb = rgb)
         }
     }
 
     companion object {
+        private const val STATE_UNDO = "widget_reset_undo"
         private const val STATE_VALUE = "widget_customization_value"
         private const val STATE_EXPANDED = "widget_customization_expanded"
         private const val STATE_COLOR_ROLE = "widget_customization_color_role"

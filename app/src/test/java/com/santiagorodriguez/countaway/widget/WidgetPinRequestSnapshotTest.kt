@@ -14,7 +14,7 @@ class WidgetPinRequestSnapshotTest {
             style = WidgetStyleSelection(
                 appearance = WidgetAppearance.DARK,
                 background = WidgetBackground.MONOGRAM,
-                customization = WidgetCustomization(countRgb = 0, titleRgb = 0xB0C0D0, solidRgb = 0, showIcon = false),
+                customization = WidgetCustomization(countRgb = 0, titleRgb = 0xB0C0D0, solidRgb = 0, iconRgb = 0xff88cc, showIcon = false),
             ),
             requestToken = "request / token?one",
             family = WidgetFamily.TIME,

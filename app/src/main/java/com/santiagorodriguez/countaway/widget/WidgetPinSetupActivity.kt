@@ -131,7 +131,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         findViewById<Button>(R.id.widgetPinSetupEditEvent).setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, eventId))
         }
-        findViewById<Button>(R.id.widgetPinSetupEditExisting).setOnClickListener { editExisting() }
 
         val stored = WidgetDefaultsPreferences(applicationContext).get()
         val restored = WidgetStyleSelectionResolver.restore(
@@ -412,45 +411,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         setStyleEnabled(true)
     }
 
-    private fun editExisting() {
-        val manager = AppWidgetManager.getInstance(this)
-        val preferences = WidgetPreferences(applicationContext)
-        val choices = WidgetFamily.entries.flatMap { widgetFamily ->
-            providerWidgetIds(widgetFamily).sorted().map { id -> widgetFamily to id }
-        }.filter { (widgetFamily, id) ->
-            WidgetInstanceValidator.isOwnedBy(manager, id, widgetFamily.provider(this))
-        }
-        if (choices.isEmpty()) {
-            updatePreview()
-            return
-        }
-        fun open(choice: Pair<WidgetFamily, Int>) {
-            val (widgetFamily, id) = choice
-            if (!WidgetInstanceValidator.isOwnedBy(manager, id, widgetFamily.provider(this))) {
-                updatePreview()
-                return
-            }
-            startActivity(Intent(this, widgetFamily.configClass)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        }
-        if (choices.size == 1) {
-            open(choices.single())
-            return
-        }
-        val labels = choices.map { (widgetFamily, id) ->
-            val config = preferences.get(id)
-            val title = EventTransport.resolve(availableEvents, config?.eventId)?.title
-            val familyLabel = getString(
-                if (widgetFamily == WidgetFamily.TIME) (config?.timeFormat ?: TimeWidgetFormat.LEGACY).label
-                else R.string.widget_home_days,
-            )
-            listOfNotNull(familyLabel, title?.let(EventTransport::preview),
-                config?.background?.let { getString(WidgetStyleLabels.background(it)) }, "#$id").joinToString(" · ")
-        }.toTypedArray()
-        AlertDialog.Builder(this).setTitle(R.string.widget_home_edit_existing)
-            .setItems(labels) { _, index -> open(choices[index]) }.show()
-    }
-
     private fun providerWidgetIds(family: WidgetFamily): Set<Int> {
         val manager = AppWidgetManager.getInstance(applicationContext)
         val provider = family.provider(applicationContext)
@@ -513,8 +473,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         setAddEnabled(eligible && !awaitingPinResult && !eventLoading)
         val needsTime = family == WidgetFamily.TIME && !eligible
         findViewById<Button>(R.id.widgetPinSetupEditEvent).visibility = if (needsTime) View.VISIBLE else View.GONE
-        findViewById<Button>(R.id.widgetPinSetupEditExisting).visibility =
-            if (WidgetFamily.entries.any { providerWidgetIds(it).isNotEmpty() }) View.VISIBLE else View.GONE
         val expanded = findViewById<CheckBox>(R.id.widgetPinSetupExpanded)
         expanded.visibility = if (eligible) View.VISIBLE else View.GONE
         val daysFrame = findViewById<FrameLayout>(R.id.widgetPinSetupPreviewFrame)
@@ -562,7 +520,6 @@ class WidgetPinSetupActivity : BaseActivity() {
             }
         }
         enable(familyGroup)
-        enable(findViewById(R.id.widgetPinSetupEditExisting))
         enable(appearanceGroup)
         customizationEditor.setEnabled(enabled)
     }

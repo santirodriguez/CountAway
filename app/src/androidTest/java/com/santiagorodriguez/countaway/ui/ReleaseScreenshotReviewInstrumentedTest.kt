@@ -493,6 +493,8 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 }
                 instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<View>(R.id.widgetCustomizeStyles).isShown)
+                    assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetCustomizeOptions).visibility)
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupEventTitle),
                         "Classic widget event title")
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupPreviewFrame),

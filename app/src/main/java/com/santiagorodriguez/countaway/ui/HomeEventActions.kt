@@ -24,6 +24,7 @@ import com.santiagorodriguez.countaway.data.EventTransport
 import com.santiagorodriguez.countaway.data.RetainedOperation
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.share.EventShareLauncher
+import com.santiagorodriguez.countaway.widget.EventWidgetEditor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -99,6 +100,11 @@ internal class HomeEventActions(
             }
         }
         action(R.id.home_event_widget) { addWidget(event) }
+        val widgets = EventWidgetEditor(activity, event.id)
+        if (widgets.hasWidgets()) {
+            content.findViewById<View>(R.id.home_event_edit_widgets).visibility = View.VISIBLE
+            action(R.id.home_event_edit_widgets) { widgets.show() }
+        }
         content.findViewById<View>(R.id.home_event_progress).visibility =
             if (event.countMode == com.santiagorodriguez.countaway.model.CountMode.COUNT_UP &&
                 event.eventTime == null) View.VISIBLE else View.GONE

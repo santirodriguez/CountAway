@@ -66,6 +66,7 @@ internal fun Spinner.useWidgetOptions(labels: List<String>, appearanceIcons: Boo
 
 internal fun Activity.showWidgetStylePicker(
     selection: WidgetStyleSelection,
+    selectSolid: () -> Unit,
     select: (WidgetBackground) -> Unit,
 ): Dialog {
     val dialog = Dialog(this)
@@ -90,13 +91,21 @@ internal fun Activity.showWidgetStylePicker(
         addView(choices)
     }
     panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-    WidgetBackground.entries.forEach { style ->
+    val first = listOf(WidgetBackground.CLASSIC, WidgetBackground.MONOGRAM)
+    (first + WidgetBackground.entries.filterNot { it in first }).forEach { style ->
         val selected = style == selection.background && selection.customization.solidRgb == null
         choices.addView(widgetStyleCard(selection, style, selected) {
             dialog.dismiss()
             select(style)
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
+    choices.addView(View(this).apply { setBackgroundColor(getColor(R.color.outline)) },
+        LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(4); bottomMargin = dp(12) })
+    choices.addView(widgetStyleCard(selection, selection.background, selection.customization.solidRgb != null,
+        solidRgb = selection.customization.solidRgb ?: 0) {
+        dialog.dismiss()
+        selectSolid()
+    })
     panel.addView(Button(this, null, 0, R.style.Widget_CountAway_Button_Secondary).apply {
         setText(android.R.string.cancel)
         setOnClickListener { dialog.dismiss() }
@@ -116,16 +125,22 @@ internal fun Activity.widgetStyleCard(
     selection: WidgetStyleSelection,
     style: WidgetBackground,
     selected: Boolean,
+    solidRgb: Int? = null,
+    description: String? = null,
     onClick: () -> Unit,
 ): LinearLayout {
-    val label = getString(WidgetStyleLabels.background(style))
+    val label = description ?: getString(if (solidRgb == null) WidgetStyleLabels.background(style)
+        else R.string.widget_customize_solid_color)
     val theme = WidgetThemeResolver.resolve(this, selection.appearance, style,
-        selection.customization.copy(solidRgb = null))
+        selection.customization.copy(solidRgb = solidRgb))
     val preview = FrameLayout(this).apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         addView(ImageView(context).apply {
             scaleType = ImageView.ScaleType.FIT_XY
-            setImageBitmap(WidgetBackgroundRenderer.render(applicationContext, style, theme.dark, 112, 58))
+            if (solidRgb != null) background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(requireNotNull(theme.solidColor))
+            } else setImageBitmap(WidgetBackgroundRenderer.render(applicationContext, style, theme.dark, 112, 58))
         }, FrameLayout.LayoutParams(-1, -1))
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -151,7 +166,7 @@ internal fun Activity.widgetStyleCard(
         }, FrameLayout.LayoutParams(-1, -1))
     }
     return LinearLayout(this).apply {
-        tag = style
+        tag = if (solidRgb == null) style else "solid"
         gravity = Gravity.CENTER_VERTICAL
         setPaddingRelative(dp(10), dp(6), dp(12), dp(6))
         setBackgroundResource(if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
@@ -163,9 +178,17 @@ internal fun Activity.widgetStyleCard(
         addView(preview, LinearLayout.LayoutParams(dp(112), dp(58)))
         addView(TextView(context).apply {
             text = label
+            if (solidRgb != null && description == null) {
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_widget_palette, 0, 0, 0)
+                compoundDrawablePadding = dp(6)
+            }
             textSize = 16f
             setTextColor(context.getColor(R.color.foreground))
-            if (selected) setTypeface(null, Typeface.BOLD)
+            if (selected) {
+                setTypeface(null, Typeface.BOLD)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(compoundDrawablesRelative[0], null,
+                    context.getDrawable(R.drawable.ic_backup_check_circle), null)
+            }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
     }

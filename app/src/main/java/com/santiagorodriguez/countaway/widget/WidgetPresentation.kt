@@ -141,7 +141,7 @@ internal object WidgetRemoteViewsPresentation {
     fun applyColors(views: RemoteViews, theme: WidgetTheme, countOnly: Boolean) {
         views.setTextColor(R.id.widgetCount, theme.countTextColor)
         if (countOnly) return
-        views.setInt(R.id.widgetIcon, "setColorFilter", theme.accentTextColor)
+        views.setInt(R.id.widgetIcon, "setColorFilter", theme.iconColor)
         views.setTextColor(R.id.widgetTitle, theme.primaryTextColor)
         views.setTextColor(R.id.widgetMilestone, theme.secondaryTextColor)
         views.setTextColor(R.id.widgetUnit, theme.secondaryTextColor)

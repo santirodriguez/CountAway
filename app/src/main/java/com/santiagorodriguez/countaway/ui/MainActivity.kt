@@ -16,7 +16,6 @@ import android.view.inputmethod.InputMethodManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ListView
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.backup.AutoBackupScheduler
@@ -43,7 +42,7 @@ class MainActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
     private lateinit var adapter: CountdownEventAdapter
     private lateinit var eventActions: HomeEventActions
-    private lateinit var countdownList: ListView
+    private lateinit var countdownList: HomeEventList
     private lateinit var emptyState: View
     private lateinit var emptyStateIcon: View
     private lateinit var emptyTitle: TextView
@@ -404,6 +403,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun openWidgetPinSetup(event: CountdownEvent) {
+        countdownList.clearHold()
         startActivity(
             Intent(this, WidgetPinSetupActivity::class.java)
                 .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, EventTransport.wireId(event.id)),

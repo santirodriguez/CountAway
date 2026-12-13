@@ -11,6 +11,7 @@ internal data class WidgetTheme(
     val accentTextColor: Int,
     val countTextColor: Int = accentTextColor,
     val solidColor: Int? = null,
+    val iconColor: Int = accentTextColor,
 )
 
 internal data class WidgetPalette(
@@ -85,6 +86,7 @@ internal object WidgetThemeResolver {
             accentTextColor = solidInk ?: palette.accentTextColor,
             countTextColor = customization.countRgb?.let(::opaque) ?: solidInk ?: palette.accentTextColor,
             solidColor = solid,
+            iconColor = customization.iconRgb?.let(::opaque) ?: solidInk ?: palette.accentTextColor,
         )
     }
 

@@ -220,7 +220,8 @@
     <string name="widget_event_target">Evento · %1$s</string>
     <string name="widget_customize_styles">Estilos</string>
     <string name="widget_customize_solid_color">Color liso</string>
-    <string name="widget_customize_text_colors">Colores del texto</string>
+    <string name="widget_customize_icon_color">Color del ícono</string>
+    <string name="widget_customize_text_colors">Colores</string>
     <string name="widget_customize_content">Contenido</string>
     <string name="widget_customize_selected">Seleccionado</string>
     <string name="widget_customize_hex_advanced">Color personalizado</string>
@@ -237,7 +238,7 @@
     <string name="widget_customize_show_name">Mostrar nombre del evento</string>
     <string name="widget_customize_show_icon">Mostrar ícono del evento</string>
     <string name="widget_customize_count_only_hint">Ocultá el nombre y el ícono para mostrar solo el contador.</string>
-    <string name="widget_customize_contrast">El texto puede ser difícil de leer. Probá con Automático o elegí un color con más contraste.</string>
+    <string name="widget_customize_contrast">El texto o el ícono pueden verse mal. Probá con Automático o elegí un color con más contraste.</string>
     <string name="widget_customize_reset">Restablecer personalización</string>
     <string name="widget_customize_hex">Color hexadecimal</string>
     <string name="widget_customize_hex_hint">Ejemplo: #B8C7D2</string>

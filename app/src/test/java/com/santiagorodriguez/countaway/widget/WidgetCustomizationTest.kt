@@ -6,6 +6,15 @@ import org.junit.Test
 
 class WidgetCustomizationTest {
     @Test
+    fun independentIconColorSurvivesPersistence() {
+        val custom = WidgetCustomization(iconRgb = 0, titleRgb = 0xabcdef, showIcon = false)
+        assertEquals(custom, WidgetCustomization.decode(custom.encode()))
+        assertNull(WidgetCustomization.decode(",,,1,1,"))
+        assertNull(WidgetCustomization.decode(",,,1,1,ffffff,0"))
+        assertNull(WidgetCustomization.decode(",,,1,1,1000000"))
+    }
+
+    @Test
     fun automaticAndBlackHaveDifferentEncodings() {
         assertNull(WidgetCustomization.DEFAULT.encode())
         assertEquals(WidgetCustomization.DEFAULT, WidgetCustomization.decode(null))

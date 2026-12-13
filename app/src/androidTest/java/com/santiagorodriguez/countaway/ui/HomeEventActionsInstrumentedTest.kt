@@ -162,6 +162,20 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
+    @Test fun firstHoldAfterHomeLaunchOpensTheSelectedWidget() = isolated {
+        val source = fixture()
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
+            drain()
+            onView(withId(R.id.eventTitle)).perform(androidx.test.espresso.action.ViewActions.longClick())
+            drain()
+            onView(withId(R.id.widgetPinSetupEventTitle)).check(matches(withText(source.title)))
+            androidx.test.espresso.Espresso.pressBack()
+            drain()
+            onView(withId(R.id.eventTitle)).check(matches(isDisplayed()))
+        }
+    }
+
     @Test fun menuOffersFiveActionsAndDeleteIsCancellableAndConflictSafe() = isolated {
         val source = fixture()
         repository.save(listOf(source))

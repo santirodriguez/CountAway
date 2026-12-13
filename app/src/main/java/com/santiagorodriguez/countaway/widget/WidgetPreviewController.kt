@@ -56,7 +56,7 @@ internal class WidgetPreviewController(
         }
         countView.setTextColor(theme.countTextColor)
         if (countOnly) return
-        iconView.setColorFilter(theme.accentTextColor)
+        iconView.setColorFilter(theme.iconColor)
         titleView.setTextColor(theme.primaryTextColor)
         milestoneView.setTextColor(theme.secondaryTextColor)
         unitView.setTextColor(theme.secondaryTextColor)

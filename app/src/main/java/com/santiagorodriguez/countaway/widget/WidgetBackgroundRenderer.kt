@@ -166,14 +166,27 @@ object WidgetBackgroundRenderer {
         val discX = width * if (dark) 0.79f else 0.73f
         val discY = height * if (dark) 0.63f else 0.72f
 
-        // The compact timed clock needs this area for four-digit total hours.
-        // Classic widgets and non-compact timed widgets retain the original art.
+        val hills = Path().apply {
+            moveTo(0f, horizonY)
+            quadTo(width * .18f, height * .54f, width * .42f, height * .72f)
+            cubicTo(width * .58f, height * .81f, width * .87f, height * .55f, width, height * .67f)
+            lineTo(width, horizonY)
+            close()
+        }
+        canvas.drawPath(hills, fillPaint(horizonColor, if (dark) 14 else 12))
+        // Keep the compact clock clear of both the disc and its reflection.
         if (!hideDisc) {
+            for (i in 0..2) {
+                val y = horizonY + height * (.035f + i * .045f)
+                val half = discRadius * (1f - .27f * i)
+                canvas.drawLine(discX - half, y, discX + half, y,
+                    accentPaint(celestialColor, 38 - 8 * i, stroke))
+            }
             canvas.drawCircle(
                 discX,
                 discY,
                 discRadius,
-                fillPaint(celestialColor, if (dark) 26 else 20),
+                fillPaint(celestialColor, if (dark) 38 else 35),
             )
         }
         canvas.drawLine(
@@ -302,7 +315,12 @@ object WidgetBackgroundRenderer {
         val centerY = height * 0.22f
         val baseRadius = minOf(width, height) * 0.17f
 
-        floatArrayOf(1f, 1.65f, 2.35f).forEachIndexed { index, multiplier ->
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(centerX, centerY, baseRadius * 2.5f,
+                if (dark) 0x24CC88FF else 0x22EC75B9, 0x00CC88FF, Shader.TileMode.CLAMP)
+        }
+        canvas.drawCircle(centerX, centerY, baseRadius * 2.5f, glow)
+        floatArrayOf(.82f, 1.58f, 2.42f).forEachIndexed { index, multiplier ->
             val radius = baseRadius * multiplier
             canvas.drawArc(
                 RectF(centerX - radius, centerY - radius, centerX + radius, centerY + radius),
@@ -311,8 +329,8 @@ object WidgetBackgroundRenderer {
                 false,
                 accentPaint(
                     color,
-                    if (dark) 34 - index * 5 else 26 - index * 4,
-                    stroke,
+                    if (dark) 37 - index * 7 else 26 - index * 5,
+                    stroke * (1.42f - .32f * index),
                 ),
             )
         }

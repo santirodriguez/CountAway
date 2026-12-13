@@ -417,7 +417,8 @@
     <string name="widget_style_summary">スタイル：%1$s · 外観：%2$s</string>
     <string name="widget_customize_styles">スタイル</string>
     <string name="widget_customize_solid_color">単色</string>
-    <string name="widget_customize_text_colors">文字色</string>
+    <string name="widget_customize_icon_color">アイコンの色</string>
+    <string name="widget_customize_text_colors">色</string>
     <string name="widget_customize_content">表示内容</string>
     <string name="widget_customize_selected">選択中</string>
     <string name="widget_customize_hex_advanced">カスタムカラー</string>
@@ -434,7 +435,7 @@
     <string name="widget_customize_show_name">予定名を表示</string>
     <string name="widget_customize_show_icon">予定アイコンを表示</string>
     <string name="widget_customize_count_only_hint">予定名とアイコンを両方隠すと、カウントだけが表示されます。</string>
-    <string name="widget_customize_contrast">文字が読みづらい場合があります。自動に戻すか、よりコントラストの高い色を選んでください。</string>
+    <string name="widget_customize_contrast">文字やアイコンが見づらい場合があります。自動に戻すか、よりコントラストの高い色を選んでください。</string>
     <string name="widget_customize_reset">カスタマイズをリセット</string>
     <string name="widget_customize_hex">16進数カラー</string>
     <string name="widget_customize_hex_hint">例：#B8C7D2</string>
