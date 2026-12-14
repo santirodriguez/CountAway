@@ -26,7 +26,8 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
                         ArrivalNotifier.reconcileVisibleNotifications(appContext, result.events, snapshot)
                     is CountdownLoadResult.Failure -> Unit
                 }
-                CountdownWidgetProvider.updateAllWidgets(appContext, snapshot)
+                runCatching { CountdownWidgetProvider.updateAllWidgets(appContext, snapshot) }
+                runCatching { UpcomingProvider.refresh(appContext, snapshot) }
                 runCatching { TimeWidgetProvider.updateAllWidgets(appContext, snapshot) }
                     .onFailure { android.util.Log.e("CountAwayTimeWidget",
                         "Time widget refresh failed without affecting classic widgets", it) }
@@ -50,6 +51,7 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
 internal object WidgetRefreshActionPolicy {
     private val refreshActions = setOf(
         WidgetUpdateScheduler.ACTION_DAILY_REFRESH,
+        UpcomingProvider.ACTION,
         TimeWidgetBoundaryScheduler.ACTION_TARGET_BOUNDARY,
         Intent.ACTION_BOOT_COMPLETED,
         Intent.ACTION_MY_PACKAGE_REPLACED,

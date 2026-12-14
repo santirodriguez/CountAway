@@ -117,7 +117,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             if (appWidgetIds.isEmpty()) return
             val displayContext = LanguageManager.localizedContext(context)
             val preferences = WidgetPreferences(context)
-            val renderData = WidgetRenderData.from(CountdownRepository(context).loadResult(), snapshot.today)
+            val renderData = WidgetRenderData.from(CountdownRepository(context).loadResult(), snapshot.now)
             val backgroundCache = HashMap<BackgroundKey, Bitmap>()
             WidgetBatchUpdate.forEach(
                 ids = appWidgetIds,

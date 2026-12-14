@@ -55,11 +55,14 @@ internal class TagDialogs(
             labels.add(SpannableStringBuilder(tagLabel(listOf(tag))).append("  ·  ${counts[tag.id] ?: 0}"))
         }
         labels.add(text(R.string.org_archived) + "  ·  " + document.events.count { it.archived })
+        labels.add(text(R.string.upcoming_pin))
         builder(R.string.org_filters).setItems(labels.toTypedArray()) { _, i ->
             when (i) {
                 0 -> select(null, false)
                 1 -> select(HomeEventSearch.UNTAGGED, false)
-                labels.lastIndex -> select(null, true)
+                labels.lastIndex - 1 -> select(null, true)
+                labels.lastIndex -> host.startActivity(android.content.Intent(host,
+                    com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
                 else -> select(tags[i - 2].id, false)
             }
         }.setNeutralButton(R.string.org_manage) { _, _ -> manage() }.show()

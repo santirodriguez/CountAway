@@ -248,6 +248,7 @@ class MainActivity : BaseActivity() {
         CountdownIo.execute {
             runCatching { CountdownWidgetProvider.updateAllWidgets(context, snapshot) }
             runCatching { TimeWidgetProvider.updateAllWidgets(context, snapshot) }
+            runCatching { com.santiagorodriguez.countaway.widget.UpcomingProvider.refresh(context, snapshot) }
             runCatching { WidgetUpdateScheduler.ensureScheduled(context, snapshot) }
             runCatching { ArrivalNotificationScheduler.ensureScheduled(context, snapshot) }
         }

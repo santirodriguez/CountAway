@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_name">今後の予定</string>
+    <string name="upcoming_description">複数のカウントダウンを表示</string>
+    <string name="upcoming_missing">別のタグを選択してください</string>
+    <string name="upcoming_filtered">条件に合うカウントダウンはありません</string>
+    <string name="upcoming_small">ウィジェットを拡大してください</string>
+    <string name="upcoming_all">すべてのカウントダウン</string>
+    <string name="upcoming_pin">「今後の予定」を追加</string>
+    <string name="upcoming_fallback">ホーム画面のウィジェット一覧から「今後の予定」を追加してください。</string>
+</resources>

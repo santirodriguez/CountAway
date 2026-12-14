@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_name">即将到来</string>
+    <string name="upcoming_description">显示多个即将到来的倒计时</string>
+    <string name="upcoming_missing">请选择其他标签</string>
+    <string name="upcoming_filtered">此筛选条件下没有即将到来的倒计时</string>
+    <string name="upcoming_small">请放大小组件</string>
+    <string name="upcoming_all">所有倒计时</string>
+    <string name="upcoming_pin">添加「即将到来」</string>
+    <string name="upcoming_fallback">请从桌面小组件列表中添加「即将到来」。</string>
+</resources>

@@ -75,6 +75,7 @@ class CountdownMutations(context: Context) {
         ArrivalNotificationScheduler.invalidatePlan()
         runCatching { CountdownWidgetProvider.updateAllWidgets(context, time) }
         runCatching { TimeWidgetProvider.updateAllWidgets(context, time) }
+        runCatching { com.santiagorodriguez.countaway.widget.UpcomingProvider.refresh(context, time) }
         runCatching { WidgetUpdateScheduler.ensureScheduled(context, time) }
         runCatching { ArrivalNotificationScheduler.ensureScheduled(context, time) }
     }

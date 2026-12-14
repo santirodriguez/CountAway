@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_name">Próximos</string>
+    <string name="upcoming_description">Mostrá varias cuentas regresivas</string>
+    <string name="upcoming_missing">Elegí otra etiqueta</string>
+    <string name="upcoming_filtered">No hay próximos eventos para este filtro</string>
+    <string name="upcoming_small">Agrandá el widget</string>
+    <string name="upcoming_all">Todas las cuentas regresivas</string>
+    <string name="upcoming_pin">Agregar Próximos</string>
+    <string name="upcoming_fallback">Agregá Próximos desde el selector de widgets del teléfono.</string>
+</resources>

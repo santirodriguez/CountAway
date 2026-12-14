@@ -156,8 +156,8 @@ internal class HomeCalendar(
                     else -> items.joinToString("") { if (it.event.countMode == CountMode.COUNT_UP) "▲" else "●" }
                 }
                 val number = day.dayOfMonth.toString()
-                val caption = android.text.SpannableString("$number\n$marker")
-                caption.setSpan(android.text.style.RelativeSizeSpan(0.64f), number.length,
+                val caption = android.text.SpannableString("$number\n" + marker.ifEmpty { "\u00A0" })
+                caption.setSpan(android.text.style.RelativeSizeSpan(0.64f), number.length + 1,
                     caption.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 row.cell(number, 16f).apply {
                     tag = day.toString()

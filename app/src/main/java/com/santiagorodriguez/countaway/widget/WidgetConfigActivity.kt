@@ -307,7 +307,9 @@ class WidgetConfigActivity : BaseActivity() {
 
     private fun updateContentPreview(today: LocalDate = CountdownTime.snapshot().today) {
         if (!::previewController.isInitialized) return
-        val event = WidgetEventResolver.resolve(
+        val event = if (selectedMode == WidgetEventSelection.NEXT)
+            WidgetEventResolver.resolveNext(events, CountdownTime.snapshot().now)
+        else WidgetEventResolver.resolve(
             selection = selectedMode,
             eventId = selectedEventId,
             events = events,
@@ -357,6 +359,7 @@ class WidgetConfigActivity : BaseActivity() {
         val snapshot = CountdownTime.snapshot()
         CountdownIo.execute {
             runCatching { CountdownWidgetProvider.updateWidget(appContext, manager, appWidgetId, snapshot) }
+            runCatching { com.santiagorodriguez.countaway.widget.UpcomingProvider.refresh(appContext, snapshot) }
             runCatching { WidgetUpdateScheduler.ensureScheduled(appContext, snapshot) }
         }
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))

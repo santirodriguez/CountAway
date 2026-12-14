@@ -16,6 +16,22 @@
         android:theme="@style/Theme.CountAway"
         android:usesCleartextTraffic="false">
 
+        <activity android:name=".widget.UpcomingConfigActivity"
+            android:excludeFromRecents="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".widget.UpcomingPinActivity" android:exported="false" />
+        <receiver android:name=".widget.UpcomingPinReceiver" android:exported="false" />
+        <receiver android:name=".widget.UpcomingProvider" android:exported="false"
+            android:label="@string/upcoming_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/upcoming_widget_info" />
+        </receiver>
+
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:excludeFromRecents="true"
