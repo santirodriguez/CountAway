@@ -16,6 +16,14 @@ android {
     }
 
     buildTypes {
+        // Opt-in QA install. Keep normal builds and distribution variants unchanged.
+        if (providers.gradleProperty("countAwayPreview").orNull == "true") {
+            create("preview") {
+                applicationIdSuffix = ".preview"
+                signingConfig = signingConfigs.getByName("debug")
+                isDebuggable = false
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
