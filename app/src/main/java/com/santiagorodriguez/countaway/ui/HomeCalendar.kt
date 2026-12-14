@@ -203,7 +203,13 @@ internal class HomeCalendar(
                 context.getString(R.string.month_series).takeIf { event.repeatRule != RepeatRule.NONE })
             val title = EventTransport.preview(event.title)
             return ((convertView as? TextView) ?: TextView(context)).apply {
-                text = title + "\n" + details.joinToString(" · ")
+                val caption = android.text.SpannableStringBuilder(title)
+                caption.setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, caption.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                caption.append("\n").append(details.joinToString(" · "))
+                caption.setSpan(android.text.style.ForegroundColorSpan(color(R.color.secondary_text)),
+                    title.length + 1, caption.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text = caption
                 textSize = 15f
                 minHeight = dp(60)
                 setTextColor(color(R.color.foreground))
@@ -218,6 +224,15 @@ internal class HomeCalendar(
                 isFocusable = true
                 setOnClickListener { open(event) }
                 setOnLongClickListener { widget(event); true }
+                accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View,
+                        info: android.view.accessibility.AccessibilityNodeInfo) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                            android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK,
+                            context.getString(R.string.widget_add_accessibility_action)))
+                    }
+                }
             }
         }
     }

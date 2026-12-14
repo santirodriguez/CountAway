@@ -85,6 +85,24 @@ class HomeSearchInstrumentedTest {
                     val agenda = it.findViewById<ListView>(R.id.monthAgenda)
                     agenda.findViewWithTag<View>(target.toString()).performClick()
                     assertEquals(3, agenda.count) // Month header plus both events.
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity {
+                    val agenda = it.findViewById<ListView>(R.id.monthAgenda)
+                    assertTrue(agenda.findViewWithTag<View>(target.toString()).isSelected)
+                    val root = it.findViewById<View>(R.id.mainRoot)
+                    val image = android.graphics.Bitmap.createBitmap(root.width, root.height,
+                        android.graphics.Bitmap.Config.ARGB_8888)
+                    try {
+                        root.draw(android.graphics.Canvas(image))
+                        val output = java.io.File(it.filesDir, "layout-evidence/home-month.png")
+                        output.parentFile!!.mkdirs()
+                        output.outputStream().use { stream ->
+                            assertTrue(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+                        }
+                    } finally {
+                        image.recycle()
+                    }
                     it.findViewById<View>(R.id.homeSearchButton).performClick()
                     it.findViewById<EditText>(R.id.homeSearchInput).setText("Roma")
                     assertEquals(2, agenda.count)
