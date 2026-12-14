@@ -24,6 +24,20 @@ import java.util.concurrent.TimeUnit
 class BackupFlowInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
+    @Test fun restoredConfirmationCannotOverwriteAnEditAfterPreview() = isolated { context ->
+        val flow = validated(context)
+        val saved = Bundle()
+        main { flow.saveState(saved) }
+        val repository = CountdownRepository(context)
+        repository.importPayload(payload().replace("Approved", "Newer"))
+        val restored = BackupFlow(context, saved)
+        main { restored.confirmImport() }
+        drain()
+        assertEquals(R.string.backup_import_conflict, restored.takeNotice())
+        assertEquals("Newer", events(context).single().title)
+        assertEquals(BackupFlow.Stage.IDLE, restored.stage)
+    }
+
     @Test fun exportFirstPickerSurvivesRestorationAndCancellationPreservesExactPayload() = isolated { context ->
         val flow = validated(context)
         val saved = Bundle()

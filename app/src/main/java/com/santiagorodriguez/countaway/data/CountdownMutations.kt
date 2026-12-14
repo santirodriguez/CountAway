@@ -1,6 +1,8 @@
 package com.santiagorodriguez.countaway.data
 
 import android.content.Context
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
 import com.santiagorodriguez.countaway.countdown.CountdownTime
 import com.santiagorodriguez.countaway.backup.AutoBackupScheduler
 import com.santiagorodriguez.countaway.model.CountdownEvent
@@ -41,9 +43,18 @@ class CountdownMutations(context: Context) {
         return result
     }
 
-    fun applyImport(snapshot: CountdownImportSnapshot) {
+    fun replaceCatalog(expected: CountdownDocument, tags: List<EventTag>): CountdownMutationResult {
+        val result = repository.replaceCatalog(expected, tags)
+        if (result == CountdownMutationResult.APPLIED) {
+            reconcile()
+            AutoBackupScheduler.mutationCommitted(context)
+        }
+        return result
+    }
+
+    fun applyImport(snapshot: CountdownImportSnapshot, expectedRevision: String) {
         try {
-            repository.importPayload(snapshot.claimPayload())
+            repository.importPayload(snapshot.claimPayload(), expectedRevision)
             runCatching { ArrivalNotificationState(context).clear() }
             runCatching { ArrivalNotifier.cancelAllEventNotifications(context) }
             reconcile()

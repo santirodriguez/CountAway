@@ -6,6 +6,8 @@ import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.ReminderOption
 import com.santiagorodriguez.countaway.model.RepeatRule
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -15,6 +17,35 @@ object CountdownValidation {
     const val MAX_TITLE_LENGTH = 256
     const val MAX_EVENTS = 10_000
     const val MAX_PAYLOAD_BYTES = 5 * 1024 * 1024
+
+    const val MAX_TAGS = 100
+    const val MAX_TAGS_PER_EVENT = 10
+    const val MAX_NOTE_LENGTH = 1_000
+    private val color = Regex("#[0-9a-fA-F]{6}")
+    private val tagId = Regex("[A-Za-z0-9_-]{1,64}")
+
+    private fun validText(text: String, limit: Int): Boolean =
+        text.length <= limit * 2 && text.codePointCount(0, text.length) <= limit &&
+            Charsets.UTF_8.newEncoder().canEncode(text)
+
+    fun validateOrganization(document: CountdownDocument) {
+        if (document.tags.size > MAX_TAGS) throw corruptData()
+        val ids = HashSet<String>()
+        val names = HashSet<String>()
+        for (tag in document.tags) {
+            if (!tagId.matches(tag.id) || !ids.add(tag.id) ||
+                tag.name.isBlank() || !validText(tag.name, EventTag.MAX_NAME_LENGTH) ||
+                tag.name.any { it.isISOControl() } || tag.name != EventTag.displayName(tag.name) ||
+                !names.add(EventTag.nameKey(tag.name)) ||
+                (tag.color != null && !color.matches(tag.color))
+            ) throw corruptData()
+        }
+        for (event in document.events) {
+            if (event.tagIds.size > MAX_TAGS_PER_EVENT || !ids.containsAll(event.tagIds) ||
+                (event.note != null && !validText(event.note, MAX_NOTE_LENGTH))
+            ) throw corruptData()
+        }
+    }
 
     /** Reject a nonexistent user-selected anchor; later recurring DST gaps normalize separately. */
     fun isSelectableTimedOccurrence(date: LocalDate, time: LocalTime, zone: ZoneId): Boolean =

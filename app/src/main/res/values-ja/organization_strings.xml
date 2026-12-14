@@ -1,0 +1,3 @@
+<resources>
+    <string name="backup_import_conflict">プレビュー後にデータが変更されました。バックアップを選び直して確認してください。</string>
+</resources>

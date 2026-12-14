@@ -7,11 +7,37 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
 import java.io.ByteArrayInputStream
 import java.time.Instant
 import java.time.LocalDate
 
 class CountdownStorageCodecValidationTest {
+    @Test fun tagAndNoteLimitsUseUnicodeAndStableReferences() {
+        val tags = List(100) { EventTag("id-$it", "Tag $it", "#0011FF") }
+        val item = event("1", "Test").copy(note = "🌍".repeat(1000),
+            tagIds = tags.take(10).map { it.id }.toSet())
+        val valid = CountdownDocument(listOf(item), tags)
+        CountdownValidation.validateOrganization(valid)
+        assertEquals("Viajes largos", EventTag.displayName(" Viajes   largos "))
+        assertEquals(EventTag.nameKey("École"), EventTag.nameKey(" e\u0301COLE "))
+        assertEquals(EventRevision.of(item), EventRevision.of(item.copy(tagIds = item.tagIds.reversed().toSet())))
+        for (change in listOf(item.copy(note = null), item.copy(archived = true), item.copy(tagIds = emptySet()))) {
+            assertFalse(EventRevision.of(item) == EventRevision.of(change))
+        }
+        fun reject(document: CountdownDocument) {
+            assertThrows(CountdownDataException::class.java) { CountdownValidation.validateOrganization(document) }
+        }
+        reject(valid.copy(tags = tags + EventTag("extra", "Extra")))
+        reject(valid.copy(events = listOf(item.copy(note = item.note + "a"))))
+        reject(valid.copy(events = listOf(item.copy(tagIds = item.tagIds + "id-10"))))
+        for (bad in listOf(EventTag("dup", "TAG 0"), EventTag("id-0", "Other"),
+                EventTag("id", "長".repeat(41)), EventTag("id", "  "), EventTag("id", "Bad", "red"))) {
+            reject(CountdownDocument(emptyList(), listOf(tags.first(), bad)))
+        }
+    }
+
     @Test
     fun duplicateIdsAreRejected() {
         val error = assertThrows(CountdownDataException::class.java) {

@@ -1,0 +1,3 @@
+<resources>
+    <string name="backup_import_conflict">Los datos cambiaron desde la vista previa. Volvé a elegir la copia para revisarla.</string>
+</resources>

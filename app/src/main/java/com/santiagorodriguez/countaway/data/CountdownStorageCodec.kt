@@ -7,6 +7,8 @@ import com.santiagorodriguez.countaway.model.EventIcon
 import com.santiagorodriguez.countaway.model.EventType
 import com.santiagorodriguez.countaway.model.ReminderOption
 import com.santiagorodriguez.countaway.model.RepeatRule
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -39,7 +41,8 @@ object CountdownStorageSchema {
     const val EXPANDED_RECURRENCE_VERSION = 6
     const val COUNT_MODE_VERSION = 7
     const val OPTIONAL_TIME_VERSION = 8
-    const val CURRENT_VERSION = 9
+    const val PROGRESS_VERSION = 9
+    const val CURRENT_VERSION = 10
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
 
@@ -59,6 +62,7 @@ object CountdownStorageSchema {
         EXPANDED_RECURRENCE_VERSION,
         COUNT_MODE_VERSION,
         OPTIONAL_TIME_VERSION,
+        PROGRESS_VERSION,
         CURRENT_VERSION,
         -> rawStorageKey?.let(RepeatRule::fromStorageKey)
         else -> null
@@ -74,6 +78,7 @@ object CountdownStorageSchema {
         -> CountMode.COUNT_DOWN
         COUNT_MODE_VERSION,
         OPTIONAL_TIME_VERSION,
+        PROGRESS_VERSION,
         CURRENT_VERSION,
         -> rawStorageKey?.let(CountMode::fromStorageKey)
         else -> null
@@ -107,11 +112,11 @@ object CountdownStorageCodec {
         }
     }
 
-    fun decode(payload: String): List<CountdownEvent> = decodePayload(payload, enforceImportLimits = false)
+    fun decode(payload: String): List<CountdownEvent> = decodeDocument(payload).events
 
-    fun decodeForImport(payload: String): List<CountdownEvent> = decodePayload(payload, enforceImportLimits = true)
+    fun decodeForImport(payload: String): List<CountdownEvent> = decodeDocument(payload, true).events
 
-    private fun decodePayload(payload: String, enforceImportLimits: Boolean): List<CountdownEvent> {
+    fun decodeDocument(payload: String, enforceImportLimits: Boolean = false): CountdownDocument {
         CountdownValidation.validatePayloadSize(payload)
 
         try {
@@ -147,7 +152,19 @@ object CountdownStorageCodec {
             } else {
                 CountdownValidation.validateStoredEvents(parsed)
             }
-            return parsed
+            val tags = if (schemaVersion >= 10) {
+                val catalog = root.getJSONArray("tags")
+                require(catalog.length() <= CountdownValidation.MAX_TAGS)
+                List(catalog.length()) { index ->
+                    val tag = catalog.getJSONObject(index)
+                    EventTag(tag.get("id") as String, tag.get("name") as String,
+                        if (tag.has("color")) tag.get("color") as String else null)
+                }
+            } else {
+                require(!root.has("tags"))
+                emptyList()
+            }
+            return CountdownDocument(parsed, tags).also(CountdownValidation::validateOrganization)
         } catch (error: CountdownDataException) {
             throw error
         } catch (error: Exception) {
@@ -155,11 +172,28 @@ object CountdownStorageCodec {
         }
     }
 
-    fun encode(events: List<CountdownEvent>): String {
+    fun encode(events: List<CountdownEvent>): String = encode(CountdownDocument(events))
+
+    fun encode(document: CountdownDocument): String {
+        val events = document.events
         CountdownValidation.validateStoredEvents(events)
+        CountdownValidation.validateOrganization(document)
+        val version = when {
+            document.needsOrganizationSchema -> CountdownStorageSchema.CURRENT_VERSION
+            events.any { it.progress.hasData } -> CountdownStorageSchema.PROGRESS_VERSION
+            else -> CountdownStorageSchema.OPTIONAL_TIME_VERSION
+        }
         val payload = JSONObject()
-            .put(KEY_SCHEMA_VERSION, if (events.any { it.progress.hasData }) CountdownStorageSchema.CURRENT_VERSION
-                else CountdownStorageSchema.OPTIONAL_TIME_VERSION)
+            .put(KEY_SCHEMA_VERSION, version)
+            .apply {
+                if (version >= 10) put("tags", JSONArray().apply {
+                    document.tags.forEach { tag ->
+                        put(JSONObject().put("id", tag.id).put("name", tag.name).apply {
+                            tag.color?.let { put("color", it) }
+                        })
+                    }
+                })
+            }
             .put(KEY_EVENTS, JSONArray().apply {
                 events.forEach { put(toJson(it)) }
             })
@@ -169,6 +203,12 @@ object CountdownStorageCodec {
     }
 
     private fun parseEvent(json: JSONObject, schemaVersion: Int): CountdownEvent {
+        if (schemaVersion < 10) {
+            require(!json.has("tagIds") && !json.has("note") && !json.has("archived"))
+        } else {
+            for (key in listOf(KEY_ID, KEY_TITLE, KEY_DATE, KEY_TYPE, KEY_ICON, KEY_REMINDER,
+                    KEY_REPEAT_RULE, KEY_COUNT_MODE, KEY_CREATED_AT)) require(json.get(key) is String)
+        }
         val rawType = json.getString(KEY_TYPE)
         val type = when (schemaVersion) {
             CountdownStorageSchema.LEGACY_VERSION -> EventType.fromLegacyName(rawType)
@@ -179,6 +219,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION,
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
+            CountdownStorageSchema.PROGRESS_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> EventType.fromStorageKey(rawType)
             else -> null
@@ -195,6 +236,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION,
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
+            CountdownStorageSchema.PROGRESS_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> EventIcon.fromStorageKey(json.getString(KEY_ICON))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -216,6 +258,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION,
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
+            CountdownStorageSchema.PROGRESS_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> ReminderOption.fromStorageKey(json.getString(KEY_REMINDER))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -269,7 +312,16 @@ object CountdownStorageCodec {
             countMode = countMode,
             eventTime = eventTime,
             eventZone = eventZone,
-            progress = if (schemaVersion >= 9 && json.has("progress")) {
+            note = if (json.has("note")) json.get("note") as String else null,
+            archived = if (json.has("archived")) json.get("archived") as Boolean else false,
+            tagIds = if (json.has("tagIds")) {
+                val ids = json.getJSONArray("tagIds")
+                require(ids.length() <= CountdownValidation.MAX_TAGS_PER_EVENT)
+                buildSet<String> {
+                    for (i in 0 until ids.length()) require(add(ids.get(i) as String))
+                }
+            } else emptySet(),
+            progress = if (schemaVersion >= CountdownStorageSchema.PROGRESS_VERSION && json.has("progress")) {
                 decodeProgress(json.getJSONObject("progress"))
             } else CountUpProgress(),
         )
@@ -302,6 +354,9 @@ object CountdownStorageCodec {
         .put(KEY_COUNT_MODE, event.countMode.storageKey)
         .put(KEY_CREATED_AT, event.createdAt.toString())
         .apply {
+            if (event.archived) put("archived", true)
+            event.note?.let { put("note", it) }
+            if (event.tagIds.isNotEmpty()) put("tagIds", JSONArray(event.tagIds.sorted()))
             val progress = event.progress
             if (progress.hasData) put("progress", JSONObject().apply {
                 progress.goalDays?.let { put("goalDays", it) }

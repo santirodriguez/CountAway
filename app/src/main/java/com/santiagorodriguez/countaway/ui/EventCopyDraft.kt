@@ -9,7 +9,7 @@ import java.time.Instant
 internal object EventCopyDraft {
     fun create(source: CountdownEvent, id: String, createdAt: Instant): CountdownEvent {
         require(id.isNotBlank() && id != source.id)
-        return source.copy(id = id, createdAt = createdAt, reminder = ReminderOption.OFF,
+        return source.copy(id = id, archived = false, createdAt = createdAt, reminder = ReminderOption.OFF,
             progress = CountUpProgress(goalDays = source.progress.goalDays))
     }
 }

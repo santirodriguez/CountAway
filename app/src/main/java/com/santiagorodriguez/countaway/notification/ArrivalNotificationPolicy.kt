@@ -9,11 +9,11 @@ import java.time.LocalDate
 
 object ArrivalNotificationPolicy {
     fun scheduledDate(event: CountdownEvent): LocalDate? =
-        if (event.countMode == CountMode.COUNT_UP) null else
+        if (event.archived || event.countMode == CountMode.COUNT_UP) null else
             scheduledDate(event.date, event.reminder)
 
     fun scheduledDate(event: CountdownEvent, today: LocalDate): LocalDate? =
-        if (event.countMode == CountMode.COUNT_UP) null else
+        if (event.archived || event.countMode == CountMode.COUNT_UP) null else
             scheduledDate(event.date, event.repeatRule, event.reminder, today)
 
     /** Timed reminders follow the event's civil date, never the phone's date abroad. */

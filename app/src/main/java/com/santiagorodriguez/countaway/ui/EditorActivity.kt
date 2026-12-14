@@ -268,6 +268,8 @@ class EditorActivity : BaseActivity() {
         }
         if (selectedCountMode == CountMode.COUNT_UP) selectedPreset = CountUpPreset.forStoredType(selectedType)
         if (!session.initialized) {
+            session.note = (existingEvent ?: copy)?.note
+            session.tagIds = (existingEvent ?: copy)?.tagIds.orEmpty()
             session.originalRevision = existingEvent?.let(EventRevision::of)
             // An unsaved copy is already meaningful content, even before the first edit.
             session.baselineRevision = if (duplicateEventId == null) currentDraft().revision() else null
@@ -1023,6 +1025,9 @@ class EditorActivity : BaseActivity() {
         )
         val event = CountdownEvent(
             id = existingEvent?.id ?: session.id,
+            tagIds = session.tagIds,
+            note = session.note,
+            archived = existingEvent?.archived ?: false,
             progress = if (allowProgress) progress else CountUpProgress(),
             title = title,
             date = selectedDate,
@@ -1280,6 +1285,8 @@ class EditorActivity : BaseActivity() {
         val id: String = state?.getString("draft_id") ?: UUID.randomUUID().toString()
         val createdAt: Instant = state?.getString("draft_created")?.let(Instant::parse) ?: Instant.now()
         var initialized = state?.getBoolean("basis_initialized") ?: false
+        var note = state?.getString("draft_note")
+        var tagIds = state?.getStringArrayList("draft_tags")?.toSet().orEmpty()
         var originalRevision = state?.getString("original_revision")
         var baselineRevision = state?.getString("baseline_revision")
         var deleting = state?.getBoolean("deleting") ?: false
@@ -1288,6 +1295,8 @@ class EditorActivity : BaseActivity() {
             state.putString("draft_id", id)
             state.putString("draft_created", createdAt.toString())
             state.putBoolean("basis_initialized", initialized)
+            state.putString("draft_note", note)
+            state.putStringArrayList("draft_tags", ArrayList(tagIds))
             state.putString("original_revision", originalRevision)
             state.putString("baseline_revision", baselineRevision)
             state.putBoolean("deleting", deleting)
