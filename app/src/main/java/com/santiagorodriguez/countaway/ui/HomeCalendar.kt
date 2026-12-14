@@ -169,7 +169,12 @@ internal class HomeCalendar(
                     contentDescription = listOfNotNull(day.format(full),
                         context.getString(R.string.month_today).takeIf { current },
                         context.getString(R.string.month_count, items.size)).joinToString(", ")
-                    if (selected || current) background = shape(if (selected) R.color.accent else R.color.surface, current)
+                    if (selected || current) {
+                        background = android.graphics.drawable.InsetDrawable(
+                            shape(if (selected) R.color.accent else R.color.surface, current), dp(2),
+                        )
+                        setPadding(0, 0, 0, 0)
+                    }
                     setTextColor(color(when {
                         selected -> R.color.on_accent
                         YearMonth.from(day) != requested -> R.color.secondary_text

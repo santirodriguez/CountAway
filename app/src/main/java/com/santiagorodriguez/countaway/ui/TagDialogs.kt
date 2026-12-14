@@ -7,11 +7,15 @@ import android.graphics.drawable.GradientDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
@@ -29,7 +33,7 @@ internal fun tagLabel(tags: List<EventTag>, limit: Int = 2): CharSequence = Span
         tag.color?.let {
             append("●")
             setSpan(ForegroundColorSpan(Color.parseColor(it)), length - 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            append(" ")
+            append("\u2002")
         }
         append(tag.name)
     }
@@ -48,6 +52,20 @@ internal class TagDialogs(
     private fun builder(title: Int) = AlertDialog.Builder(host).setTitle(title)
         .setNegativeButton(R.string.action_cancel, null)
 
+    private fun rows(labels: List<CharSequence>) =
+        object : ArrayAdapter<CharSequence>(host, android.R.layout.simple_list_item_1, labels) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = convertView as? TextView ?: TextView(parent.context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    minHeight = dp(48)
+                    setPadding(dp(20), dp(8), dp(20), dp(8))
+                    textSize = 15f
+                }
+                row.text = getItem(position)
+                return row
+            }
+        }
+
     fun filters(select: (String?, Boolean) -> Unit) {
         val counts = document.events.filterNot { it.archived }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
         val labels = mutableListOf<CharSequence>(text(R.string.org_all), text(R.string.org_untagged))
@@ -56,7 +74,7 @@ internal class TagDialogs(
         }
         labels.add(text(R.string.org_archived) + "  ·  " + document.events.count { it.archived })
         labels.add(text(R.string.upcoming_pin))
-        builder(R.string.org_filters).setItems(labels.toTypedArray()) { _, i ->
+        builder(R.string.org_filters).setAdapter(rows(labels)) { _, i ->
             when (i) {
                 0 -> select(null, false)
                 1 -> select(HomeEventSearch.UNTAGGED, false)
@@ -71,7 +89,7 @@ internal class TagDialogs(
     private fun manage() {
         if (tags.isEmpty()) return edit(null)
         val dialog = builder(R.string.org_manage)
-            .setItems(tags.map { tagLabel(listOf(it)) }.toTypedArray()) { _, i -> edit(tags[i]) }
+            .setAdapter(rows(tags.map { tagLabel(listOf(it)) })) { _, i -> edit(tags[i]) }
         if (tags.size < CountdownValidation.MAX_TAGS)
             dialog.setPositiveButton(R.string.org_create) { _, _ -> edit(null) }
         dialog.show()

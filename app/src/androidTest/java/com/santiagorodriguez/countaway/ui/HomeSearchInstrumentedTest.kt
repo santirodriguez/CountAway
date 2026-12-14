@@ -5,6 +5,10 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
@@ -120,6 +124,25 @@ class HomeSearchInstrumentedTest {
         } finally {
             repository.save(before)
             drain()
+        }
+    }
+
+    @Test fun untaggedFilterIsCompactAndClearsInOneTap() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            scenario.onActivity { it.findViewById<View>(R.id.homeFilter).performClick() }
+            onView(withText(R.string.org_untagged)).inRoot(isDialog()).perform(click())
+            drain()
+            scenario.onActivity {
+                val scope = it.findViewById<TextView>(R.id.homeScope)
+                assertEquals(View.VISIBLE, scope.visibility)
+                assertEquals(it.getString(R.string.org_untagged), scope.text.toString())
+                assertNotNull(scope.compoundDrawablesRelative[2])
+                assertTrue(scope.width < it.findViewById<View>(R.id.homeActions).width)
+                assertTrue(scope.height >= (48 * it.resources.displayMetrics.density).toInt())
+                scope.performClick()
+                assertEquals(View.GONE, scope.visibility)
+            }
         }
     }
 

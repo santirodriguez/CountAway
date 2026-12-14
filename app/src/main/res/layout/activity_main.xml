@@ -36,6 +36,21 @@
             android:textAllCaps="false"
             android:textSize="14sp" />
 
+        <TextView
+            android:id="@+id/themeButton"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minHeight="48dp"
+            android:background="@drawable/icon_button"
+            android:contentDescription="@string/theme_switch_to_light"
+            android:focusable="true"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:text="☀"
+            android:textColor="@color/foreground"
+            android:textSize="18sp" />
+
         <Space
             android:layout_width="0dp"
             android:layout_height="1dp"
@@ -51,21 +66,6 @@
             android:padding="12dp"
             android:src="@drawable/ic_home_search"
             android:tint="@color/foreground" />
-
-        <TextView
-            android:id="@+id/themeButton"
-            android:layout_width="48dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:minHeight="48dp"
-            android:background="@drawable/icon_button"
-            android:contentDescription="@string/theme_switch_to_light"
-            android:focusable="true"
-            android:fontFamily="sans-serif"
-            android:gravity="center"
-            android:text="☀"
-            android:textColor="@color/foreground"
-            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/aboutButton"
@@ -133,12 +133,11 @@
     <ImageView
         android:id="@+id/homeBrandLogo"
         android:layout_width="206dp"
-        android:layout_height="88dp"
+        android:layout_height="108dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="4dp"
         android:adjustViewBounds="true"
         android:contentDescription="@string/app_logo_content_description"
-        android:padding="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/brand_logo" />
 
@@ -155,7 +154,9 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             android:layout_marginEnd="4dp"
-            android:paddingHorizontal="3dp"
+            android:background="@drawable/home_selector"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
             android:textSize="14sp"
             android:text="@string/month_list" />
         <Button
@@ -166,7 +167,9 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             android:layout_marginEnd="4dp"
-            android:paddingHorizontal="3dp"
+            android:background="@drawable/home_selector"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
             android:textSize="14sp"
             android:text="@string/month_calendar" />
         <Button
@@ -176,14 +179,25 @@
             android:layout_weight="1"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:paddingHorizontal="3dp"
+            android:background="@drawable/home_selector"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
             android:textSize="14sp"
             android:text="@string/org_filters" />
     </LinearLayout>
     <Button
         android:id="@+id/homeScope"
         style="@style/Widget.CountAway.Button.Secondary"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/home_selector"
+        android:drawablePadding="8dp"
+        android:drawableTint="@color/accent_text"
+        android:minWidth="0dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:textColor="@color/accent_text"
+        android:textSize="14sp"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
         android:ellipsize="end"

@@ -888,6 +888,7 @@ class EditorActivity : BaseActivity() {
             // narrow fallback to commit an old time.
             var textEdited = false
             val minuteInputId = picker.resources.getIdentifier("input_minute", "id", "android")
+            var minuteDraft: String? = null
             fun watchTimeInput(view: View) {
                 if (view is EditText) {
                     view.addTextChangedListener(object : TextWatcher {
@@ -899,6 +900,8 @@ class EditorActivity : BaseActivity() {
                         ) {
                             if (view.hasFocus()) {
                                 textEdited = true
+                                // Ignore native rebinds after focus moves to OK.
+                                if (view.id == minuteInputId && view.isShown) minuteDraft = text?.toString()
                             }
                         }
                         override fun afterTextChanged(text: Editable?) = Unit
@@ -910,6 +913,11 @@ class EditorActivity : BaseActivity() {
                 }
             }
             watchTimeInput(picker)
+            val minuteInput = picker.findViewById<EditText>(minuteInputId)
+            // A return to the dial discards the keyboard draft.
+            picker.viewTreeObserver.addOnGlobalLayoutListener {
+                if (minuteInput?.isShown != true) minuteDraft = null
+            }
             // Initial touch focus on OK stabilized the restored 12-hour clock.
             // Restore normal button touch behavior before editing: touching OK
             // must not steal focus from typed input before validation runs.
@@ -922,7 +930,6 @@ class EditorActivity : BaseActivity() {
                 // resulting time before focus loss can restore an older value.
                 // The clock delegate validates the hour first, which can refresh
                 // the minute field. Preserve a pending keyboard edit before that.
-                val minuteInput = picker.findViewById<EditText>(minuteInputId)
                 val keyboardVisible = minuteInput?.isShown == true
                 // A validated, untouched clock already contains the time shown to the user.
                 if (!keyboardVisible && !textEdited && validatedInitialTime &&
@@ -932,7 +939,8 @@ class EditorActivity : BaseActivity() {
                     dialog.dismiss()
                     return@setOnClickListener
                 }
-                val minuteText = minuteInput?.takeIf { keyboardVisible }?.text?.toString()
+                val minuteText = if (keyboardVisible) minuteDraft ?: minuteInput?.text?.toString() else null
+                if (minuteDraft == "") return@setOnClickListener
                 val minute = minuteText?.takeIf(String::isNotEmpty)?.let(TimePickerCommitPolicy::parseMinute)
                 val validBeforeFocusLoss = picker.validateInput()
                 if (!minuteText.isNullOrEmpty() && minute == null) return@setOnClickListener

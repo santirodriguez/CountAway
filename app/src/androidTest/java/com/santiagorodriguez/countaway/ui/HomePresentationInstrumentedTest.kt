@@ -273,7 +273,10 @@ class HomePresentationInstrumentedTest {
             measure(context, actions, 280)
             val search = actions.findViewById<View>(R.id.homeSearchButton)
             assertEquals(dp(context, 48), search.width)
-            assertTrue(search.right <= actions.findViewById<View>(R.id.themeButton).left)
+            val theme = actions.findViewById<View>(R.id.themeButton)
+            assertTrue(actions.findViewById<View>(R.id.languageButton).right <= theme.left)
+            assertTrue(theme.right < search.left)
+            assertTrue(search.right <= actions.findViewById<View>(R.id.aboutButton).left)
 
             val row = home.findViewById<LinearLayout>(R.id.homeSearchRow)
             val close = row.findViewById<View>(R.id.homeSearchClose)

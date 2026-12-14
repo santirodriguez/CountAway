@@ -409,7 +409,11 @@ class MainActivity : BaseActivity() {
             else -> filterId?.let { names[it] }
         }
         scope.visibility = if (label != null || onlyArchived) View.VISIBLE else View.GONE
-        scope.text = if (label != null) "$label  ×" else getString(R.string.org_archived)
+        val activeTag = document.tags.firstOrNull { !archive && it.id == filterId }
+        scope.text = activeTag?.let { tagLabel(listOf(it)) } ?: label ?: getString(R.string.org_archived)
+        scope.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0, 0, if (label != null) R.drawable.ic_home_search_clear else 0, 0,
+        )
         scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
         scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
         val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
