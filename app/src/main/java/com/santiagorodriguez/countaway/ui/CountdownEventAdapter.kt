@@ -306,7 +306,8 @@ class CountdownEventAdapter(
                 super.onInitializeAccessibilityNodeInfo(host, info)
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction(
                     AccessibilityNodeInfo.ACTION_LONG_CLICK,
-                    context.getString(R.string.widget_add_accessibility_action),
+                    context.getString(if (event.archived) R.string.event_action_edit
+                        else R.string.widget_add_accessibility_action),
                 ))
             }
             override fun performAccessibilityAction(host: View, actionId: Int, arguments: Bundle?): Boolean {

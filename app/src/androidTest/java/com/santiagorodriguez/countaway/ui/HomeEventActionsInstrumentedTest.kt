@@ -199,7 +199,13 @@ class HomeEventActionsInstrumentedTest {
             archive()
             onView(withId(R.id.homeScope)).perform(click())
             drain()
-            scenario.onActivity { actionButton(it).performClick() }
+            scenario.onActivity { activity ->
+                val row = activity.findViewById<ListView>(R.id.countdownList).getChildAt(0)
+                val labels = row.createAccessibilityNodeInfo().actionList.map { it.label?.toString() }
+                assertFalse(activity.getString(R.string.widget_add_accessibility_action) in labels)
+                assertTrue(activity.getString(R.string.event_action_edit) in labels)
+                actionButton(activity).performClick()
+            }
             onView(withId(R.id.home_event_archive)).perform(click())
             drain()
             assertEquals(listOf(source), events())
