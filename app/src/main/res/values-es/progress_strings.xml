@@ -1,6 +1,9 @@
 <resources>
     <string name="progress_title">Progreso</string>
-    <string name="progress_goal">Meta en días (dejá vacío para quitarla)</string>
+    <string name="progress_goal">Meta en días</string>
+    <string name="progress_custom">Personalizada</string>
+    <string name="progress_remove">Quitar meta</string>
+    <string name="progress_best">Mejor período</string>
     <string name="progress_toward_goal">%1$d de %2$d días</string>
     <string name="progress_history_title">Historial de reinicios</string>
     <string name="progress_record">Registrar los próximos reinicios</string>

@@ -21,7 +21,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.Spinner
@@ -91,7 +91,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var temporalInvalidationController: TemporalInvalidationController
     private lateinit var progressSection: View
     private lateinit var goalInput: EditText
-    private lateinit var recordResets: CheckBox
+    private lateinit var recordResets: Switch
     private var existingEvent: CountdownEvent? = null
     private var selectedDate: LocalDate = CountdownTime.snapshot().today.plusDays(1)
     private var selectedTime: LocalTime? = null
@@ -167,7 +167,8 @@ class EditorActivity : BaseActivity() {
         reminderSpinner = findViewById(R.id.reminderSpinner)
         scheduleSummary = findViewById(R.id.editorScheduleSummary)
         progressSection = findViewById(R.id.editorProgressSection)
-        goalInput = findViewById(R.id.editorGoalInput)
+        goalInput = findViewById(R.id.progressGoalInput)
+        bindGoalControls(goalInput)
         recordResets = findViewById(R.id.editorRecordResets)
         registerBackCallback()
         temporalInvalidationController = TemporalInvalidationController(this) { snapshot ->
@@ -755,7 +756,7 @@ class EditorActivity : BaseActivity() {
         if (editorBusy || timeDialog?.isShowing == true) return
         dialogFocus.capture(timeButton)
         val now = CountdownTime.snapshot()
-        val starting = selectedTime ?: now.now.toLocalTime()
+        val starting = (selectedTime ?: now.now.toLocalTime()).withSecond(0).withNano(0)
         fun accept(hour: Int, minute: Int) {
             selectedTime = LocalTime.of(hour, minute)
             selectedTimeZone = selectedTimeZone ?: now.zone
@@ -793,7 +794,6 @@ class EditorActivity : BaseActivity() {
             // narrow fallback to commit an old time.
             var textEdited = false
             val minuteInputId = picker.resources.getIdentifier("input_minute", "id", "android")
-            var typedMinute: String? = null
             fun watchTimeInput(view: View) {
                 if (view is EditText) {
                     view.addTextChangedListener(object : TextWatcher {
@@ -805,7 +805,6 @@ class EditorActivity : BaseActivity() {
                         ) {
                             if (view.hasFocus()) {
                                 textEdited = true
-                                if (view.id == minuteInputId) typedMinute = text?.toString()
                             }
                         }
                         override fun afterTextChanged(text: Editable?) = Unit
@@ -830,11 +829,28 @@ class EditorActivity : BaseActivity() {
                 // The clock delegate validates the hour first, which can refresh
                 // the minute field. Preserve a pending keyboard edit before that.
                 val minuteInput = picker.findViewById<EditText>(minuteInputId)
-                val minuteText = typedMinute?.takeIf { minuteInput?.isShown == true }
+                val keyboardVisible = minuteInput?.isShown == true
+                // A validated, untouched clock already contains the time shown to the user.
+                if (!keyboardVisible && !textEdited && validatedInitialTime &&
+                    picker.hour == starting.hour && picker.minute == starting.minute
+                ) {
+                    accept(starting.hour, starting.minute)
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
+                val minuteText = minuteInput?.takeIf { keyboardVisible }?.text?.toString()
                 val minute = minuteText?.takeIf(String::isNotEmpty)?.let(TimePickerCommitPolicy::parseMinute)
                 val validBeforeFocusLoss = picker.validateInput()
                 if (!minuteText.isNullOrEmpty() && minute == null) return@setOnClickListener
                 val proposed = LocalTime.of(picker.hour, minute ?: picker.minute)
+                // In keyboard mode validate the visible draft once. Clearing focus
+                // rebinds the clock delegate and can discard the confirmed minute.
+                if (keyboardVisible) {
+                    if (!validBeforeFocusLoss) return@setOnClickListener
+                    accept(proposed.hour, proposed.minute)
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
                 if (picker.findFocus() is EditText) picker.clearFocus()
                 val validAfterFocusLoss = picker.validateInput()
                 if (!TimePickerCommitPolicy.canAccept(

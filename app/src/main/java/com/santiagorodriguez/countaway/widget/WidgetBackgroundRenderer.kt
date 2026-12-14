@@ -8,9 +8,22 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.LinearGradient
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.widget.RemoteViews
+import com.santiagorodriguez.countaway.R
 import kotlin.math.roundToInt
 
 object WidgetBackgroundRenderer {
+    internal fun applySolid(views: RemoteViews, imageId: Int, solidColor: Int?): Boolean {
+        // A transparent filter in SRC_ATOP mode restores the preset when a host reuses its views.
+        views.setInt(imageId, "setColorFilter", solidColor ?: Color.TRANSPARENT)
+        if (solidColor == null) return false
+        views.setImageViewResource(imageId, R.drawable.widget_background_solid)
+        return true
+    }
+
     internal fun renderShareRidge(
         dark: Boolean,
         sizePx: Int,
@@ -101,9 +114,9 @@ object WidgetBackgroundRenderer {
         hideHorizonDisc: Boolean,
     ) {
         when (background) {
-            WidgetBackground.MIST -> drawMist(canvas, dark, width, height, density)
+            WidgetBackground.MIST -> drawMist(canvas, dark, width, height)
             WidgetBackground.HORIZON -> drawHorizon(canvas, dark, width, height, density, hideHorizonDisc)
-            WidgetBackground.FOREST -> drawForest(canvas, dark, width, height, density)
+            WidgetBackground.FOREST -> drawForest(canvas, dark, width, height)
             WidgetBackground.SUNSET -> drawSunset(canvas, dark, width, height, density)
             WidgetBackground.PULSE -> drawPulse(canvas, dark, width, height, density)
             WidgetBackground.BREEZE -> drawBreeze(canvas, dark, width, height, density)
@@ -112,37 +125,28 @@ object WidgetBackgroundRenderer {
         }
     }
 
-    private fun drawMist(
-        canvas: Canvas,
-        dark: Boolean,
-        width: Float,
-        height: Float,
-        density: Float,
-    ) {
-        val color = if (dark) Color.rgb(203, 226, 238) else Color.rgb(93, 126, 145)
-        val stroke = accentStroke(width, height, density)
-        val bands = arrayOf(
-            floatArrayOf(0.10f, 0.57f, 0.86f, 0.57f, 18f),
-            floatArrayOf(-0.04f, 0.70f, 0.70f, 0.70f, 13f),
-            floatArrayOf(0.22f, 0.82f, 1.05f, 0.82f, 10f),
-        )
-        bands.forEachIndexed { index, band ->
-            val path = Path().apply {
-                moveTo(width * band[0], height * band[1])
-                cubicTo(
-                    width * 0.32f, height * (band[1] - 0.035f),
-                    width * 0.55f, height * (band[1] + 0.025f),
-                    width * band[2], height * band[3],
-                )
+    private fun drawMist(canvas: Canvas, dark: Boolean, width: Float, height: Float) {
+        val tint = if (dark) 0x00B5DBF5 else 0x005383A1
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = RadialGradient(width * .89f, height * .18f, minOf(width, height) * .72f,
+            if (dark) 0x305FC2E8 else 0x76FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+        canvas.drawPaint(paint)
+        for (layer in 0..2) {
+            val y = height * (.54f + layer * .15f)
+            val bank = Path().apply {
+                moveTo(0f, y)
+                cubicTo(width * .28f, y - height * .23f, width * .62f, y + height * .22f,
+                    width, y - height * .08f)
+                lineTo(width, height)
+                lineTo(0f, height)
+                close()
             }
-            canvas.drawPath(
-                path,
-                accentPaint(
-                    color,
-                    (band[4].toInt() + if (dark) 2 else 0).coerceAtMost(24),
-                    stroke * (1.5f - index * 0.18f),
-                ),
-            )
+            paint.shader = LinearGradient(0f, y - height * .12f, 0f, y + height * .23f,
+                tint or ((24 + layer * 5) shl 24), tint, Shader.TileMode.CLAMP)
+            canvas.save()
+            if (layer == 1) canvas.scale(-1f, 1f, width / 2, height / 2)
+            canvas.drawPath(bank, paint)
+            canvas.restore()
         }
     }
 
@@ -162,14 +166,27 @@ object WidgetBackgroundRenderer {
         val discX = width * if (dark) 0.79f else 0.73f
         val discY = height * if (dark) 0.63f else 0.72f
 
-        // The compact timed clock needs this area for four-digit total hours.
-        // Classic widgets and non-compact timed widgets retain the original art.
+        val hills = Path().apply {
+            moveTo(0f, horizonY)
+            quadTo(width * .18f, height * .54f, width * .42f, height * .72f)
+            cubicTo(width * .58f, height * .81f, width * .87f, height * .55f, width, height * .67f)
+            lineTo(width, horizonY)
+            close()
+        }
+        canvas.drawPath(hills, fillPaint(horizonColor, if (dark) 14 else 12))
+        // Keep the compact clock clear of both the disc and its reflection.
         if (!hideDisc) {
+            for (i in 0..2) {
+                val y = horizonY + height * (.035f + i * .045f)
+                val half = discRadius * (1f - .27f * i)
+                canvas.drawLine(discX - half, y, discX + half, y,
+                    accentPaint(celestialColor, 38 - 8 * i, stroke))
+            }
             canvas.drawCircle(
                 discX,
                 discY,
                 discRadius,
-                fillPaint(celestialColor, if (dark) 26 else 20),
+                fillPaint(celestialColor, if (dark) 38 else 35),
             )
         }
         canvas.drawLine(
@@ -241,39 +258,47 @@ object WidgetBackgroundRenderer {
         )
     }
 
-    private fun drawForest(
-        canvas: Canvas,
-        dark: Boolean,
-        width: Float,
-        height: Float,
-        density: Float,
-    ) {
-        val color = if (dark) Color.rgb(168, 230, 196) else Color.rgb(11, 82, 62)
-        val stroke = accentStroke(width, height, density)
-        val yBases = floatArrayOf(0.64f, 0.75f, 0.86f)
-
-        yBases.forEachIndexed { index, y ->
-            val path = Path().apply {
-                moveTo(-width * 0.05f, height * y)
-                cubicTo(
-                    width * 0.12f, height * (y - 0.15f),
-                    width * 0.26f, height * (y + 0.07f),
-                    width * 0.43f, height * (y - 0.04f),
-                )
-                cubicTo(
-                    width * 0.61f, height * (y - 0.14f),
-                    width * 0.76f, height * (y + 0.06f),
-                    width * 1.05f, height * (y - 0.08f),
-                )
+    private fun drawForest(canvas: Canvas, dark: Boolean, width: Float, height: Float) {
+        // Keep tree proportions independent of the host aspect ratio.
+        val scale = minOf(height, width * 1.25f)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = RadialGradient(width * .75f, height * .64f, scale * .58f,
+            if (dark) 0x287BDBA9 else 0x68FFF7D7, 0x00FFF7D7, Shader.TileMode.CLAMP)
+        canvas.drawPaint(paint)
+        paint.shader = null
+        val sizes = floatArrayOf(.72f, 1f, .59f, .83f, .66f, .94f, .53f)
+        for (layer in 0..2) {
+            val step = scale * (.052f + layer * .037f)
+            val base = height - scale * (.16f - layer * .08f)
+            val trees = Path()
+            val count = (width / step).toInt().coerceAtMost(120) + 1
+            for (i in 0..count) {
+                val x = width * i / count
+                val edge = kotlin.math.abs(2f * x / width - 1f)
+                val h = scale * (.13f + layer * .07f + edge * edge * .22f) *
+                    sizes[(i + layer * 3) % sizes.size]
+                val top = base - h
+                trees.moveTo(x, top)
+                for (tier in 1..4) {
+                    val y = top + h * (.18f + tier * .19f)
+                    val spread = h * (.048f + tier * .041f)
+                    trees.lineTo(x + spread, y)
+                    trees.lineTo(x + spread * .43f, y - h * .04f)
+                }
+                trees.lineTo(x + h * .028f, base)
+                trees.lineTo(x - h * .028f, base)
+                for (tier in 4 downTo 1) {
+                    val y = top + h * (.18f + tier * .19f)
+                    val spread = h * (.048f + tier * .041f)
+                    trees.lineTo(x - spread * .43f, y - h * .04f)
+                    trees.lineTo(x - spread, y)
+                }
+                trees.close()
             }
-            canvas.drawPath(
-                path,
-                accentPaint(
-                    color,
-                    if (dark) 21 + index * 5 else 16 + index * 4,
-                    stroke * (0.84f + index * 0.10f),
-                ),
-            )
+            trees.addRect(0f, base, width, height, Path.Direction.CW)
+            paint.color = if (dark && layer == 0) 0xFFA6E3C3.toInt() else 0xFF032F24.toInt()
+            paint.alpha = if (dark) 28 + layer * 45 else 12 + layer * 9
+            canvas.drawPath(trees, paint)
         }
     }
 
@@ -290,7 +315,12 @@ object WidgetBackgroundRenderer {
         val centerY = height * 0.22f
         val baseRadius = minOf(width, height) * 0.17f
 
-        floatArrayOf(1f, 1.65f, 2.35f).forEachIndexed { index, multiplier ->
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(centerX, centerY, baseRadius * 2.5f,
+                if (dark) 0x24CC88FF else 0x22EC75B9, 0x00CC88FF, Shader.TileMode.CLAMP)
+        }
+        canvas.drawCircle(centerX, centerY, baseRadius * 2.5f, glow)
+        floatArrayOf(.82f, 1.58f, 2.42f).forEachIndexed { index, multiplier ->
             val radius = baseRadius * multiplier
             canvas.drawArc(
                 RectF(centerX - radius, centerY - radius, centerX + radius, centerY + radius),
@@ -299,8 +329,8 @@ object WidgetBackgroundRenderer {
                 false,
                 accentPaint(
                     color,
-                    if (dark) 34 - index * 5 else 26 - index * 4,
-                    stroke,
+                    if (dark) 37 - index * 7 else 26 - index * 5,
+                    stroke * (1.42f - .32f * index),
                 ),
             )
         }

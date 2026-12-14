@@ -74,54 +74,113 @@
             </LinearLayout>
         </LinearLayout>
 
-        <RadioGroup
+        <LinearLayout
             android:id="@+id/widgetPinSetupFamily"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="vertical">
 
-            <RadioButton
-                android:id="@+id/widgetPinSetupDays"
+            <LinearLayout
+                android:id="@+id/widgetPinSetupDaysRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/widget_home_days"
-                android:textColor="@color/foreground" />
+                android:gravity="center_vertical">
 
-            <RadioButton
-                android:id="@+id/widgetPinSetupTime"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/widget_home_time"
-                android:textColor="@color/foreground" />
+                <RadioButton
+                    android:id="@+id/widgetPinSetupDays"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="@string/widget_home_days"
+                    android:textColor="@color/foreground" />
 
-            <RadioButton
-                android:id="@+id/widgetPinSetupHours"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/widget_only_hours"
-                android:textColor="@color/foreground" />
-            <RadioButton
-                android:id="@+id/widgetPinSetupCounter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/widget_full_counter"
-                android:textColor="@color/foreground" />
-        </RadioGroup>
+                <ImageButton
+                    android:id="@+id/widgetPinSetupDaysInfo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_backup_info"
+                    android:tint="@color/foreground" />
+            </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/widgetFormatInfo"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="end"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/widget_format_info"
-            android:src="@drawable/ic_backup_info"
-            android:tint="@color/foreground" />
+            <LinearLayout
+                android:id="@+id/widgetPinSetupTimeRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+
+                <RadioButton
+                    android:id="@+id/widgetPinSetupTime"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="@string/widget_home_time"
+                    android:textColor="@color/foreground" />
+
+                <ImageButton
+                    android:id="@+id/widgetPinSetupTimeInfo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_backup_info"
+                    android:tint="@color/foreground" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widgetPinSetupHoursRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+
+                <RadioButton
+                    android:id="@+id/widgetPinSetupHours"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="@string/widget_only_hours"
+                    android:textColor="@color/foreground" />
+
+                <ImageButton
+                    android:id="@+id/widgetPinSetupHoursInfo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_backup_info"
+                    android:tint="@color/foreground" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widgetPinSetupCounterRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+
+                <RadioButton
+                    android:id="@+id/widgetPinSetupCounter"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="@string/widget_full_counter"
+                    android:textColor="@color/foreground" />
+
+                <ImageButton
+                    android:id="@+id/widgetPinSetupCounterInfo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_backup_info"
+                    android:tint="@color/foreground" />
+            </LinearLayout>
+        </LinearLayout>
 
         <Button
             android:id="@+id/widgetPinSetupEditEvent"
@@ -135,9 +194,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
+            android:gravity="center"
             android:text="@string/widget_preview_label"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/foreground"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widgetPinSetupStyleSummary"
@@ -162,8 +223,8 @@
                 android:layout_gravity="center" />
             <FrameLayout
                 android:id="@+id/widgetPinSetupTimeFrame"
-                android:layout_width="150dp"
-                android:layout_height="50dp"
+                android:layout_width="180dp"
+                android:layout_height="96dp"
                 android:layout_gravity="center"
                 android:visibility="gone" />
         </FrameLayout>
@@ -179,92 +240,96 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
             android:text="@string/widget_home_resize_hint"
             android:textColor="@color/secondary_text"
             android:textSize="12sp" />
 
-        <Button
-            android:id="@+id/widgetPinSetupEditExisting"
-            style="@style/Widget.CountAway.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_home_edit_existing"
-            android:visibility="gone" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/widget_background_label"
-            android:labelFor="@id/widgetPinSetupBackgroundRows"
-            android:textColor="@color/foreground"
-            android:textSize="14sp" />
 
         <LinearLayout
-            android:id="@+id/widgetPinSetupBackgroundRows"
+            android:id="@+id/widgetCustomization"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="vertical" />
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/widget_appearance_label"
-            android:labelFor="@id/widgetPinSetupAppearanceGroup"
-            android:textColor="@color/foreground"
-            android:textSize="14sp" />
+            <include layout="@layout/widget_style_header" />
 
-        <RadioGroup
-            android:id="@+id/widgetPinSetupAppearanceGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/control_surface"
-            android:orientation="horizontal"
-            android:padding="6dp">
-
-            <RadioButton
-                android:id="@+id/widgetPinSetupAppearanceSystem"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:id="@+id/widgetCustomizeOptions"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/widget_appearance_system"
-                android:textColor="@color/foreground" />
+                android:orientation="vertical"
+                android:background="@drawable/surface_card"
+                android:layout_marginTop="4dp"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
 
-            <RadioButton
-                android:id="@+id/widgetPinSetupAppearanceLight"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/widget_appearance_light"
-                android:textColor="@color/foreground" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/widget_appearance_label"
+                    android:labelFor="@id/widgetPinSetupAppearanceGroup"
+                    android:textColor="@color/foreground"
+                    android:textSize="14sp" />
 
-            <RadioButton
-                android:id="@+id/widgetPinSetupAppearanceDark"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/widget_appearance_dark"
-                android:textColor="@color/foreground" />
-        </RadioGroup>
+                <RadioGroup
+                    android:id="@+id/widgetPinSetupAppearanceGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/control_surface"
+                    android:orientation="horizontal"
+                    android:padding="6dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="@string/widget_pin_setup_system_hint"
-            android:textColor="@color/secondary_text"
-            android:textSize="12sp" />
+                    <RadioButton
+                        android:id="@+id/widgetPinSetupAppearanceSystem"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:drawableTop="@drawable/ic_theme_device"
+                        android:text="@string/widget_appearance_system"
+                        android:textColor="@color/foreground" />
+
+                    <RadioButton
+                        android:id="@+id/widgetPinSetupAppearanceLight"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:drawableTop="@drawable/ic_theme_sun"
+                        android:text="@string/widget_appearance_light"
+                        android:textColor="@color/foreground" />
+
+                    <RadioButton
+                        android:id="@+id/widgetPinSetupAppearanceDark"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:drawableTop="@drawable/ic_theme_moon"
+                        android:text="@string/widget_appearance_dark"
+                        android:textColor="@color/foreground" />
+                </RadioGroup>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="@string/widget_pin_setup_system_hint"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="12sp" />
+
+                <include layout="@layout/widget_customization" />
+            </LinearLayout>
+        </LinearLayout>
 
         <Button
             android:id="@+id/widgetPinSetupAddButton"

@@ -1,0 +1,78 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout
+        android:id="@+id/progressPresets"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/progressPresetWeek"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:background="@drawable/preset_choice_background"
+            android:minHeight="48dp"
+            android:paddingHorizontal="4dp" />
+
+        <Button
+            android:id="@+id/progressPresetMonth"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:background="@drawable/preset_choice_background"
+            android:minHeight="48dp"
+            android:paddingHorizontal="4dp" />
+
+        <Button
+            android:id="@+id/progressPresetHundred"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:background="@drawable/preset_choice_background"
+            android:minHeight="48dp"
+            android:paddingHorizontal="4dp" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/progressGoalInput"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:background="@drawable/control_surface"
+            android:hint="@string/progress_custom"
+            android:inputType="number"
+            android:maxLength="5"
+            android:minHeight="48dp"
+            android:paddingHorizontal="12dp"
+            android:saveEnabled="false"
+            android:singleLine="true"
+            android:textColor="@color/foreground"
+            android:textColorHint="@color/secondary_text"
+            android:textSize="16sp" />
+
+        <ImageButton
+            android:id="@+id/removeGoal"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="@string/progress_remove"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:tint="@color/secondary_text"
+            android:src="@drawable/ic_home_search_clear" />
+    </LinearLayout>
+</merge>

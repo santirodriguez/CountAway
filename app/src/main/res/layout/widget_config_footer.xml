@@ -14,59 +14,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="@string/widget_appearance_label"
-            android:labelFor="@id/widgetAppearanceSpinner"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/control_surface">
-
-            <Spinner
-                android:id="@+id/widgetAppearanceSpinner"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:background="@android:color/transparent"
-                android:paddingStart="14dp"
-                android:paddingEnd="8dp"
-                android:spinnerMode="dropdown" />
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="@string/widget_background_label"
-            android:labelFor="@id/widgetBackgroundSpinner"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/control_surface">
-
-            <Spinner
-                android:id="@+id/widgetBackgroundSpinner"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:background="@android:color/transparent"
-                android:paddingStart="14dp"
-                android:paddingEnd="8dp"
-                android:spinnerMode="dropdown" />
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:gravity="center"
             android:text="@string/widget_preview_label"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/foreground"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widgetStyleSummary"
@@ -90,6 +42,58 @@
                 android:layout_height="100dp"
                 android:layout_gravity="center" />
         </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/widgetCustomization"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
+
+            <include layout="@layout/widget_style_header" />
+
+            <LinearLayout
+                android:id="@+id/widgetCustomizeOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/surface_card"
+                android:layout_marginTop="4dp"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/widget_appearance_label"
+                    android:labelFor="@id/widgetAppearanceSpinner"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="13sp" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/control_surface">
+
+                    <Spinner
+                        android:id="@+id/widgetAppearanceSpinner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="52dp"
+                        android:background="@drawable/widget_picker_anchor"
+                        android:popupBackground="@drawable/control_surface"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="32dp"
+                        android:prompt="@string/widget_appearance_label"
+                        android:spinnerMode="dialog" />
+                </FrameLayout>
+
+                <include layout="@layout/widget_customization" />
+            </LinearLayout>
+        </LinearLayout>
 
         <Button
             android:id="@+id/widgetSaveButton"

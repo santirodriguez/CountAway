@@ -143,8 +143,8 @@ class HomePresentationInstrumentedTest {
                 val header = row.findViewById<TextView>(R.id.eventSectionLabel)
                 assertEquals(View.VISIBLE, header.visibility)
                 assertEquals(labels[index], header.text.toString())
-                assertTrue("Section header became visually heavy", header.textSize <= 9f * context.resources.displayMetrics.scaledDensity + 0.6f)
-                assertTrue("Section cap exceeded compact budget", row.paddingTop <= dp(context, 30))
+                assertEquals(11f * context.resources.displayMetrics.scaledDensity, header.textSize, 0.6f)
+                assertTrue("Section cap exceeded compact budget", row.paddingTop <= dp(context, 35) && header.bottom < row.paddingTop)
             }
             measure(context, list, 411)
             capture(list, "home-sections-$language")
@@ -262,6 +262,32 @@ class HomePresentationInstrumentedTest {
             if (line < layout.lineCount - 1 && end in 1 until view.text.length) {
                 assertFalse("Word split: ${view.text}", view.text[end - 1].isLetterOrDigit() && view.text[end].isLetterOrDigit())
             }
+        }
+    }
+
+    @Test fun homeSearchBarFitsNarrowScreensAndLargeText() = instrumentation.runOnMainSync {
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            val context = localized("es", scale, dark)
+            val home = android.view.LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+            val actions = home.findViewById<LinearLayout>(R.id.homeActions)
+            measure(context, actions, 280)
+            val search = actions.findViewById<View>(R.id.homeSearchButton)
+            assertEquals(dp(context, 48), search.width)
+            assertTrue(search.right <= actions.findViewById<View>(R.id.themeButton).left)
+
+            val row = home.findViewById<LinearLayout>(R.id.homeSearchRow)
+            val close = row.findViewById<View>(R.id.homeSearchClose)
+            val clear = row.findViewById<View>(R.id.homeSearchClear)
+            val input = row.findViewById<android.widget.EditText>(R.id.homeSearchInput)
+            row.visibility = View.VISIBLE
+            clear.visibility = View.VISIBLE
+            input.setText("Viaje a Roma")
+            measure(context, row, 280)
+            assertEquals(dp(context, 48), close.width)
+            assertEquals(dp(context, 48), clear.width)
+            assertTrue(input.width >= dp(context, 170))
+            assertTrue(close.right <= input.left && input.right <= clear.left)
+            capture(row, "home-search-320-${if (dark) "dark" else "light"}-scale$scale")
         }
     }
 

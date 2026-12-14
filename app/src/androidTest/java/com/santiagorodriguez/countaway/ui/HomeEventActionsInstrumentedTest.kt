@@ -13,7 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ListView
@@ -159,6 +159,20 @@ class HomeEventActionsInstrumentedTest {
             assertEquals(1, edits)
             assertEquals(2, widgets)
             assertEquals(1, menus)
+        }
+    }
+
+    @Test fun firstHoldAfterHomeLaunchOpensTheSelectedWidget() = isolated {
+        val source = fixture()
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
+            drain()
+            onView(withId(R.id.eventTitle)).perform(androidx.test.espresso.action.ViewActions.longClick())
+            drain()
+            onView(withId(R.id.widgetPinSetupEventTitle)).check(matches(withText(source.title)))
+            androidx.test.espresso.Espresso.pressBack()
+            drain()
+            onView(withId(R.id.eventTitle)).check(matches(isDisplayed()))
         }
     }
 
@@ -525,14 +539,14 @@ class HomeEventActionsInstrumentedTest {
             scenario.onActivity {
                 assertEquals(View.VISIBLE, it.findViewById<View>(R.id.editorProgressSection).visibility)
                 it.findViewById<EditText>(R.id.titleInput).setText("Progress on creation")
-                it.findViewById<EditText>(R.id.editorGoalInput).setText("30")
-                it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked = true
+                it.findViewById<EditText>(R.id.progressGoalInput).setText("30")
+                it.findViewById<Switch>(R.id.editorRecordResets).isChecked = true
             }
             scenario.recreate()
             drain()
             scenario.onActivity {
-                assertEquals("30", it.findViewById<EditText>(R.id.editorGoalInput).text.toString())
-                assertTrue(it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked)
+                assertEquals("30", it.findViewById<EditText>(R.id.progressGoalInput).text.toString())
+                assertTrue(it.findViewById<Switch>(R.id.editorRecordResets).isChecked)
                 it.findViewById<Button>(R.id.saveButton).performClick()
             }
             drain()
@@ -547,8 +561,8 @@ class HomeEventActionsInstrumentedTest {
         ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
             drain()
             scenario.onActivity {
-                val input = it.findViewById<EditText>(R.id.editorGoalInput)
-                val recording = it.findViewById<CheckBox>(R.id.editorRecordResets)
+                val input = it.findViewById<EditText>(R.id.progressGoalInput)
+                val recording = it.findViewById<Switch>(R.id.editorRecordResets)
                 val save = it.findViewById<Button>(R.id.saveButton)
                 assertEquals("30", input.text.toString())
                 assertTrue(recording.isChecked)
@@ -558,8 +572,8 @@ class HomeEventActionsInstrumentedTest {
             }
             assertEquals(listOf(existing), events())
             scenario.onActivity {
-                it.findViewById<EditText>(R.id.editorGoalInput).setText("")
-                it.findViewById<CheckBox>(R.id.editorRecordResets).isChecked = false
+                it.findViewById<EditText>(R.id.progressGoalInput).setText("")
+                it.findViewById<Switch>(R.id.editorRecordResets).isChecked = false
                 it.findViewById<Button>(R.id.saveButton).performClick()
             }
             drain()

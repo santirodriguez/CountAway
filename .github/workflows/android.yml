@@ -121,7 +121,9 @@ jobs:
           if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             base=$(git hash-object -w -t tree /dev/null)
           fi
-          changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt)
+          changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml \
+            app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt \
+            app/src/androidTest/java/com/santiagorodriguez/countaway/widget/WidgetUpgradeInstrumentedTest.kt)
           if [ -n "$changed" ]; then
             echo "CAPTURE_STORE_SCREENSHOTS=true" >> "$GITHUB_ENV"
           fi
@@ -134,6 +136,18 @@ jobs:
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
       - name: Build instrumentation tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
+      - name: Build the published widget-upgrade predecessor
+        if: github.ref == 'refs/heads/release/1.2.9'
+        run: |
+          set -euo pipefail
+          baseline=c7266af4b5da31acb87f4b5b8247242210f2cfea
+          git fetch --no-tags origin "$baseline"
+          git worktree add --detach "$RUNNER_TEMP/countaway-predecessor" "$baseline"
+          test "$(git -C "$RUNNER_TEMP/countaway-predecessor" rev-parse HEAD)" = "$baseline"
+          test_path=app/src/androidTest/java/com/santiagorodriguez/countaway/widget/WidgetUpgradeInstrumentedTest.kt
+          cp "$test_path" "$RUNNER_TEMP/countaway-predecessor/$test_path"
+          cd "$RUNNER_TEMP/countaway-predecessor"
+          ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Prepare rendered and behavioral regression checks
         run: |
           set -euo pipefail
@@ -144,8 +158,57 @@ jobs:
           cat > .widget-layout-check.sh <<'SCRIPT'
           set -euo pipefail
           PACKAGE=com.santiagorodriguez.countaway
+          predecessor="$RUNNER_TEMP/countaway-predecessor"
+          if [[ -d "$predecessor" ]]; then
+            mkdir -p layout-evidence/widget-upgrade
+            git -C "$predecessor" rev-parse HEAD > layout-evidence/widget-upgrade/predecessor-sha.txt
+            adb install -r "$predecessor/app/build/outputs/apk/debug/app-debug.apk"
+            adb install -r "$predecessor/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+            check_widget_upgrade() {
+              local stage="$1" expected_code="$2"
+              local receipt="layout-evidence/widget-upgrade/$stage.txt"
+              adb shell dumpsys package "$PACKAGE" > "layout-evidence/widget-upgrade/$stage-package.txt" || return
+              grep -Eq "versionCode=$expected_code([[:space:]]|$)" "layout-evidence/widget-upgrade/$stage-package.txt" || return
+              adb shell am instrument -w \
+                -e class com.santiagorodriguez.countaway.widget.WidgetUpgradeInstrumentedTest \
+                -e widgetUpgradeStage "$stage" \
+                "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt" || return
+              grep -Eq '^OK \(1 test\)' "$receipt" || return
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt"
+            }
+            check_widget_upgrade before 17
+            adb exec-out run-as "$PACKAGE" tar -C files -cf - widget-upgrade/before \
+              > layout-evidence/widget-upgrade/before.tar
+          fi
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if [[ -d "$predecessor" ]]; then
+            # On API 36, starting instrumentation can kill the target process
+            # while its asynchronous package-replacement receiver still runs.
+            if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 36 ]]; then
+              receipt=layout-evidence/widget-upgrade/package-replacement-broadcasts.txt
+              # A busy emulator can exceed the first deadline. Require a successful
+              # idle barrier before starting the upgrade check, even on retry.
+              timeout 60s adb shell am wait-for-broadcast-idle > "$receipt" 2>&1 || {
+                status=$?
+                if [[ "$status" != 124 ]]; then exit "$status"; fi
+                echo "Broadcast idle timed out, retrying once" | tee -a "$receipt"
+                timeout 60s adb shell am wait-for-broadcast-idle >> "$receipt" 2>&1
+              }
+            fi
+            if ! check_widget_upgrade after 18; then
+              adb logcat -d > layout-evidence/widget-upgrade/after-logcat.txt || true
+              adb shell dumpsys activity broadcasts > layout-evidence/widget-upgrade/after-broadcasts.txt || true
+              exit 1
+            fi
+            adb exec-out run-as "$PACKAGE" tar -C files -cf - widget-upgrade/after \
+              > layout-evidence/widget-upgrade/after.tar
+            for stage in before after; do
+              tar -tf "layout-evidence/widget-upgrade/$stage.tar" \
+                > "layout-evidence/widget-upgrade/$stage-manifest.txt"
+              test "$(grep -c '\.png$' "layout-evidence/widget-upgrade/$stage-manifest.txt")" = 5
+            done
+          fi
           # Fail fast on the real system SAF-picker contract before the long suite.
           if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "36" ]; then
             adb shell am instrument -w \
@@ -367,25 +430,34 @@ jobs:
                     "$screenshot_locale" "$screenshot_exit" >> layout-evidence/store-capture-status.txt
                 fi
   
-                # Capture actual launcher widgets with the same localized native
-                # widget preferences and a historical date-only count-up.
-                set +e
-                adb shell am instrument -w \
-                  -e class 'com.santiagorodriguez.countaway.ui.ReleaseScreenshotReviewInstrumentedTest#attemptRealLauncherWidgetCaptureForHumanReview' \
-                  -e countawayLauncherReview true \
-                  -e countawayScreenshotLocale "$screenshot_locale" \
-                  "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" \
-                  > "layout-evidence/launcher-$screenshot_locale-instrumentation.txt" 2>&1
-                launcher_exit=$?
-                set -e
-                if [ "$launcher_exit" -eq 0 ] &&
-                   grep -Eq '^OK \(1 test\)' "layout-evidence/launcher-$screenshot_locale-instrumentation.txt"; then
-                  printf 'locale=%s launcher_probe=completed\n' "$screenshot_locale" \
-                    >> layout-evidence/launcher-probe-status.txt
-                else
+                # The instrumentation command can succeed even if no widget was bound.
+                # Retry a binding timeout once after confirmed launcher cleanup.
+                launcher_captured=0
+                for attempt in 1 2; do
+                  receipt="layout-evidence/launcher-$screenshot_locale-attempt-$attempt.txt"
+                  instrumentation_log="layout-evidence/launcher-$screenshot_locale-attempt-$attempt-instrumentation.txt"
+                  if adb shell am instrument -w \
+                    -e class 'com.santiagorodriguez.countaway.ui.ReleaseScreenshotReviewInstrumentedTest#attemptRealLauncherWidgetCaptureForHumanReview' \
+                    -e countawayLauncherReview true \
+                    -e countawayScreenshotLocale "$screenshot_locale" \
+                    "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" > "$instrumentation_log" 2>&1 &&
+                    grep -Eq '^OK \(1 test\)' "$instrumentation_log" &&
+                    adb exec-out run-as "$PACKAGE" cat \
+                      "files/layout-evidence/release-review/$screenshot_locale/LAUNCHER_CAPTURE.txt" > "$receipt"; then
+                    if grep -Fxq 'status=CAPTURED_REVIEW_ONLY; native_pin_and_widget_config=true' "$receipt"; then
+                      launcher_captured=1
+                      break
+                    fi
+                    if grep -q '^pin_bound_timeout_' "$receipt" && grep -Fxq 'launcher_cleanup=Success' "$receipt"; then
+                      continue
+                    fi
+                  fi
+                  break
+                done
+                printf 'locale=%s launcher_capture=%s attempt=%s\n' "$screenshot_locale" "$launcher_captured" "$attempt" \
+                  >> layout-evidence/launcher-probe-status.txt
+                if [ "$launcher_captured" -ne 1 ]; then
                   capture_failed=1
-                  printf 'locale=%s launcher_probe=failed instrument_exit=%s\n' \
-                    "$screenshot_locale" "$launcher_exit" >> layout-evidence/launcher-probe-status.txt
                 fi
               done
               # The EXIT collector verifies every locale and all six original roles.

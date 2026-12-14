@@ -2,12 +2,16 @@ package com.santiagorodriguez.countaway.widget
 
 import android.content.Context
 import android.content.res.Configuration
+import kotlin.math.pow
 
 internal data class WidgetTheme(
     val dark: Boolean,
     val primaryTextColor: Int,
     val secondaryTextColor: Int,
     val accentTextColor: Int,
+    val countTextColor: Int = accentTextColor,
+    val solidColor: Int? = null,
+    val iconColor: Int = accentTextColor,
 )
 
 internal data class WidgetPalette(
@@ -24,7 +28,7 @@ internal object WidgetPaletteResolver {
         WidgetBackground.CLASSIC -> palette(0x0C1830, 0x48566B, 0x0B5F5C)
         WidgetBackground.MIST -> palette(0x102A43, 0x334E68, 0x0B4F6C)
         WidgetBackground.HORIZON -> palette(0x102A43, 0x334E68, 0x075E68)
-        WidgetBackground.FOREST -> palette(0x102A2A, 0x2F4F46, 0x0B523E)
+        WidgetBackground.FOREST -> palette(0x102A2A, 0x203E36, 0x064331)
         WidgetBackground.SUNSET -> palette(0x3B1F2A, 0x5A3443, 0x6F2344)
         WidgetBackground.PULSE -> palette(0x251B35, 0x4B3A55, 0x55245E)
         WidgetBackground.BREEZE -> palette(0x16324F, 0x334E68, 0x075875)
@@ -58,18 +62,52 @@ internal object WidgetThemeResolver {
         context: Context,
         appearance: WidgetAppearance,
         background: WidgetBackground = WidgetBackground.CLASSIC,
+        customization: WidgetCustomization = WidgetCustomization.DEFAULT,
     ): WidgetTheme {
         val systemContext = context.applicationContext
         val systemDark = systemContext.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = appearance.resolveDark(systemDark)
-        val palette = WidgetPaletteResolver.resolve(background, dark)
+        return resolve(background, dark, customization)
+    }
 
+    internal fun resolve(
+        background: WidgetBackground,
+        dark: Boolean,
+        customization: WidgetCustomization,
+    ): WidgetTheme {
+        val palette = WidgetPaletteResolver.resolve(background, dark)
+        val solid = customization.solidRgb?.let(::opaque)
+        val solidInk = solid?.let(::contrastInk)
         return WidgetTheme(
             dark = dark,
-            primaryTextColor = palette.primaryTextColor,
-            secondaryTextColor = palette.secondaryTextColor,
-            accentTextColor = palette.accentTextColor,
+            primaryTextColor = customization.titleRgb?.let(::opaque) ?: solidInk ?: palette.primaryTextColor,
+            secondaryTextColor = solidInk ?: palette.secondaryTextColor,
+            accentTextColor = solidInk ?: palette.accentTextColor,
+            countTextColor = customization.countRgb?.let(::opaque) ?: solidInk ?: palette.accentTextColor,
+            solidColor = solid,
+            iconColor = customization.iconRgb?.let(::opaque) ?: solidInk ?: palette.accentTextColor,
         )
+    }
+
+    private fun opaque(rgb: Int) = rgb or 0xFF000000.toInt()
+
+    private fun contrastInk(color: Int): Int =
+        if (contrastRatio(opaque(0xFFFFFF), color) >= contrastRatio(opaque(0), color)) opaque(0xFFFFFF)
+        else opaque(0)
+
+    internal fun contrastRatio(first: Int, second: Int): Double {
+        val a = luminance(first)
+        val b = luminance(second)
+        return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+    }
+
+    private fun luminance(color: Int): Double {
+        fun linear(shift: Int): Double {
+            val channel = ((color shr shift) and 0xFF) / 255.0
+            return if (channel <= 0.04045) channel / 12.92
+            else ((channel + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
     }
 }

@@ -212,6 +212,8 @@
 
         <LinearLayout
             android:id="@+id/editorProgressSection"
+            android:background="@drawable/surface_card"
+            android:padding="14dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -225,24 +227,13 @@
 
             <TextView
                 style="@style/Widget.CountAway.EditorLabel"
-                android:labelFor="@+id/editorGoalInput"
+                android:labelFor="@+id/progressGoalInput"
                 android:text="@string/progress_goal" />
 
-            <EditText
-                android:id="@id/editorGoalInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/control_surface"
-                android:inputType="number"
-                android:maxLength="5"
-                android:minHeight="48dp"
-                android:paddingHorizontal="12dp"
-                android:saveEnabled="false"
-                android:singleLine="true"
-                android:textColor="@color/foreground"
-                android:textSize="18sp" />
+            <include layout="@layout/progress_controls" />
 
-            <CheckBox
+            <Switch
+                android:switchPadding="12dp"
                 android:id="@+id/editorRecordResets"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

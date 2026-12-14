@@ -100,6 +100,37 @@ class WidgetConfigLifecycleInstrumentedTest {
         }
     }
 
+    @Test fun cancelingAppearanceChangesKeepsExistingNextWidget() = withWidget { id ->
+        repository.save(listOf(event(0)))
+        val preferences = WidgetPreferences(context)
+        val initial = WidgetCustomization(solidRgb = 0, countRgb = 0xB8C7D2)
+        preferences.save(id, null, WidgetAppearance.SYSTEM, WidgetBackground.MONOGRAM,
+            WidgetEventSelection.NEXT, customization = initial)
+        ActivityScenario.launch<WidgetConfigActivity>(intent(id)).use { scenario ->
+            drain()
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<ListView>(R.id.widgetEventList)
+                list.setSelection(list.count - 1)
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                activity.findViewById<android.view.View>(R.id.widgetCustomizeToggle).performClick()
+                activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
+                activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
+                val frame = activity.findViewById<android.view.View>(R.id.widgetPreviewFrame)
+                assertNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
+                assertEquals(0xFFB8C7D2.toInt(),
+                    frame.findViewById<android.widget.TextView>(R.id.widgetCount).currentTextColor)
+                activity.findViewById<android.view.View>(R.id.widgetCustomizeReset).performClick()
+                assertNotNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
+                activity.finish()
+            }
+        }
+        assertEquals(initial, preferences.get(id)?.customization)
+        assertEquals(WidgetEventSelection.NEXT, preferences.get(id)?.eventSelection)
+        assertEquals(WidgetBackground.MONOGRAM, preferences.get(id)?.background)
+    }
+
     private fun withWidget(block: (Int) -> Unit) {
         val original = (repository.loadResult() as CountdownLoadResult.Success).events
         val host = AppWidgetHost(context, 120023)

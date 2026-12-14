@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.content.Intent
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -9,6 +10,15 @@ import android.widget.EditText
 import android.widget.TimePicker
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.UiController
+import androidx.test.espresso.ViewAction
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
+import androidx.test.espresso.action.ViewActions.clearText
+import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -143,19 +153,16 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.timeButton).performClick()
             }
+            openNativeTimeFields()
+            val hourText = if (android.text.format.DateFormat.is24HourFormat(context)) "21" else "9"
+            onView(withId(timeFieldId("input_hour"))).inRoot(isDialog())
+                .perform(click(), replaceText(hourText))
+            onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
+                .perform(click(), replaceText("45"), closeSoftKeyboard())
+                .check(matches(withText("45")))
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
-                // Exercise the visible native input. Setter-only edits can leave the
-                // keyboard delegate holding the original time when OK validates it.
-                fun nativeId(name: String) = picker.resources.getIdentifier(name, "id", "android")
-                assertTrue(picker.findViewById<View>(nativeId("toggle_mode")).performClick())
-                val hour = picker.findViewById<EditText>(nativeId("input_hour"))
-                val minute = picker.findViewById<EditText>(nativeId("input_minute"))
-                assertTrue(hour.isShown && hour.requestFocus())
-                hour.setText(if (picker.is24HourView()) "21" else "9")
-                assertTrue(minute.requestFocus())
-                minute.setText("45")
-                assertTrue(minute.hasFocus())
+                assertTrue(picker.findViewById<EditText>(timeFieldId("input_minute")).hasFocus())
                 assertTrue("Changed evening time must be valid before OK", picker.validateInput())
                 assertEquals(21, picker.hour)
                 assertEquals(45, picker.minute)
@@ -185,26 +192,10 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.timeButton).performClick()
             }
-            // Use native text input, not an assignment to picker.minute.
-            onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, error ->
-                if (error != null) throw error
-                val picker = view as TimePicker
-                val toggleId = picker.resources.getIdentifier("toggle_mode", "id", "android")
-                val minuteId = picker.resources.getIdentifier("input_minute", "id", "android")
-                assertTrue("Native picker has no keyboard-mode toggle", toggleId != 0)
-                assertTrue("Native picker has no minute input field", minuteId != 0)
-                val toggle = picker.findViewById<View>(toggleId)
-                assertNotNull("Native keyboard-mode toggle is missing", toggle)
-                assertTrue("Cannot enter native keyboard mode", requireNotNull(toggle).performClick())
-                val minute = picker.findViewById<EditText>(minuteId)
-                assertNotNull("Native minute text input is missing", minute)
-                val input = requireNotNull(minute)
-                assertTrue("Native minute text input is not visible", input.isShown)
-                assertTrue("Cannot focus native minute text input", input.requestFocus())
-                input.setText("47")
-                input.setSelection(input.text.length)
-                assertTrue("Native minute input lost focus before OK", input.hasFocus())
-            }
+            openNativeTimeFields()
+            onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
+                .perform(click(), clearText(), typeText("47"))
+                .check(matches(withText("47")))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             scenario.onActivity { activity ->
                 assertEditorTime(activity, LocalTime.of(18, 47),
@@ -294,6 +285,39 @@ class OptionalTimeEditorInstrumentedTest {
                 assertTimeControlsContained(activity, "timed")
             }
         }
+    }
+
+    private fun timeFieldId(name: String) = context.resources.getIdentifier(name, "id", "android")
+
+    private fun openNativeTimeFields() {
+        onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
+            override fun getConstraints() = isAssignableFrom(TimePicker::class.java)
+            override fun getDescription() = "Wait for both native time fields to finish layout"
+
+            override fun perform(controller: UiController, view: View) {
+                val fields = listOf("input_hour", "input_minute").map { name ->
+                    requireNotNull(view.findViewById<EditText>(timeFieldId(name))) { "Missing $name" }
+                }
+                // Enter input mode deterministically. A coordinate tap during dialog
+                // startup can leave both fields inside the hidden keyboard panel.
+                if (fields.none { it.isShown }) {
+                    val toggle = requireNotNull(view.findViewById<View>(timeFieldId("toggle_mode")))
+                    check(toggle.isShown && toggle.isEnabled && toggle.performClick()) {
+                        "Native time mode switch unavailable"
+                    }
+                }
+                check(fields.all { it.isShown }) { "Keyboard panel is hidden after mode switch" }
+                view.requestLayout()
+                val visible = isDisplayingAtLeast(90)
+                val deadline = SystemClock.uptimeMillis() + 5_000L
+                while (!fields.all { it.isLaidOut && !it.isLayoutRequested && visible.matches(it) }) {
+                    check(SystemClock.uptimeMillis() < deadline) {
+                        "Native time fields did not finish layout: $fields"
+                    }
+                    controller.loopMainThreadForAtLeast(16L)
+                }
+            }
+        })
     }
 
     private fun assertTimeControlsContained(activity: EditorActivity, stage: String) {

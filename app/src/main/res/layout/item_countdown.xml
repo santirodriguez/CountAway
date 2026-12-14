@@ -20,7 +20,7 @@
         android:importantForAccessibility="no"
         android:letterSpacing="0.08"
         android:textColor="@color/secondary_text"
-        android:textSize="8sp"
+        android:textSize="11sp"
         android:visibility="gone"
         tools:ignore="SmallSp" />
 
@@ -28,7 +28,7 @@
         android:id="@+id/eventSectionLine"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:alpha="0.78"
+        android:alpha="1"
         android:background="@color/outline"
         android:importantForAccessibility="no"
         android:visibility="gone" />
@@ -113,10 +113,10 @@
         android:background="@android:color/transparent"
         android:contentDescription="@string/event_actions_label"
         android:foreground="@drawable/event_actions_edge_feedback"
-        android:paddingStart="4dp"
+        android:paddingStart="0dp"
         android:paddingEnd="0dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_event_more"
         android:tint="@color/accent_text"

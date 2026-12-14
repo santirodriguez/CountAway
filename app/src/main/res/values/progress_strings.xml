@@ -1,6 +1,9 @@
 <resources>
     <string name="progress_title">Progress</string>
-    <string name="progress_goal">Day goal (leave empty to remove)</string>
+    <string name="progress_goal">Goal in days</string>
+    <string name="progress_custom">Custom</string>
+    <string name="progress_remove">Remove goal</string>
+    <string name="progress_best">Best period</string>
     <string name="progress_toward_goal">%1$d of %2$d days</string>
     <string name="progress_history_title">Reset history</string>
     <string name="progress_record">Record future resets</string>

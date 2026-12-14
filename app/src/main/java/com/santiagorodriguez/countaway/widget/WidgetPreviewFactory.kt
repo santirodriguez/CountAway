@@ -35,9 +35,10 @@ internal object WidgetPreviewFactory {
         dimensions: WidgetPreviewDimensions = WidgetPreviewSizing.defaultDays,
     ): RemoteViews {
         val content = WidgetEventContentFactory.from(event, today)
-        val theme = WidgetThemeResolver.resolve(context, style.appearance, style.background)
-        val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(dimensions.size))
-        applyTheme(context, views, style, theme, dimensions)
+        val theme = WidgetThemeResolver.resolve(context, style.appearance, style.background, style.customization)
+        val countOnly = style.customization.countOnly
+        val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(dimensions.size, countOnly))
+        applyTheme(context, views, style, theme, dimensions, countOnly)
         WidgetRemoteViewsPresentation.applyEvent(
             context = context,
             views = views,
@@ -46,6 +47,7 @@ internal object WidgetPreviewFactory {
             fontScale = context.resources.configuration.fontScale,
             heightDp = dimensions.heightDp,
             widthDp = dimensions.widthDp,
+            customization = style.customization,
         )
         return views
     }
@@ -56,19 +58,17 @@ internal object WidgetPreviewFactory {
         style: WidgetStyleSelection,
         theme: WidgetTheme,
         dimensions: WidgetPreviewDimensions,
+        countOnly: Boolean = false,
     ) {
-        views.setImageViewBitmap(R.id.widgetBackground, WidgetBackgroundRenderer.render(
-            context = context.applicationContext,
-            background = style.background,
-            dark = theme.dark,
-            widthDp = dimensions.widthDp,
-            heightDp = dimensions.heightDp,
-        ))
-        views.setInt(R.id.widgetIcon, "setColorFilter", theme.accentTextColor)
-        views.setTextColor(R.id.widgetTitle, theme.primaryTextColor)
-        views.setTextColor(R.id.widgetCount, theme.accentTextColor)
-        views.setTextColor(R.id.widgetMilestone, theme.secondaryTextColor)
-        views.setTextColor(R.id.widgetUnit, theme.secondaryTextColor)
-        views.setTextColor(R.id.widgetDate, theme.secondaryTextColor)
+        if (!WidgetBackgroundRenderer.applySolid(views, R.id.widgetBackground, theme.solidColor)) {
+            views.setImageViewBitmap(R.id.widgetBackground, WidgetBackgroundRenderer.render(
+                context = context.applicationContext,
+                background = style.background,
+                dark = theme.dark,
+                widthDp = dimensions.widthDp,
+                heightDp = dimensions.heightDp,
+            ))
+        }
+        WidgetRemoteViewsPresentation.applyColors(views, theme, countOnly)
     }
 }

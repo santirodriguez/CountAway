@@ -7,11 +7,11 @@ import android.view.View
 import android.widget.CheckBox
 import com.santiagorodriguez.countaway.ui.EditorActivity
 import android.os.Bundle
-import android.view.Gravity
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
@@ -24,7 +24,6 @@ import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.EventTransport
 import com.santiagorodriguez.countaway.model.CountdownEvent
-import com.santiagorodriguez.countaway.ui.ChoiceAccessibility
 import com.santiagorodriguez.countaway.ui.BaseActivity
 import com.santiagorodriguez.countaway.ui.EventIconPresentation
 import com.santiagorodriguez.countaway.ui.InsetUtils
@@ -35,7 +34,7 @@ import java.time.format.FormatStyle
 class WidgetPinSetupActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
     private lateinit var appearanceGroup: RadioGroup
-    private lateinit var backgroundRows: LinearLayout
+    private lateinit var customizationEditor: WidgetCustomizationEditor
     private lateinit var previewController: WidgetPreviewController
     private lateinit var addButton: Button
     private lateinit var eventId: String
@@ -45,8 +44,20 @@ class WidgetPinSetupActivity : BaseActivity() {
     private var timeFormat = TimeWidgetFormat.DAYS_HOURS
     private var orderedForTime: Boolean? = null
     private var family = WidgetFamily.DAYS
-    private lateinit var familyGroup: RadioGroup
-    private var selectedBackground = WidgetBackground.CLASSIC
+    private lateinit var familyGroup: LinearLayout
+    private data class FormatOption(val row: Int, val button: Int, val info: Int, val help: Int)
+
+    private val daysOption = FormatOption(R.id.widgetPinSetupDaysRow, R.id.widgetPinSetupDays,
+        R.id.widgetPinSetupDaysInfo, R.string.widget_days_info)
+    private val timeOptions = listOf(
+        FormatOption(R.id.widgetPinSetupTimeRow, R.id.widgetPinSetupTime,
+            R.id.widgetPinSetupTimeInfo, TimeWidgetFormat.DAYS_HOURS.help),
+        FormatOption(R.id.widgetPinSetupHoursRow, R.id.widgetPinSetupHours,
+            R.id.widgetPinSetupHoursInfo, TimeWidgetFormat.HOURS.help),
+        FormatOption(R.id.widgetPinSetupCounterRow, R.id.widgetPinSetupCounter,
+            R.id.widgetPinSetupCounterInfo, TimeWidgetFormat.FULL_COUNTER.help),
+    )
+    private val formatOptions = listOf(daysOption) + timeOptions
     private var loadGeneration = 0
     private var eventLoading = true
     private lateinit var temporalInvalidation: TemporalInvalidationController
@@ -88,7 +99,6 @@ class WidgetPinSetupActivity : BaseActivity() {
                 button.layoutParams = params
             }
         }
-        backgroundRows = findViewById(R.id.widgetPinSetupBackgroundRows)
         previewController = WidgetPreviewController(
             context = this,
             container = findViewById(R.id.widgetPinSetupPreviewContainer),
@@ -100,36 +110,27 @@ class WidgetPinSetupActivity : BaseActivity() {
         chooseInitialFamily = savedInstanceState?.getBoolean(STATE_CHOOSE_DEFAULT, false) ?: true
         timeFormat = TimeWidgetFormat.fromKey(savedInstanceState?.getString(STATE_TIME_FORMAT))
             ?: TimeWidgetFormat.DAYS_HOURS
-        familyGroup.check(when {
-            family == WidgetFamily.DAYS -> R.id.widgetPinSetupDays
-            timeFormat == TimeWidgetFormat.HOURS -> R.id.widgetPinSetupHours
-            timeFormat == TimeWidgetFormat.FULL_COUNTER -> R.id.widgetPinSetupCounter
-            else -> R.id.widgetPinSetupTime
-        })
-        familyGroup.setOnCheckedChangeListener { _, checked ->
-            if (checked == View.NO_ID) return@setOnCheckedChangeListener
-            family = if (checked == R.id.widgetPinSetupDays) WidgetFamily.DAYS else WidgetFamily.TIME
-            timeFormat = when (checked) {
-                R.id.widgetPinSetupHours -> TimeWidgetFormat.HOURS
-                R.id.widgetPinSetupCounter -> TimeWidgetFormat.FULL_COUNTER
-                else -> TimeWidgetFormat.DAYS_HOURS
+        formatOptions.forEach { option ->
+            val button = findViewById<RadioButton>(option.button)
+            button.setOnClickListener { selectFormat(option.button) }
+            findViewById<View>(option.info).apply {
+                contentDescription = getString(R.string.widget_format_info) + " · " + button.text
+                setOnClickListener {
+                    AlertDialog.Builder(this@WidgetPinSetupActivity)
+                        .setTitle(button.text)
+                        .setMessage(option.help)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
             }
-            updatePreview()
         }
-        findViewById<View>(R.id.widgetFormatInfo).setOnClickListener {
-            val message = if (family == WidgetFamily.TIME) timeFormat.help else R.string.widget_days_info
-            AlertDialog.Builder(this)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-        }
+        selectFormat(selectedFormatButton())
         findViewById<CheckBox>(R.id.widgetPinSetupExpanded).setOnCheckedChangeListener { _, _ ->
             updatePreview()
         }
         findViewById<Button>(R.id.widgetPinSetupEditEvent).setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, eventId))
         }
-        findViewById<Button>(R.id.widgetPinSetupEditExisting).setOnClickListener { editExisting() }
 
         val stored = WidgetDefaultsPreferences(applicationContext).get()
         val restored = WidgetStyleSelectionResolver.restore(
@@ -137,7 +138,8 @@ class WidgetPinSetupActivity : BaseActivity() {
             appearanceName = savedInstanceState?.getString(STATE_APPEARANCE),
             backgroundName = savedInstanceState?.getString(STATE_BACKGROUND),
         )
-        selectedBackground = restored.background
+        customizationEditor = WidgetCustomizationEditor(this, findViewById(R.id.widgetCustomization),
+            restored, savedInstanceState, { updatePreview() })
         applyAppearance(restored.appearance)
 
         awaitingPinResult = savedInstanceState?.getBoolean(STATE_AWAITING_PIN, false) == true
@@ -149,7 +151,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         pendingSnapshot = restorePendingSnapshot(savedInstanceState)
 
         appearanceGroup.setOnCheckedChangeListener { _, _ ->
-            renderBackgroundChoices()
             updatePreview()
         }
 
@@ -157,7 +158,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         addButton.setOnClickListener { requestPin() }
 
         setAddEnabled(false)
-        renderBackgroundChoices()
         setStyleEnabled(!awaitingPinResult)
     }
 
@@ -193,6 +193,11 @@ class WidgetPinSetupActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (!::customizationEditor.isInitialized) {
+            super.onSaveInstanceState(outState)
+            return
+        }
+        customizationEditor.saveState(outState)
         val selection = currentSelection()
         outState.putBoolean(STATE_CHOOSE_DEFAULT, chooseInitialFamily)
         outState.putString(STATE_TIME_FORMAT, timeFormat.key)
@@ -203,17 +208,13 @@ class WidgetPinSetupActivity : BaseActivity() {
         outState.putBoolean(STATE_PIN_UI_SHOWN, pinUiWasShown)
         outState.putIntArray(STATE_BASELINE_IDS, baselineWidgetIds.toIntArray())
         pendingSnapshot?.let { snapshot ->
-            outState.putString(STATE_REQUEST_TOKEN, snapshot.requestToken)
-            outState.putString(STATE_REQUEST_FORMAT, snapshot.timeFormat.key)
-            outState.putString(STATE_REQUEST_FAMILY, snapshot.family.key)
-            outState.putString(STATE_REQUEST_EVENT_ID, snapshot.eventId)
-            outState.putString(STATE_REQUEST_APPEARANCE, snapshot.style.appearance.name)
-            outState.putString(STATE_REQUEST_BACKGROUND, snapshot.style.background.name)
+            outState.putString(STATE_REQUEST_SNAPSHOT, snapshot.callbackData())
         }
         super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
+        if (::customizationEditor.isInitialized) customizationEditor.dismissPicker()
         if (::temporalInvalidation.isInitialized) temporalInvalidation.stop()
         loadGeneration += 1
         reconcileGeneration += 1
@@ -255,21 +256,35 @@ class WidgetPinSetupActivity : BaseActivity() {
         )
     }
 
+    private fun selectedFormatButton(): Int = when {
+        family == WidgetFamily.DAYS -> R.id.widgetPinSetupDays
+        timeFormat == TimeWidgetFormat.HOURS -> R.id.widgetPinSetupHours
+        timeFormat == TimeWidgetFormat.FULL_COUNTER -> R.id.widgetPinSetupCounter
+        else -> R.id.widgetPinSetupTime
+    }
+
+    private fun selectFormat(button: Int) {
+        family = if (button == R.id.widgetPinSetupDays) WidgetFamily.DAYS else WidgetFamily.TIME
+        timeFormat = when (button) {
+            R.id.widgetPinSetupHours -> TimeWidgetFormat.HOURS
+            R.id.widgetPinSetupCounter -> TimeWidgetFormat.FULL_COUNTER
+            else -> TimeWidgetFormat.DAYS_HOURS
+        }
+        formatOptions.forEach {
+            findViewById<RadioButton>(it.button).isChecked = it.button == button
+        }
+        updatePreview()
+    }
+
     private fun orderFormats(timed: Boolean) {
         if (orderedForTime == timed) return
         orderedForTime = timed
-        val timeOptions = listOf(R.id.widgetPinSetupTime, R.id.widgetPinSetupHours, R.id.widgetPinSetupCounter)
-        val order = if (timed) timeOptions + R.id.widgetPinSetupDays else listOf(R.id.widgetPinSetupDays) + timeOptions
-        val selected = if (chooseInitialFamily) order.first() else familyGroup.checkedRadioButtonId
-        chooseInitialFamily = false
-        val buttons = order.map { familyGroup.findViewById<android.widget.RadioButton>(it) }
-        familyGroup.clearCheck()
+        val order = if (timed) timeOptions + daysOption else formatOptions
+        val rows = order.map { familyGroup.findViewById<View>(it.row) }
         familyGroup.removeAllViews()
-        buttons.forEach {
-            it.isChecked = false
-            familyGroup.addView(it)
-        }
-        familyGroup.check(selected)
+        rows.forEach { familyGroup.addView(it) }
+        if (chooseInitialFamily) selectFormat(order.first().button)
+        chooseInitialFamily = false
     }
 
     private fun requestPin() {
@@ -396,45 +411,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         setStyleEnabled(true)
     }
 
-    private fun editExisting() {
-        val manager = AppWidgetManager.getInstance(this)
-        val preferences = WidgetPreferences(applicationContext)
-        val choices = WidgetFamily.entries.flatMap { widgetFamily ->
-            providerWidgetIds(widgetFamily).sorted().map { id -> widgetFamily to id }
-        }.filter { (widgetFamily, id) ->
-            WidgetInstanceValidator.isOwnedBy(manager, id, widgetFamily.provider(this))
-        }
-        if (choices.isEmpty()) {
-            updatePreview()
-            return
-        }
-        fun open(choice: Pair<WidgetFamily, Int>) {
-            val (widgetFamily, id) = choice
-            if (!WidgetInstanceValidator.isOwnedBy(manager, id, widgetFamily.provider(this))) {
-                updatePreview()
-                return
-            }
-            startActivity(Intent(this, widgetFamily.configClass)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        }
-        if (choices.size == 1) {
-            open(choices.single())
-            return
-        }
-        val labels = choices.map { (widgetFamily, id) ->
-            val config = preferences.get(id)
-            val title = EventTransport.resolve(availableEvents, config?.eventId)?.title
-            val familyLabel = getString(
-                if (widgetFamily == WidgetFamily.TIME) (config?.timeFormat ?: TimeWidgetFormat.LEGACY).label
-                else R.string.widget_home_days,
-            )
-            listOfNotNull(familyLabel, title?.let(EventTransport::preview),
-                config?.background?.let { getString(backgroundLabel(it)) }, "#$id").joinToString(" · ")
-        }.toTypedArray()
-        AlertDialog.Builder(this).setTitle(R.string.widget_home_edit_existing)
-            .setItems(labels) { _, index -> open(choices[index]) }.show()
-    }
-
     private fun providerWidgetIds(family: WidgetFamily): Set<Int> {
         val manager = AppWidgetManager.getInstance(applicationContext)
         val provider = family.provider(applicationContext)
@@ -443,6 +419,9 @@ class WidgetPinSetupActivity : BaseActivity() {
 
     private fun restorePendingSnapshot(state: Bundle?): WidgetPinRequestSnapshot? {
         if (state == null || !awaitingPinResult) return null
+        state.getString(STATE_REQUEST_SNAPSHOT)?.let {
+            return WidgetPinRequestSnapshot.fromCallbackData(it)
+        }
         val token = state.getString(STATE_REQUEST_TOKEN)?.takeIf(String::isNotBlank) ?: return null
         val eventId = state.getString(STATE_REQUEST_EVENT_ID)?.takeIf(String::isNotBlank) ?: return null
         val appearance = WidgetAppearance.entries.firstOrNull {
@@ -466,7 +445,8 @@ class WidgetPinSetupActivity : BaseActivity() {
             R.id.widgetPinSetupAppearanceDark -> WidgetAppearance.DARK
             else -> WidgetAppearance.SYSTEM
         },
-        background = selectedBackground,
+        background = customizationEditor.background,
+        customization = customizationEditor.value,
     )
 
     private fun applyAppearance(appearance: WidgetAppearance) {
@@ -479,123 +459,13 @@ class WidgetPinSetupActivity : BaseActivity() {
         )
     }
 
-    private fun renderBackgroundChoices() {
-        backgroundRows.removeAllViews()
-        val appearance = currentSelection().appearance
-        val columns = if (resources.configuration.fontScale >= 1.3f ||
-            resources.configuration.screenWidthDp < 360) 2 else 3
-        WidgetBackground.entries.chunked(columns).forEach { backgrounds ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            backgrounds.forEach { background ->
-                row.addView(
-                    backgroundChoice(background, appearance),
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        setMargins(dp(4), dp(4), dp(4), dp(4))
-                    },
-                )
-            }
-            repeat(columns - backgrounds.size) {
-                row.addView(
-                    FrameLayout(this),
-                    LinearLayout.LayoutParams(0, 1, 1f),
-                )
-            }
-            backgroundRows.addView(row)
-        }
-    }
-
-    private fun backgroundChoice(
-        background: WidgetBackground,
-        appearance: WidgetAppearance,
-    ): LinearLayout {
-        val selected = background == selectedBackground
-        val label = getString(backgroundLabel(background))
-        val theme = WidgetThemeResolver.resolve(this, appearance, background)
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            tag = background
-            isSelected = selected
-            ChoiceAccessibility.apply(this)
-            descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-            isClickable = true
-            isFocusable = true
-            setPadding(dp(6), dp(6), dp(6), dp(7))
-            setBackgroundResource(
-                if (selected) R.drawable.language_chip_active else R.drawable.language_chip_inactive,
-            )
-            contentDescription = label
-            setOnClickListener {
-                selectedBackground = background
-                for (i in 0 until backgroundRows.childCount) {
-                    val row = backgroundRows.getChildAt(i) as android.view.ViewGroup
-                    for (j in 0 until row.childCount) {
-                        row.getChildAt(j).apply {
-                            isSelected = tag == selectedBackground
-                            setBackgroundResource(if (isSelected) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
-                        }
-                    }
-                }
-                updatePreview()
-            }
-
-            addView(
-                ImageView(this@WidgetPinSetupActivity).apply {
-                    // Keep every 72x44 artwork swatch at its original ratio.
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setImageBitmap(
-                        WidgetBackgroundRenderer.render(
-                            context = applicationContext,
-                            background = background,
-                            dark = theme.dark,
-                            widthDp = 72,
-                            heightDp = 44,
-                        ),
-                    )
-                    contentDescription = null
-                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                },
-                LinearLayout.LayoutParams(dp(72), dp(44)).apply {
-                    gravity = Gravity.CENTER
-                },
-            )
-            addView(
-                TextView(this@WidgetPinSetupActivity).apply {
-                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    text = label
-                    gravity = Gravity.CENTER
-                    setTextColor(getColor(R.color.foreground))
-                    textSize = 12f
-                    maxLines = 3
-                },
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(5) },
-            )
-        }
-    }
-
-    private fun backgroundLabel(background: WidgetBackground): Int = when (background) {
-        WidgetBackground.CLASSIC -> R.string.widget_background_classic
-        WidgetBackground.MIST -> R.string.widget_background_mist
-        WidgetBackground.HORIZON -> R.string.widget_background_horizon
-        WidgetBackground.FOREST -> R.string.widget_background_forest
-        WidgetBackground.SUNSET -> R.string.widget_background_sunset
-        WidgetBackground.PULSE -> R.string.widget_background_pulse
-        WidgetBackground.BREEZE -> R.string.widget_background_breeze
-        WidgetBackground.EMBER -> R.string.widget_background_ember
-        WidgetBackground.MONOGRAM -> R.string.widget_background_six
-    }
-
     private fun updatePreview(snapshot: CountdownTimeSnapshot = CountdownTime.snapshot()) {
+        if (!::customizationEditor.isInitialized) return
         val selection = currentSelection()
+        customizationEditor.updateAppearance(selection.appearance)
         findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text = getString(
             R.string.widget_style_summary,
-            getString(backgroundLabel(selection.background)),
+            customizationEditor.backgroundLabel(selection.background),
             getString(appearanceLabel(selection.appearance)),
         )
         val currentEvent = event ?: return
@@ -603,8 +473,6 @@ class WidgetPinSetupActivity : BaseActivity() {
         setAddEnabled(eligible && !awaitingPinResult && !eventLoading)
         val needsTime = family == WidgetFamily.TIME && !eligible
         findViewById<Button>(R.id.widgetPinSetupEditEvent).visibility = if (needsTime) View.VISIBLE else View.GONE
-        findViewById<Button>(R.id.widgetPinSetupEditExisting).visibility =
-            if (WidgetFamily.entries.any { providerWidgetIds(it).isNotEmpty() }) View.VISIBLE else View.GONE
         val expanded = findViewById<CheckBox>(R.id.widgetPinSetupExpanded)
         expanded.visibility = if (eligible) View.VISIBLE else View.GONE
         val daysFrame = findViewById<FrameLayout>(R.id.widgetPinSetupPreviewFrame)
@@ -615,9 +483,10 @@ class WidgetPinSetupActivity : BaseActivity() {
         timeFrame.visibility = if (family == WidgetFamily.TIME) View.VISIBLE else View.GONE
         timeFrame.removeAllViews()
         if (family == WidgetFamily.TIME && eligible) {
-            val size = if (expanded.isChecked) WidgetPreviewDimensions(280, 210) else WidgetPreviewDimensions(150, 50)
+            val size = if (expanded.isChecked) WidgetPreviewDimensions(280, 210) else WidgetPreviewSizing.defaultTime
             val views = TimeWidgetRenderer.render(this, this, AppWidgetManager.INVALID_APPWIDGET_ID,
-                WidgetConfiguration(currentEvent.id, selection.appearance, selection.background, timeFormat = timeFormat),
+                WidgetConfiguration(currentEvent.id, selection.appearance, selection.background,
+                    timeFormat = timeFormat, customization = selection.customization),
                 currentEvent, null, snapshot, size.widthDp, size.heightDp, mutableMapOf(), interactive = false)
             timeFrame.addView(views.apply(this, timeFrame))
             WidgetPreviewGeometry.fit(previewContainer, timeFrame, size)
@@ -651,18 +520,14 @@ class WidgetPinSetupActivity : BaseActivity() {
             }
         }
         enable(familyGroup)
-        enable(findViewById(R.id.widgetPinSetupEditExisting))
         enable(appearanceGroup)
-        enable(backgroundRows)
+        customizationEditor.setEnabled(enabled)
     }
 
     private fun setAddEnabled(enabled: Boolean) {
         addButton.isEnabled = enabled
         addButton.alpha = if (enabled) 1f else 0.45f
     }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
 
     companion object {
         const val EXTRA_EVENT_ID = "event_id"
@@ -677,6 +542,7 @@ class WidgetPinSetupActivity : BaseActivity() {
         private const val STATE_AWAITING_PIN = "pin_setup_awaiting_pin"
         private const val STATE_PIN_UI_SHOWN = "pin_setup_pin_ui_shown"
         private const val STATE_BASELINE_IDS = "pin_setup_baseline_ids"
+        private const val STATE_REQUEST_SNAPSHOT = "pin_setup_request_snapshot"
         private const val STATE_REQUEST_TOKEN = "pin_setup_request_token"
         private const val STATE_REQUEST_EVENT_ID = "pin_setup_request_event_id"
         private const val STATE_REQUEST_APPEARANCE = "pin_setup_request_appearance"

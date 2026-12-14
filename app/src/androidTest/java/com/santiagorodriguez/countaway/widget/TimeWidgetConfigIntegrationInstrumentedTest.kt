@@ -11,6 +11,12 @@ import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
+import org.hamcrest.CoreMatchers.equalTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
@@ -78,12 +84,16 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                     list.performItemClick(list.getChildAt(1 - list.firstVisiblePosition),
                         1, list.adapter.getItemId(1))
                     assertTrue(activity.findViewById<Button>(R.id.widgetSaveButton).isEnabled)
+                    val options = activity.findViewById<android.view.View>(R.id.widgetCustomizeOptions)
+                    assertEquals(android.view.View.GONE, options.visibility)
+                    activity.findViewById<android.view.View>(R.id.widgetCustomizeToggle).performClick()
+                    assertEquals(android.view.View.VISIBLE, options.visibility)
                     activity.findViewById<Spinner>(R.id.widgetAppearanceSpinner).setSelection(
                         WidgetAppearance.entries.indexOf(WidgetAppearance.DARK))
-                    activity.findViewById<Spinner>(R.id.widgetBackgroundSpinner).setSelection(
-                        WidgetBackground.entries.indexOf(WidgetBackground.MONOGRAM))
+                    activity.findViewById<Button>(R.id.widgetCustomizeStyles).performClick()
                 }
-                instrumentation.waitForIdleSync()
+                onView(withTagValue(equalTo<Any>(WidgetBackground.MONOGRAM))).inRoot(isDialog())
+                    .perform(scrollTo(), click())
                 scenario.onActivity { activity ->
                     assertEquals(
                         activity.getString(R.string.widget_style_summary,
@@ -91,6 +101,15 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                             activity.getString(R.string.widget_appearance_dark)),
                         activity.findViewById<TextView>(R.id.widgetStyleSummary).text.toString(),
                     )
+                }
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<ListView>(R.id.widgetEventList)
+                    list.setSelection(list.count - 1)
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
+                    activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
                 }
                 scenario.recreate()
                 drain()
@@ -104,10 +123,13 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
                     assertEquals(1, list.checkedItemPosition)
                     assertEquals(WidgetAppearance.entries.indexOf(WidgetAppearance.DARK),
                         activity.findViewById<Spinner>(R.id.widgetAppearanceSpinner).selectedItemPosition)
-                    assertEquals(WidgetBackground.entries.indexOf(WidgetBackground.MONOGRAM),
-                        activity.findViewById<Spinner>(R.id.widgetBackgroundSpinner).selectedItemPosition)
+                    assertTrue(activity.findViewById<Button>(R.id.widgetCustomizeStyles).text
+                        .contains(activity.getString(R.string.widget_background_six)))
                     assertTrue(activity.findViewById<Button>(R.id.widgetSaveButton).isEnabled)
                     val frame = activity.findViewById<android.widget.FrameLayout>(R.id.widgetPreviewFrame)
+                    assertNull(frame.findViewById<android.view.View>(R.id.timeWidgetTitle))
+                    assertFalse(activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked)
+                    assertFalse(activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked)
                     val density = activity.resources.displayMetrics.density
                     assertTrue(kotlin.math.abs((240 * density).toInt() - frame.layoutParams.width) <= 1)
                     assertTrue(kotlin.math.abs((180 * density).toInt() - frame.layoutParams.height) <= 1)
@@ -128,6 +150,7 @@ class TimeWidgetConfigIntegrationInstrumentedTest {
             assertEquals(WidgetEventSelection.FIXED, stored.eventSelection)
             assertEquals(WidgetBackground.MONOGRAM, stored.background)
             assertEquals(WidgetAppearance.DARK, stored.appearance)
+            assertEquals(WidgetCustomization(showIcon = false, showTitle = false), stored.customization)
         } finally {
             runCatching { host.stopListening() }
             runCatching { host.deleteHost() }

@@ -17,7 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.ScrollView
@@ -45,6 +45,7 @@ import com.santiagorodriguez.countaway.widget.TimeWidgetProvider
 import com.santiagorodriguez.countaway.widget.WidgetPinning
 import com.santiagorodriguez.countaway.widget.WidgetAppearance
 import com.santiagorodriguez.countaway.widget.WidgetBackground
+import com.santiagorodriguez.countaway.widget.WidgetCustomization
 import com.santiagorodriguez.countaway.widget.WidgetDefaultsPreferences
 import com.santiagorodriguez.countaway.widget.WidgetEventSelection
 import com.santiagorodriguez.countaway.widget.WidgetPinSetupActivity
@@ -109,6 +110,33 @@ class ReleaseScreenshotReviewInstrumentedTest {
             "生まれた日", "バルセロナ旅行", "コンサートの夜", "海辺で過ごす週末", "毎日の読書")
         else -> error("Unexpected screenshot locale")
     }
+    private fun captureHome(shot: String, expectedNightMode: Int) {
+        ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
+            drain()
+            scenario.onActivity { activity ->
+                assertEquals("Home screenshot theme", expectedNightMode,
+                    activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                assertEntirelyVisible(activity.findViewById(R.id.languageButton), "Home language selector")
+                val list = activity.findViewById<ListView>(R.id.countdownList)
+                // A ListView's retained selector can look like a grey
+                // Upcoming tab overlay. This removes only capture focus.
+                list.selector = ColorDrawable(Color.TRANSPARENT)
+                list.clearChoices()
+                list.isPressed = false
+                for (index in 0 until list.childCount) {
+                    list.getChildAt(index).isPressed = false
+                    list.getChildAt(index).isActivated = false
+                }
+                val language = activity.findViewById<View>(R.id.languageButton)
+                language.clearFocus()
+                activity.window.decorView.isFocusableInTouchMode = true
+                activity.window.decorView.requestFocus()
+                prepare(activity.window.decorView)
+            }
+            capture(shot)
+        }
+    }
+
     private fun reviewFile(name: String): File =
         File(app.filesDir, "layout-evidence/release-review/$screenshotLocale/$name")
 
@@ -160,6 +188,15 @@ class ReleaseScreenshotReviewInstrumentedTest {
             repository.save(listOf(day, weekend, born, timed))
             drain()
 
+            shell("input keyevent KEYCODE_HOME")
+            SystemClock.sleep(1_000)
+            verifiedLauncherPackage = instrumentation.uiAutomation.rootInActiveWindow
+                ?.packageName?.toString()
+                ?.takeIf { it in setOf("com.google.android.apps.nexuslauncher", "com.android.launcher3") }
+            if (verifiedLauncherPackage == null) {
+                notes += "status=NOT_CAPTURED; reason=launcher_not_foreground"
+                return
+            }
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
             val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes, day,
@@ -173,10 +210,16 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 Triple(born, TimeWidgetFormat.FULL_COUNTER, WidgetBackground.FOREST),
             ).map { (sample, format, background) ->
                 val id = requireNotNull(requestLauncherWidget(timeProvider, notes, sample,
-                    WidgetAppearance.DARK, background, true))
-                widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED, format)
+                    WidgetAppearance.DARK, background, true)) { "Launcher did not bind ${format.key}" }
+                val customization = if (format == TimeWidgetFormat.HOURS) {
+                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false)
+                } else WidgetCustomization.DEFAULT
+                widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED,
+                    format, customization)
                 TimeWidgetProvider.updateWidget(app, manager, id)
-                check(widgets.get(id)?.timeFormat == format && widgets.get(id)?.eventId == sample.id)
+                val configured = requireNotNull(widgets.get(id))
+                check(configured.timeFormat == format && configured.eventId == sample.id &&
+                    configured.customization == customization)
                 notes += "widget_id=$id format=${format.key}"
                 id
             }
@@ -188,11 +231,10 @@ class ReleaseScreenshotReviewInstrumentedTest {
             val foreground = instrumentation.uiAutomation.rootInActiveWindow
                 ?.packageName?.toString()
             notes += "foreground_package=$foreground"
-            if (foreground !in setOf("com.google.android.apps.nexuslauncher", "com.android.launcher3")) {
+            if (foreground != verifiedLauncherPackage) {
                 notes += "status=NOT_CAPTURED; reason=launcher_not_foreground"
                 return
             }
-            verifiedLauncherPackage = foreground
             val launcherTree = instrumentation.uiAutomation.rootInActiveWindow
             val classicVisible = launcherTree?.findAccessibilityNodeInfosByText(day.title)
                 ?.any { it.isVisibleToUser } == true
@@ -243,9 +285,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
     ): Int? {
         val manager = AppWidgetManager.getInstance(app)
         val existing = manager.getAppWidgetIds(provider).toSet()
-        var requested = false
         ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
             drain()
+            var requested = false
             scenario.onActivity { activity ->
                 requested = if (timed) {
                     manager.requestPinAppWidget(provider, null, null)
@@ -269,11 +311,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
             } else {
                 notes += "classic_uses_product_pin_callback=true"
             }
-        }
-        repeat(24) {
-            val added = manager.getAppWidgetIds(provider).firstOrNull { it !in existing }
-            if (added != null) return added
-            SystemClock.sleep(450)
+            // Keep the requesting activity alive until the asynchronous launcher bind completes.
+            repeat(40) {
+                val added = manager.getAppWidgetIds(provider).firstOrNull { it !in existing }
+                if (added != null) return added
+                SystemClock.sleep(450)
+            }
         }
         notes += "pin_bound_timeout_${provider.shortClassName}"
         return null
@@ -361,27 +404,10 @@ class ReleaseScreenshotReviewInstrumentedTest {
             repository.save(homeEvents)
             drain()
 
-            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
-                drain()
-                scenario.onActivity { activity ->
-                    val list = activity.findViewById<ListView>(R.id.countdownList)
-                    // A ListView's retained selector can look like a grey
-                    // Upcoming tab overlay. This removes only capture focus.
-                    list.selector = ColorDrawable(Color.TRANSPARENT)
-                    list.clearChoices()
-                    list.isPressed = false
-                    for (index in 0 until list.childCount) {
-                        list.getChildAt(index).isPressed = false
-                        list.getChildAt(index).isActivated = false
-                    }
-                    val language = activity.findViewById<View>(R.id.languageButton)
-                    language.clearFocus()
-                    activity.window.decorView.isFocusableInTouchMode = true
-                    activity.window.decorView.requestFocus()
-                    prepare(activity.window.decorView)
-                }
-                capture("1-home-dark")
-            }
+            captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
+            prefs.edit().putString("theme", "LIGHT").commit()
+            captureHome("5-home-light", Configuration.UI_MODE_NIGHT_NO)
+            prefs.edit().putString("theme", "DARK").commit()
 
             // The timed-event editor uses real release-candidate data and a
             // neutral focus state; no input caret or soft keyboard on screenshots.
@@ -467,6 +493,8 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 }
                 instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<View>(R.id.widgetCustomizeStyles).isShown)
+                    assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetCustomizeOptions).visibility)
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupEventTitle),
                         "Classic widget event title")
                     assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupPreviewFrame),
@@ -496,7 +524,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
             )
             repository.save(homeEvents + reading)
             drain()
-            for ((theme, shot) in listOf("LIGHT" to "5-progress-light", "DARK" to "progress-dark-review-only")) {
+            for ((theme, shot) in listOf("LIGHT" to "progress-light-review-only", "DARK" to "progress-dark-review-only")) {
                 prefs.edit().putString("theme", theme).commit()
                 ActivityScenario.launch<ProgressActivity>(
                     Intent(app, ProgressActivity::class.java).putExtra("event", reading.id)
@@ -517,11 +545,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         )
                         val title = activity.findViewById<TextView>(R.id.progressEventTitle)
                         val goal = activity.findViewById<EditText>(R.id.progressGoalInput)
-                        val recording = activity.findViewById<CheckBox>(R.id.progressRecording)
+                        val recording = activity.findViewById<Switch>(R.id.progressRecording)
                         val current = activity.findViewById<TextView>(R.id.progressCurrent)
                         val details = activity.findViewById<TextView>(R.id.progressDetails)
-                        val meter = activity.findViewById<android.widget.ProgressBar>(R.id.progressMeter)
-                        val history = activity.findViewById<TextView>(R.id.progressHistory)
+                        val meter = activity.findViewById<com.santiagorodriguez.countaway.ui.GoalRing>(R.id.progressMeter)
+                        val history = activity.findViewById<android.widget.LinearLayout>(R.id.progressHistory)
                         val daysLeft = activity.resources.getQuantityString(R.plurals.progress_days, 18, 18)
                         assertEquals(labels.reading, title.text.toString())
                         assertEquals("30", goal.text.toString())
@@ -530,9 +558,16 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         assertTrue(details.text.endsWith(activity.getString(R.string.progress_left, daysLeft)))
                         assertEquals(30, meter.max)
                         assertEquals(12, meter.progress)
+                        val percent = java.text.NumberFormat.getPercentInstance(activity.resources.configuration.locales[0])
+                        assertEquals(percent.format(0.4), meter.text.toString())
+                        assertEntirelyVisible(meter, "Progress goal ring ($theme)")
                         for (days in listOf(21, 14)) {
                             val length = activity.resources.getQuantityString(R.plurals.progress_days, days, days)
-                            assertTrue(history.text.lines().any { it.endsWith(length) })
+                            assertTrue((0 until history.childCount).any { index ->
+                                val timeline = history.getChildAt(index) as android.widget.LinearLayout
+                                val row = timeline.getChildAt(1) as android.widget.LinearLayout
+                                (row.getChildAt(0) as TextView).text.endsWith(length)
+                            })
                         }
                         assertEntirelyVisible(title, "Progress event title ($theme)")
                         assertEntirelyVisible(current, "Progress elapsed and goal ($theme)")

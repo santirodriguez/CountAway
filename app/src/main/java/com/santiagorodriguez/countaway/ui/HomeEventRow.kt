@@ -39,6 +39,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val actions: View get() = findViewById(R.id.eventActions)
     private val sectionLabel: TextView get() = findViewById(R.id.eventSectionLabel)
     private val sectionLine: View get() = findViewById(R.id.eventSectionLine)
+    private var actionTouchBounds: Rect? = null
     private val notchCurve = Path()
     private val notchFill = Path()
     private val notchSurface = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.surface_secondary) }
@@ -53,6 +54,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var leftHeight = 0
     private var contentHeight = 0
     private var hasSectionHeader = false
+    private val sectionHeight get() = max(dp(24), sectionLabel.lineHeight + dp(6))
 
     fun bindSectionHeader(label: CharSequence?, accessibilityLabel: CharSequence?) {
         val visible = label != null
@@ -62,8 +64,13 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         sectionLine.visibility = if (visible) View.VISIBLE else View.GONE
         if (visible != hasSectionHeader) {
             hasSectionHeader = visible
-            setBackgroundResource(if (visible) R.drawable.surface_card_clickable_sectioned else R.drawable.surface_card_clickable)
-            setPaddingRelative(dp(16), dp(if (visible) 30 else 10), dp(16), dp(10))
+            val card = context.getDrawable(R.drawable.surface_card_clickable)
+            background = when {
+                !visible -> card
+                sectionHeight == dp(24) -> context.getDrawable(R.drawable.surface_card_clickable_sectioned)
+                else -> android.graphics.drawable.InsetDrawable(card, 0, sectionHeight, 0, 0)
+            }
+            setPaddingRelative(dp(16), dp(10) + (if (visible) sectionHeight else 0), dp(16), dp(10))
         }
         requestLayout()
     }
@@ -138,7 +145,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             if (timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
         contentHeight = upperHeight + metaBandHeight + timedBandHeight
-        val minimumHeight = suggestedMinimumHeight + if (hasSectionHeader) dp(20) else 0
+        val minimumHeight = suggestedMinimumHeight + if (hasSectionHeader) sectionHeight else 0
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
             resolveSize(max(minimumHeight, contentHeight + paddingTop + paddingBottom), heightMeasureSpec))
     }
@@ -202,7 +209,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             sectionLine.layout(0, 0, 0, 0)
             return
         }
-        val headerHeight = dp(20)
+        val headerHeight = sectionHeight
         val edge = dp(8)
         val gap = dp(8)
         val labelTop = ((headerHeight - sectionLabel.measuredHeight) / 2).coerceAtLeast(0)
@@ -222,6 +229,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     private fun updateActionTouchDelegate() {
         if (actions.visibility != View.VISIBLE || actions.width == 0) {
+            actionTouchBounds = null
             touchDelegate = null
             return
         }
@@ -231,7 +239,10 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         } else {
             target.left = (target.right - dp(48)).coerceAtLeast(0)
         }
-        touchDelegate = TouchDelegate(target, actions)
+        if (target != actionTouchBounds) {
+            actionTouchBounds = target
+            touchDelegate = TouchDelegate(target, actions)
+        }
     }
 
     private fun updateActionNotch() {
@@ -239,7 +250,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         notchFill.rewind()
         if (actions.visibility != View.VISIBLE || actions.width == 0) return
         val edge = width - notchOutline.strokeWidth / 2f
-        val inset = width - dp(14).toFloat()
+        val inset = width - dp(17).toFloat()
         val center = (actions.top + actions.bottom) / 2f
         val top = center - dp(16)
         val bottom = center + dp(16)
