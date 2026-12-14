@@ -73,6 +73,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var oversizedTitleNotice: TextView
     private lateinit var replaceOversizedTitleButton: Button
     private var preservedLargeTitle: String? = null
+    private lateinit var document: com.santiagorodriguez.countaway.model.CountdownDocument
     private lateinit var typeGrid: GridLayout
     private lateinit var choiceLayout: EditorChoiceLayout
     private lateinit var customIconSection: View
@@ -200,7 +201,10 @@ class EditorActivity : BaseActivity() {
                 when (val loaded = result.getOrElse {
                     CountdownLoadResult.Failure(CountdownDataProblem.CORRUPT)
                 }) {
-                    is CountdownLoadResult.Success -> initializeEditor(loaded.events, savedInstanceState)
+                    is CountdownLoadResult.Success -> {
+                        document = loaded.document
+                        initializeEditor(loaded.events, savedInstanceState)
+                    }
                     is CountdownLoadResult.Failure -> {
                         val message = if (loaded.problem == CountdownDataProblem.UNSUPPORTED_SCHEMA) {
                             R.string.data_newer_version_edit_blocked
@@ -286,6 +290,7 @@ class EditorActivity : BaseActivity() {
         renderTime()
         configureRepeatSpinner()
         configureReminderSpinner()
+        setupOrganization(savedInstanceState)
         modeButton.setOnClickListener { showModePicker() }
         iconButton.setOnClickListener { showIconPicker() }
         dateButton.setOnClickListener { showDatePicker() }
@@ -366,6 +371,8 @@ class EditorActivity : BaseActivity() {
             outState.putBoolean(STATE_DATE_CHOSEN, dateChosen)
             outState.putBoolean(STATE_TYPE_CHOSEN, typeChosen)
             outState.putBoolean(STATE_MODE_CONFIRMATION, pendingCountUpConfirmation)
+            outState.putBoolean("types_open", typeGrid.visibility == View.VISIBLE)
+            outState.putBoolean("notes_open", findViewById<View>(R.id.eventNote).visibility == View.VISIBLE)
             outState.putString(STATE_PROGRESS_GOAL, goalInput.text.toString())
             outState.putBoolean(STATE_PROGRESS_RECORDING, recordResets.isChecked)
         }
@@ -615,11 +622,76 @@ class EditorActivity : BaseActivity() {
         }
     }
 
+    private fun setupOrganization(state: Bundle?) {
+        typeGrid.visibility = if (state?.getBoolean("types_open") == true) View.VISIBLE else View.GONE
+        findViewById<Button>(R.id.typeSummary).setOnClickListener {
+            typeGrid.visibility = if (typeGrid.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        val tags = findViewById<Button>(R.id.editTags)
+        fun renderTags() {
+            val selected = session.tagIds.mapNotNull { id -> document.tags.find { it.id == id } }
+            tags.text = if (selected.isEmpty()) getString(R.string.org_tags)
+                else android.text.SpannableStringBuilder(getString(R.string.org_tags)).append("  ·  ").append(tagLabel(selected))
+        }
+        renderTags()
+        tags.setOnClickListener {
+            TagDialogs(this, document) { document = it }.assign(session.tagIds) {
+                session.tagIds = it
+                renderTags()
+            }
+        }
+        val note = findViewById<EditText>(R.id.eventNote)
+        val toggle = findViewById<Button>(R.id.toggleNotes)
+        note.setText(session.note)
+        note.visibility = if (state?.getBoolean("notes_open") == true) View.VISIBLE else View.GONE
+        fun renderNote() {
+            val size = session.note?.let { it.codePointCount(0, it.length) } ?: 0
+            toggle.text = getString(R.string.org_notes) + when {
+                size >= 900 -> "  ·  $size / 1000"
+                size > 0 -> "  •"
+                else -> ""
+            }
+            if (size <= CountdownValidation.MAX_NOTE_LENGTH) note.error = null
+        }
+        renderNote()
+        note.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                session.note = s?.toString()?.takeIf { it.isNotEmpty() }
+                renderNote()
+            }
+        })
+        toggle.setOnClickListener {
+            note.visibility = if (note.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (note.visibility == View.VISIBLE) note.requestFocus()
+        }
+        val archive = findViewById<Button>(R.id.editorArchive)
+        val event = existingEvent
+        archive.visibility = if (event == null) View.GONE else View.VISIBLE
+        if (event != null) {
+            archive.setText(if (event.archived) R.string.org_restore else R.string.org_archive)
+            archive.setOnClickListener {
+                if (currentDraft().revision() != session.baselineRevision) {
+                    Toast.makeText(this, R.string.org_save_first, Toast.LENGTH_LONG).show()
+                } else if (event.archived) persistEvent(event.copy(archived = false))
+                else AlertDialog.Builder(this).setTitle(R.string.org_archive).setMessage(R.string.org_archive_info)
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .setPositiveButton(R.string.org_archive) { _, _ -> persistEvent(event.copy(archived = true)) }.show()
+            }
+        }
+    }
+
     private fun renderTypeGrid() {
         val choices = presetChoices()
         val selectedKey = if (selectedCountMode == CountMode.COUNT_UP) {
             (selectedPreset ?: CountUpPreset.forStoredType(selectedType))?.let { "up:${it.name}" }
         } else "down:${selectedType.name}"
+        val selected = choices.firstOrNull { it.key == selectedKey }
+        findViewById<Button>(R.id.typeSummary).apply {
+            text = getString(selected?.labelRes ?: EventTypePresentation.labelRes(selectedType))
+            EditorControlIcons.apply(this, EventIconPresentation.drawableRes(selectedIcon))
+        }
         val notice = findViewById<TextView>(R.id.presetPreservedNotice)
         notice.visibility = if (selectedCountMode == CountMode.COUNT_UP && selectedKey == null) View.VISIBLE else View.GONE
         if (notice.visibility == View.VISIBLE) {
@@ -991,6 +1063,15 @@ class EditorActivity : BaseActivity() {
             titleInput.error = getString(R.string.title_required)
             return
         }
+        val note = session.note
+        if (note != null && note.codePointCount(0, note.length) > CountdownValidation.MAX_NOTE_LENGTH) {
+            findViewById<EditText>(R.id.eventNote).apply {
+                visibility = View.VISIBLE
+                requestFocus()
+                error = getString(R.string.org_long_note)
+            }
+            return
+        }
         val previousTitle = existingEvent?.title?.trim()
         if (!CountdownValidation.isTitleWithinLimit(title) && title != previousTitle &&
             title != preservedLargeTitle?.trim()) {
@@ -1027,6 +1108,7 @@ class EditorActivity : BaseActivity() {
             id = existingEvent?.id ?: session.id,
             tagIds = session.tagIds,
             note = session.note,
+            skippedReminderDate = existingEvent?.skippedReminderDate,
             archived = existingEvent?.archived ?: false,
             progress = if (allowProgress) progress else CountUpProgress(),
             title = title,
@@ -1053,6 +1135,7 @@ class EditorActivity : BaseActivity() {
         val previous = existingEvent
         val revision = session.originalRevision
         val mutations = CountdownMutations(applicationContext)
+        session.archiving = previous?.archived == false && event.archived
         session.deleting = false
         setEditorBusy(true)
         session.operation.start { mutations.save(revision, previous, event) }
@@ -1081,11 +1164,16 @@ class EditorActivity : BaseActivity() {
         val result = session.operation.takeResult() ?: return
         result.onSuccess { mutation ->
             when (mutation) {
-                CountdownMutationResult.APPLIED -> finish()
+                CountdownMutationResult.APPLIED -> {
+                    if (session.archiving && !session.deleting) existingEvent?.let {
+                        setResult(RESULT_OK, Intent().putExtra("archived_revision", EventRevision.of(it.copy(archived = true))))
+                    }
+                    finish()
+                }
                 CountdownMutationResult.CONFLICT -> showDataConflict()
             }
         }.onFailure {
-            Toast.makeText(this, if (session.deleting) R.string.data_delete_failed else R.string.data_save_failed,
+            Toast.makeText(this, if (session.deleting) R.string.data_delete_failed else R.string.org_save_error,
                 Toast.LENGTH_LONG).show()
         }
     }
@@ -1292,6 +1380,7 @@ class EditorActivity : BaseActivity() {
         var tagIds = state?.getStringArrayList("draft_tags")?.toSet().orEmpty()
         var originalRevision = state?.getString("original_revision")
         var baselineRevision = state?.getString("baseline_revision")
+        var archiving = state?.getBoolean("archiving") ?: false
         var deleting = state?.getBoolean("deleting") ?: false
         val operation = RetainedOperation<CountdownMutationResult>()
         fun writeState(state: Bundle) {
@@ -1302,6 +1391,7 @@ class EditorActivity : BaseActivity() {
             state.putStringArrayList("draft_tags", ArrayList(tagIds))
             state.putString("original_revision", originalRevision)
             state.putString("baseline_revision", baselineRevision)
+            state.putBoolean("archiving", archiving)
             state.putBoolean("deleting", deleting)
         }
     }

@@ -204,7 +204,7 @@ object CountdownStorageCodec {
 
     private fun parseEvent(json: JSONObject, schemaVersion: Int): CountdownEvent {
         if (schemaVersion < 10) {
-            require(!json.has("tagIds") && !json.has("note") && !json.has("archived"))
+            require(!json.has("skippedReminderDate") && !json.has("tagIds") && !json.has("note") && !json.has("archived"))
         } else {
             for (key in listOf(KEY_ID, KEY_TITLE, KEY_DATE, KEY_TYPE, KEY_ICON, KEY_REMINDER,
                     KEY_REPEAT_RULE, KEY_COUNT_MODE, KEY_CREATED_AT)) require(json.get(key) is String)
@@ -313,6 +313,8 @@ object CountdownStorageCodec {
             eventTime = eventTime,
             eventZone = eventZone,
             note = if (json.has("note")) json.get("note") as String else null,
+            skippedReminderDate = if (json.has("skippedReminderDate"))
+                LocalDate.parse(json.get("skippedReminderDate") as String) else null,
             archived = if (json.has("archived")) json.get("archived") as Boolean else false,
             tagIds = if (json.has("tagIds")) {
                 val ids = json.getJSONArray("tagIds")
@@ -354,6 +356,7 @@ object CountdownStorageCodec {
         .put(KEY_COUNT_MODE, event.countMode.storageKey)
         .put(KEY_CREATED_AT, event.createdAt.toString())
         .apply {
+            event.skippedReminderDate?.let { put("skippedReminderDate", it.toString()) }
             if (event.archived) put("archived", true)
             event.note?.let { put("note", it) }
             if (event.tagIds.isNotEmpty()) put("tagIds", JSONArray(event.tagIds.sorted()))

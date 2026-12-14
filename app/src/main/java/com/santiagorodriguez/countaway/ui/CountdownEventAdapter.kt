@@ -38,6 +38,7 @@ class CountdownEventAdapter(
     private val onOpenEvent: ((CountdownEvent) -> Unit)? = null,
     private val onEventActions: ((CountdownEvent, View) -> Unit)? = null,
 ) : BaseAdapter() {
+    internal var tags: Map<String, com.santiagorodriguez.countaway.model.EventTag> = emptyMap()
     private val inflater = LayoutInflater.from(context)
     private var items: List<CountdownEvent> = emptyList()
     private var today: LocalDate = CountdownTime.snapshot().today
@@ -193,12 +194,15 @@ class CountdownEventAdapter(
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
         val goalDate = event.progress.goalDate(event.date)
-        view.findViewById<TextView>(R.id.eventMeta).text = if (goalDate == null) meta else {
+        val details = if (goalDate == null) meta else {
             val goalLabel = if (!today.isBefore(goalDate)) context.getString(R.string.progress_reached)
                 else context.getString(R.string.progress_target_date,
                     goalDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
             "$meta\n$goalLabel"
         }
+        val labels = event.tagIds.mapNotNull { tags[it] }
+        view.findViewById<TextView>(R.id.eventMeta).text = if (labels.isEmpty()) details
+            else android.text.SpannableStringBuilder(details).append("\n").append(tagLabel(labels))
         view.findViewById<TextView>(R.id.eventTimeDetail).apply {
             visibility = if (timed == null) View.GONE else View.VISIBLE
             text = if (timed == null) "" else timeText(event, currentTime)
@@ -218,7 +222,7 @@ class CountdownEventAdapter(
         ArrivalIllustration.bindHome(context, view.findViewById(R.id.eventArrival),
             ArrivalStage.from(value.countdownStatus))
         val sectionDescription = bindSectionHeader(view, position, event)
-        view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), meta,
+        view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), view.findViewById<TextView>(R.id.eventMeta).text,
             if (timed != null) timeAccessibilityText(event, currentTime) else null, statusView.contentDescription)
             .joinToString(", ")
         bindAddWidgetAction(view, event)

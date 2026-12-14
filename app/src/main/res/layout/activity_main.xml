@@ -107,7 +107,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@null"
-            android:hint="@string/home_search"
+            android:hint="@string/org_search"
             android:imeOptions="actionSearch|flagNoExtractUi"
             android:inputType="text"
             android:minHeight="48dp"
@@ -133,7 +133,7 @@
     <ImageView
         android:id="@+id/homeBrandLogo"
         android:layout_width="206dp"
-        android:layout_height="134dp"
+        android:layout_height="88dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="4dp"
         android:adjustViewBounds="true"
@@ -141,6 +141,30 @@
         android:padding="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/brand_logo" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <Button
+            android:id="@+id/homeFilter"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/org_filters" />
+        <Button
+            android:id="@+id/homeScope"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minHeight="48dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

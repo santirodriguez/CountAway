@@ -1,0 +1,181 @@
+package com.santiagorodriguez.countaway.ui
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import com.santiagorodriguez.countaway.R
+import com.santiagorodriguez.countaway.data.CountdownIo
+import com.santiagorodriguez.countaway.data.CountdownMutationResult
+import com.santiagorodriguez.countaway.data.CountdownMutations
+import com.santiagorodriguez.countaway.data.CountdownValidation
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
+import java.util.Locale
+import java.util.UUID
+
+internal fun tagLabel(tags: List<EventTag>, limit: Int = 2): CharSequence = SpannableStringBuilder().apply {
+    tags.take(limit).forEachIndexed { index, tag ->
+        if (index > 0) append("   ")
+        tag.color?.let {
+            append("●")
+            setSpan(ForegroundColorSpan(Color.parseColor(it)), length - 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append(" ")
+        }
+        append(tag.name)
+    }
+    if (tags.size > limit) append("  +").append((tags.size - limit).toString())
+}
+
+/** Each dialog works against one immutable catalog snapshot. */
+internal class TagDialogs(
+    private val host: Activity,
+    private val document: CountdownDocument,
+    private val updated: (CountdownDocument) -> Unit,
+) {
+    private val tags = document.tags
+    private fun dp(n: Int) = (n * host.resources.displayMetrics.density).toInt()
+    private fun text(id: Int) = host.getString(id)
+    private fun builder(title: Int) = AlertDialog.Builder(host).setTitle(title)
+        .setNegativeButton(R.string.action_cancel, null)
+
+    fun filters(select: (String?, Boolean) -> Unit) {
+        val counts = document.events.filterNot { it.archived }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
+        val labels = mutableListOf<CharSequence>(text(R.string.org_all), text(R.string.org_untagged))
+        tags.forEach { tag ->
+            labels.add(SpannableStringBuilder(tagLabel(listOf(tag))).append("  ·  ${counts[tag.id] ?: 0}"))
+        }
+        labels.add(text(R.string.org_archived) + "  ·  " + document.events.count { it.archived })
+        builder(R.string.org_filters).setItems(labels.toTypedArray()) { _, i ->
+            when (i) {
+                0 -> select(null, false)
+                1 -> select(HomeEventSearch.UNTAGGED, false)
+                labels.lastIndex -> select(null, true)
+                else -> select(tags[i - 2].id, false)
+            }
+        }.setNeutralButton(R.string.org_manage) { _, _ -> manage() }.show()
+    }
+
+    private fun manage() {
+        val dialog = builder(R.string.org_manage)
+            .setItems(tags.map { tagLabel(listOf(it)) }.toTypedArray()) { _, i -> edit(tags[i]) }
+        if (tags.size < CountdownValidation.MAX_TAGS)
+            dialog.setPositiveButton(R.string.org_create) { _, _ -> edit(null) }
+        dialog.show()
+    }
+
+    fun assign(ids: Set<String>, commit: (Set<String>) -> Unit) {
+        val selected = ids.toMutableSet()
+        val dialog = builder(R.string.org_tags)
+            .setMultiChoiceItems(tags.map { tagLabel(listOf(it)) }.toTypedArray(),
+                BooleanArray(tags.size) { tags[it].id in selected }) { d, i, checked ->
+                if (!checked) selected.remove(tags[i].id)
+                else if (selected.size < CountdownValidation.MAX_TAGS_PER_EVENT) selected.add(tags[i].id)
+                else {
+                    (d as AlertDialog).listView.setItemChecked(i, false)
+                    Toast.makeText(host, R.string.org_limit, Toast.LENGTH_SHORT).show()
+                }
+            }.setPositiveButton(android.R.string.ok) { _, _ -> commit(selected.toSet()) }
+        if (tags.size < CountdownValidation.MAX_TAGS)
+            dialog.setNeutralButton(R.string.org_create) { _, _ ->
+                commit(selected.toSet())
+                edit(null) { tag ->
+                    if (selected.size < CountdownValidation.MAX_TAGS_PER_EVENT) commit(selected + tag.id)
+                    else Toast.makeText(host, R.string.org_limit, Toast.LENGTH_SHORT).show()
+                }
+            }
+        dialog.show()
+    }
+
+    private fun edit(old: EventTag?, created: (EventTag) -> Unit = {}) {
+        val panel = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(6), dp(18), dp(6))
+        }
+        fun input(label: Int, value: String?) = EditText(host).apply {
+            setSingleLine()
+            hint = host.getString(label)
+            setText(value)
+            minHeight = dp(48)
+            panel.addView(this)
+        }
+        val name = input(R.string.org_name, old?.name)
+        val hex = input(R.string.org_color, old?.color)
+        val colors = listOf("#38BDB7", "#5596E6", "#9970DC", "#D55D88", "#E09438", "#71A649")
+        colors.chunked(3).forEach { row ->
+            val palette = LinearLayout(host)
+            panel.addView(palette)
+            row.forEach { code ->
+                val swatch = View(host).apply {
+                    contentDescription = code
+                    isFocusable = true
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(12).toFloat()
+                        setColor(Color.parseColor(code))
+                    }
+                    setOnClickListener { hex.setText(code) }
+                }
+                palette.addView(swatch, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                })
+            }
+        }
+        panel.addView(Button(host).apply {
+            setText(R.string.org_default)
+            setOnClickListener { hex.text.clear() }
+        })
+        val form = builder(if (old == null) R.string.org_create else R.string.org_manage)
+            .setView(ScrollView(host).apply { addView(panel) })
+            .setPositiveButton(R.string.action_save, null)
+        if (old != null) form.setNeutralButton(R.string.action_delete) { _, _ ->
+            builder(R.string.action_delete)
+                .setMessage(host.getString(R.string.org_remove, document.events.count { old.id in it.tagIds }))
+                .setPositiveButton(R.string.action_delete) { _, _ -> save(tags - old) {} }.show()
+        }
+        val dialog = form.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val label = EventTag.displayName(name.text.toString())
+            if (label.isBlank() || label.codePointCount(0, label.length) > EventTag.MAX_NAME_LENGTH ||
+                tags.any { it.id != old?.id && EventTag.nameKey(it.name) == EventTag.nameKey(label) }) {
+                name.error = host.getString(R.string.org_name_error)
+                return@setOnClickListener
+            }
+            val raw = hex.text.toString().trim().uppercase(Locale.ROOT)
+            if (raw.isNotEmpty() && !Regex("#[0-9A-F]{6}").matches(raw)) {
+                hex.error = host.getString(R.string.org_color)
+                return@setOnClickListener
+            }
+            val tag = EventTag(old?.id ?: UUID.randomUUID().toString(), label, raw.ifEmpty { null })
+            val replacement = if (old == null) tags + tag else tags.map { if (it == old) tag else it }
+            it.isEnabled = false
+            save(replacement, { it.isEnabled = true }) {
+                dialog.dismiss()
+                created(tag)
+            }
+        }
+    }
+
+    private fun save(tags: List<EventTag>, failed: () -> Unit = {}, done: () -> Unit) {
+        val mutations = CountdownMutations(host.applicationContext)
+        CountdownIo.submit({ mutations.replaceCatalog(document, tags) }) { result ->
+            if (host.isFinishing || host.isDestroyed) return@submit
+            if (result.getOrNull() == CountdownMutationResult.APPLIED) {
+                updated(document.withCatalog(tags))
+                done()
+            } else {
+                failed()
+                Toast.makeText(host, if (result.isFailure) R.string.org_save_error else R.string.event_action_stale,
+                    Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+}

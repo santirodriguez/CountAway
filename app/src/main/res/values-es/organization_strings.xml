@@ -1,3 +1,29 @@
 <resources>
     <string name="backup_import_conflict">Los datos cambiaron desde la vista previa. Volvé a elegir la copia para revisarla.</string>
+    <string name="org_filters">Filtros</string>
+    <string name="org_all">Todos los eventos</string>
+    <string name="org_untagged">Sin etiquetas</string>
+    <string name="org_tags">Etiquetas</string>
+    <string name="org_create">Nueva etiqueta</string>
+    <string name="org_manage">Administrar etiquetas</string>
+    <string name="org_name">Nombre de la etiqueta</string>
+    <string name="org_name_error">Usá un nombre único de hasta 40 caracteres.</string>
+    <string name="org_color">Color · #RRGGBB</string>
+    <string name="org_default">Color predeterminado</string>
+    <string name="org_limit">Hasta 10 etiquetas por evento.</string>
+    <string name="org_remove">¿Quitar esta etiqueta? Eventos afectados: %1$d. Se conservan todos.</string>
+    <string name="org_notes">Notas</string>
+    <string name="org_note_hint">Nota personal · se incluye en las copias</string>
+    <string name="org_long_note">Usá hasta 1.000 caracteres.</string>
+    <string name="org_archive">Archivar</string>
+    <string name="org_archived">Archivados</string>
+    <string name="org_restore">Restaurar</string>
+    <string name="org_archive_info">Los recordatorios se pausan. Los widgets vinculados directamente a este evento siguen visibles.</string>
+    <string name="org_empty">No hay eventos acá</string>
+    <string name="org_saved">Archivado: %1$s</string>
+    <string name="org_save_first">Guardá los cambios antes de continuar.</string>
+    <string name="org_clear">Quitar filtro</string>
+    <string name="org_close">Cerrar</string>
+    <string name="org_search">Buscar por título o etiqueta</string>
+    <string name="org_save_error">No se pudo guardar. Revisá el límite de 5 MiB de datos y el espacio disponible.</string>
 </resources>

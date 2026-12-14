@@ -21,4 +21,5 @@ data class CountdownEvent(
     val tagIds: Set<String> = emptySet(),
     val note: String? = null,
     val archived: Boolean = false,
+    val skippedReminderDate: LocalDate? = null,
 )

@@ -153,6 +153,10 @@ class EditorPolishLayoutInstrumentedTest {
                                     if (theme != "SYSTEM") assertEquals(
                                         if (theme == "DARK") Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO,
                                         activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                                    if (!up) {
+                                        assertEquals(View.GONE, activity.findViewById<View>(R.id.typeGrid).visibility)
+                                        activity.findViewById<Button>(R.id.typeSummary).performClick()
+                                    }
                                     if (up) {
                                         val grid = activity.findViewById<GridLayout>(R.id.typeGrid)
                                         (0 until grid.childCount).map(grid::getChildAt)
@@ -330,7 +334,9 @@ class EditorPolishLayoutInstrumentedTest {
         val title = activity.findViewById<View>(R.id.titleInput)
         val mode = activity.findViewById<Button>(R.id.modeButton)
         val date = activity.findViewById<Button>(R.id.dateButton)
-        assertTrue(grid.bottom < title.top)
+        assertTrue(date.bottom < activity.findViewById<Button>(R.id.typeSummary).top)
+        assertEquals(View.VISIBLE, grid.visibility)
+        assertTrue(grid.top > date.bottom)
         assertTrue(title.bottom < mode.top)
         assertTrue(mode.bottom < date.top)
         for (view in listOf(mode, date)) {

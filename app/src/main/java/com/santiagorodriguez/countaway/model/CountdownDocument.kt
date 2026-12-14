@@ -21,7 +21,7 @@ data class CountdownDocument(
     val tags: List<EventTag> = emptyList(),
 ) {
     val needsOrganizationSchema: Boolean
-        get() = tags.isNotEmpty() || events.any { it.tagIds.isNotEmpty() || it.note != null || it.archived }
+        get() = tags.isNotEmpty() || events.any { it.tagIds.isNotEmpty() || it.note != null || it.archived || it.skippedReminderDate != null }
 
     /** Replace the catalog and detach removed IDs in the same file transaction. */
     fun withCatalog(replacement: List<EventTag>): CountdownDocument {

@@ -192,6 +192,20 @@ class ArrivalNotificationPolicyTest {
         assertNull(ArrivalNotificationScheduler.triggerMillis(now, LocalDate.MAX))
     }
 
+    @Test fun restoreSkipsExpiredAdvanceAlertsEvenAfterReopening() {
+        val target = event("weekly", today.plusDays(1), ReminderOption.ONE_DAY).copy(
+            archived = true, repeatRule = com.santiagorodriguez.countaway.model.RepeatRule.WEEKLY)
+        val now = today.atTime(9, 0).atZone(ZoneId.of("UTC"))
+        assertNull(ArrivalNotificationPolicy.scheduledDate(target, today))
+        val before = ArrivalNotificationPolicy.restore(target, now.minusSeconds(1))
+        assertEquals(today, ArrivalNotificationPolicy.scheduledDate(before, today))
+        val after = ArrivalNotificationPolicy.restore(target, now)
+        assertEquals(today.plusWeeks(1), ArrivalNotificationPolicy.scheduledDate(after, today))
+        val single = event("timed", today, ReminderOption.ON_DAY).copy(archived = true,
+            eventTime = java.time.LocalTime.of(17, 0), eventZone = ZoneId.of("Asia/Tokyo"))
+        assertNull(ArrivalNotificationPolicy.scheduledDate(ArrivalNotificationPolicy.restore(single, now), now))
+    }
+
     private fun event(id: String, date: LocalDate, reminder: ReminderOption): CountdownEvent = CountdownEvent(
         id = id,
         title = id,

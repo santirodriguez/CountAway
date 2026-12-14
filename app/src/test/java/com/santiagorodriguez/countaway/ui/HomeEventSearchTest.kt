@@ -29,6 +29,18 @@ class HomeEventSearchTest {
         assertSame(events, HomeEventSearch.filter(events, HomeEventSearch.tokens("　 \t")))
     }
 
+    @Test fun combinesTagScopeWithTokensButNeverIndexesNotes() {
+        val item = events.first().copy(tagIds = setOf("a", "b"), note = "private")
+        val archived = item.copy(id = "archive", archived = true)
+        val plain = events.last()
+        val all = listOf(plain, item, archived)
+        val tags = mapOf("a" to "Familía", "b" to "Viajes")
+        assertEquals(listOf(item), HomeEventSearch.filter(all, listOf("roma", "familia"), tags, "b"))
+        assertEquals(listOf(plain), HomeEventSearch.filter(all, emptyList(), tags, HomeEventSearch.UNTAGGED))
+        assertEquals(listOf(archived), HomeEventSearch.filter(all, listOf("viajes"), tags, archive = true))
+        assertEquals(emptyList<CountdownEvent>(), HomeEventSearch.filter(all, listOf("private"), tags))
+    }
+
     private fun matches(query: String) =
         HomeEventSearch.filter(events, HomeEventSearch.tokens(query)).map { it.title }
 }

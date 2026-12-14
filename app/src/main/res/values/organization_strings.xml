@@ -1,3 +1,29 @@
 <resources>
     <string name="backup_import_conflict">Data changed since the preview. Select the backup again to review it.</string>
+    <string name="org_filters">Filters</string>
+    <string name="org_all">All events</string>
+    <string name="org_untagged">Untagged</string>
+    <string name="org_tags">Tags</string>
+    <string name="org_create">New tag</string>
+    <string name="org_manage">Manage tags</string>
+    <string name="org_name">Tag name</string>
+    <string name="org_name_error">Use a unique name of up to 40 characters.</string>
+    <string name="org_color">Color · #RRGGBB</string>
+    <string name="org_default">Default color</string>
+    <string name="org_limit">Up to 10 tags per event.</string>
+    <string name="org_remove">Remove this tag from %1$d events? All events will be kept.</string>
+    <string name="org_notes">Notes</string>
+    <string name="org_note_hint">Private note · included in backups</string>
+    <string name="org_long_note">Use up to 1,000 characters.</string>
+    <string name="org_archive">Archive</string>
+    <string name="org_archived">Archived</string>
+    <string name="org_restore">Restore</string>
+    <string name="org_archive_info">Reminders will pause. Widgets linked directly to this event will stay visible.</string>
+    <string name="org_empty">No events here</string>
+    <string name="org_saved">Archived: %1$s</string>
+    <string name="org_save_first">Save your changes before continuing.</string>
+    <string name="org_clear">Clear filter</string>
+    <string name="org_close">Close</string>
+    <string name="org_search">Search titles and tags</string>
+    <string name="org_save_error">Could not save. Check the 5 MiB data limit and available storage.</string>
 </resources>

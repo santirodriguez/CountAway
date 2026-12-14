@@ -62,6 +62,11 @@ class MainActivity : BaseActivity() {
     private var homeAnchor: HomeListAnchor? = null
     private var searchBack: OnBackInvokedCallback? = null
     private var homeEvents: List<CountdownEvent>? = null
+    private var document = com.santiagorodriguez.countaway.model.CountdownDocument(emptyList())
+    private var filterId: String? = null
+    private var archive = false
+    private lateinit var filterButton: Button
+    private lateinit var scope: Button
     private var homeDate: LocalDate? = null
 
     private data class HomeListAnchor(val eventId: String?, val position: Int, val offset: Int)
@@ -122,6 +127,14 @@ class MainActivity : BaseActivity() {
         addCountdownButton.setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java))
         }
+        filterId = savedInstanceState?.getString("filter_id")
+        archive = savedInstanceState?.getBoolean("archive") == true
+        filterButton = findViewById(R.id.homeFilter)
+        scope = findViewById(R.id.homeScope)
+        filterButton.isEnabled = false
+        filterButton.setOnClickListener {
+            TagDialogs(this, document) { refreshTemporalState(CountdownTime.snapshot()) }.filters(::selectScope)
+        }
         setupSearch(savedInstanceState)
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
         findViewById<View>(R.id.aboutButton).setOnClickListener {
@@ -156,6 +169,8 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("filter_id", filterId)
+        outState.putBoolean("archive", archive)
         outState.putBoolean(STATE_SEARCH_OPEN, searching)
         if (searching) outState.putString(STATE_SEARCH_QUERY, searchInput.text.toString())
         homeAnchor?.let {
@@ -279,11 +294,11 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.homeBrandLogo).visibility = if (searching) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
         findViewById<View>(R.id.homeSearchClear).visibility = if (searchInput.text.isEmpty()) View.INVISIBLE else View.VISIBLE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && searching && searchBack == null) {
-            val callback = OnBackInvokedCallback(::closeSearch)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (searching || archive) && searchBack == null) {
+            val callback = OnBackInvokedCallback { if (searching) closeSearch() else selectScope(null, false) }
             searchBack = callback
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-        } else if (!searching) unregisterSearchBack()
+        } else if (!searching && !archive) unregisterSearchBack()
     }
 
     private fun hideSearchKeyboard() {
@@ -319,13 +334,37 @@ class MainActivity : BaseActivity() {
     override fun onBackPressed() {
         // Android 13+ uses the callback registered only while search is open.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && searching) closeSearch()
+        else if (archive) selectScope(null, false)
         else super.onBackPressed()
+    }
+
+    private fun selectScope(id: String?, archived: Boolean) {
+        if (archive != archived && searching) closeSearch()
+        archive = archived
+        filterId = id
+        homeAnchor = null
+        showSearchState()
+        showHomeResults()
+        countdownList.setSelectionFromTop(0, 0)
     }
 
     private fun showHomeResults(): Boolean {
         val events = homeEvents ?: return false
         val today = homeDate ?: return false
-        val visible = HomeEventSearch.filter(events, searchTokens)
+        val names = document.tags.associate { it.id to it.name }
+        filterId?.let { if (it != HomeEventSearch.UNTAGGED && it !in names) filterId = null }
+        val onlyArchived = events.isNotEmpty() && events.all { it.archived }
+        val label = when {
+            archive -> getString(R.string.org_archived)
+            filterId == HomeEventSearch.UNTAGGED -> getString(R.string.org_untagged)
+            else -> filterId?.let { names[it] }
+        }
+        scope.visibility = if (label != null || onlyArchived) View.VISIBLE else View.GONE
+        scope.text = if (label != null) "$label  ×" else getString(R.string.org_archived)
+        scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
+        scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
+        val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
+        addCountdownButton.visibility = if (archive) View.GONE else View.VISIBLE
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
@@ -333,6 +372,11 @@ class MainActivity : BaseActivity() {
             else View.ACCESSIBILITY_LIVE_REGION_NONE
         emptyTitle.setText(if (noMatches) R.string.home_search_empty else R.string.empty_title)
         emptyDescription.setText(R.string.empty_description)
+        if (visible.isEmpty() && !noMatches && (label != null || onlyArchived)) {
+            emptyTitle.setText(R.string.org_empty)
+            emptyDescription.visibility = View.GONE
+            emptyStateIcon.visibility = View.GONE
+        }
         submitHomeRows(visible, today)
         scheduleClockTick()
         return true
@@ -369,6 +413,14 @@ class MainActivity : BaseActivity() {
     private fun renderData(result: CountdownLoadResult, today: LocalDate) {
         when (result) {
             is CountdownLoadResult.Success -> {
+                document = result.document
+                adapter.tags = result.tags.associateBy { it.id }
+                filterButton.isEnabled = true
+                pendingArchive?.let { revision ->
+                    result.events.firstOrNull { it.archived && com.santiagorodriguez.countaway.data.EventRevision.of(it) == revision }
+                        ?.let(eventActions::offerArchiveUndo)
+                    pendingArchive = null
+                }
                 eventActions.reconcileUndo(result.events)
                 homeEvents = CountdownEventOrder.sortedForDisplay(result.events, today)
                 homeDate = today
@@ -378,6 +430,8 @@ class MainActivity : BaseActivity() {
                 setAddEnabled(true)
             }
             is CountdownLoadResult.Failure -> {
+                filterButton.isEnabled = false
+                scope.visibility = View.GONE
                 homeEvents = null
                 homeDate = null
                 emptyDescription.visibility = View.VISIBLE
@@ -399,11 +453,21 @@ class MainActivity : BaseActivity() {
     }
 
     private fun openEditor(event: CountdownEvent) {
-        startActivity(Intent(this, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, EventTransport.wireId(event.id)))
+        startActivityForResult(Intent(this, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_EVENT_ID, EventTransport.wireId(event.id)), 8201)
+    }
+
+    private var pendingArchive: String? = null
+
+    @Deprecated("Activity result bridge for the platform Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 8201 && resultCode == RESULT_OK) pendingArchive = data?.getStringExtra("archived_revision")
     }
 
     private fun openWidgetPinSetup(event: CountdownEvent) {
         countdownList.clearHold()
+        if (event.archived) { openEditor(event); return }
         startActivity(
             Intent(this, WidgetPinSetupActivity::class.java)
                 .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, EventTransport.wireId(event.id)),

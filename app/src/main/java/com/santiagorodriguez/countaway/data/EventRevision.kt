@@ -14,6 +14,7 @@ object EventRevision {
             event.progress.goalDays?.toString().orEmpty(), event.progress.recording.toString(),
             event.progress.history.joinToString(";") { "${it.start}/${it.end}" },
         ) else emptyArray(),
+        *if (event.skippedReminderDate != null) arrayOf("skip", event.skippedReminderDate.toString()) else emptyArray(),
         *if (event.archived || event.note != null || event.tagIds.isNotEmpty()) arrayOf(
             "organization", event.archived.toString(), (event.note != null).toString(),
             event.note.orEmpty(), *event.tagIds.sorted().toTypedArray(),

@@ -234,7 +234,10 @@ class WidgetConfigActivity : BaseActivity() {
             return
         }
 
-        events = CountdownEventOrder.sortedForDisplay((result as CountdownLoadResult.Success).events, today)
+        val linked = WidgetPreferences(applicationContext).get(appWidgetId)?.eventId
+        events = CountdownEventOrder.sortedForDisplay((result as CountdownLoadResult.Success).events.filter {
+            !it.archived || it.id == linked
+        }, today)
         selectedEventId = EventTransport.resolve(events, selectedEventId)?.id
         val labels = buildList {
             add(getString(R.string.widget_next_countdown))
@@ -242,7 +245,7 @@ class WidgetConfigActivity : BaseActivity() {
                 val value = EventCountResolver.resolve(event, today)
                 getString(
                     if (event.countMode == CountMode.COUNT_UP) R.string.widget_count_up_option else R.string.widget_event_option,
-                    EventTransport.preview(event.title),
+                    (if (event.archived) getString(R.string.org_archived) + " · " else "") + EventTransport.preview(event.title),
                     EventCountText.date(this@WidgetConfigActivity, value.displayDate, event.countMode),
                 )
             })

@@ -20,7 +20,13 @@ class CountdownMutations(context: Context) {
     private val repository = CountdownRepository(this.context)
 
     fun save(expectedRevision: String?, previous: CountdownEvent?, event: CountdownEvent): CountdownMutationResult {
-        val result = repository.saveEventRevision(expectedRevision, event)
+        val updated = when {
+            previous?.archived == true && !event.archived ->
+                ArrivalNotificationPolicy.restore(event, CountdownTime.snapshot().now)
+            ArrivalNotificationPolicy.shouldResetDeliveryState(previous, event) -> event.copy(skippedReminderDate = null)
+            else -> event
+        }
+        val result = repository.saveEventRevision(expectedRevision, updated)
         if (result == CountdownMutationResult.APPLIED) {
             if (ArrivalNotificationPolicy.shouldResetDeliveryState(previous, event)) {
                 runCatching { ArrivalNotificationState(context).remove(event.id) }
