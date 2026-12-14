@@ -66,6 +66,7 @@ internal class TagDialogs(
     }
 
     private fun manage() {
+        if (tags.isEmpty()) return edit(null)
         val dialog = builder(R.string.org_manage)
             .setItems(tags.map { tagLabel(listOf(it)) }.toTypedArray()) { _, i -> edit(tags[i]) }
         if (tags.size < CountdownValidation.MAX_TAGS)

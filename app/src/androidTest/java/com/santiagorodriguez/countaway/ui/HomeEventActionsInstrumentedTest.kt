@@ -176,7 +176,39 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
-    @Test fun menuOffersFiveActionsAndDeleteIsCancellableAndConflictSafe() = isolated {
+    @Test fun archiveCanBeUndoneAfterRotationOrRestoredFromTheArchive() = isolated {
+        val source = fixture().copy(note = "Private note")
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            fun archive() {
+                scenario.onActivity { actionButton(it).performClick() }
+                onView(withId(R.id.home_event_archive)).perform(click())
+                onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+                drain()
+                assertEquals(listOf(source.copy(archived = true)), events())
+                scenario.onActivity { assertEquals(0, it.findViewById<ListView>(R.id.countdownList).count) }
+            }
+            archive()
+            scenario.recreate()
+            drain()
+            onView(withId(R.id.homeResetUndoButton)).perform(click())
+            drain()
+            assertEquals(listOf(source), events())
+
+            archive()
+            onView(withId(R.id.homeScope)).perform(click())
+            drain()
+            scenario.onActivity { actionButton(it).performClick() }
+            onView(withId(R.id.home_event_archive)).perform(click())
+            drain()
+            assertEquals(listOf(source), events())
+            onView(withId(R.id.homeScope)).perform(click())
+            scenario.onActivity { assertEquals(1, it.findViewById<ListView>(R.id.countdownList).count) }
+        }
+    }
+
+    @Test fun menuOffersSixActionsAndDeleteIsCancellableAndConflictSafe() = isolated {
         val source = fixture()
         repository.save(listOf(source))
         val originalBytes = File(context.filesDir, "countaways.json").readBytes()
@@ -191,7 +223,7 @@ class HomeEventActionsInstrumentedTest {
             scenario.onActivity {
                 deleteLabel = it.getString(R.string.action_delete)
                 labels = listOf(R.string.event_action_widget, R.string.event_action_edit,
-                    R.string.event_action_duplicate, R.string.action_share,
+                    R.string.event_action_duplicate, R.string.action_share, R.string.org_archive,
                     R.string.action_delete).map(it::getString)
                 actionButton(it).performClick()
             }
@@ -211,7 +243,7 @@ class HomeEventActionsInstrumentedTest {
                 assertTrue("Add widget must receive initial popup focus in keyboard mode", widget.hasFocus())
             }
             for (id in listOf(R.id.home_event_edit, R.id.home_event_duplicate,
-                R.id.home_event_widget, R.id.home_event_share, R.id.home_event_delete)) {
+                R.id.home_event_widget, R.id.home_event_share, R.id.home_event_archive, R.id.home_event_delete)) {
                 onView(withId(id)).check(matches(isDisplayed()))
             }
             labels.forEach { onView(withText(it)).check(matches(isDisplayed())) }

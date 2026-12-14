@@ -40,7 +40,13 @@ class EditorLifecycleInstrumentedTest {
             val note = "Private\n東京 🌎"
             scenario.onActivity {
                 it.findViewById<Button>(R.id.toggleNotes).performClick()
-                it.findViewById<EditText>(R.id.eventNote).setText(note)
+                val input = it.findViewById<EditText>(R.id.eventNote)
+                input.setText(note)
+                input.text.replace(0, input.length(), "🌎".repeat(1001))
+                assertEquals(note, input.text.toString())
+                input.text.replace(0, input.length(), "🌎".repeat(1000))
+                assertEquals("🌎".repeat(1000), input.text.toString())
+                input.setText(note)
                 it.findViewById<Button>(R.id.toggleNotes).performClick()
                 it.findViewById<EditText>(R.id.titleInput).setText("New title")
             }

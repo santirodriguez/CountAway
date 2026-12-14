@@ -642,6 +642,18 @@ class EditorActivity : BaseActivity() {
         }
         val note = findViewById<EditText>(R.id.eventNote)
         val toggle = findViewById<Button>(R.id.toggleNotes)
+        // Reject an oversized paste as a unit. Never truncate a selection or put an
+        // unbounded draft into saved instance state.
+        note.filters = note.filters + InputFilter { source, start, end, dest, from, to ->
+            val remaining = CountdownValidation.MAX_NOTE_LENGTH -
+                Character.codePointCount(dest, 0, from) - Character.codePointCount(dest, to, dest.length)
+            if (end - start <= remaining * 2 && Character.codePointCount(source, start, end) <= remaining) null
+            else {
+                val original = dest.toString()
+                note.post { if (note.text.toString() == original) note.error = getString(R.string.org_long_note) }
+                dest.subSequence(from, to)
+            }
+        }
         note.setText(session.note)
         note.visibility = if (state?.getBoolean("notes_open") == true) View.VISIBLE else View.GONE
         fun renderNote() {

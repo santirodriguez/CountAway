@@ -14,6 +14,20 @@ import java.time.Instant
 import java.time.LocalDate
 
 class CountdownStorageCodecValidationTest {
+    @Test fun skippedReminderMustCorrespondToAnActualOccurrence() {
+        val target = event("1", "Test").copy(
+            reminder = com.santiagorodriguez.countaway.model.ReminderOption.ONE_DAY,
+            repeatRule = com.santiagorodriguez.countaway.model.RepeatRule.WEEKLY)
+        fun validate(item: CountdownEvent) = CountdownValidation.validateOrganization(CountdownDocument(listOf(item)))
+        validate(target.copy(skippedReminderDate = target.date.plusDays(6)))
+        for (invalid in listOf(target.date, target.date.minusDays(8), LocalDate.MAX)) {
+            assertThrows(CountdownDataException::class.java) { validate(target.copy(skippedReminderDate = invalid)) }
+        }
+        assertThrows(CountdownDataException::class.java) {
+            validate(event("2", "No reminder").copy(skippedReminderDate = target.date))
+        }
+    }
+
     @Test fun tagAndNoteLimitsUseUnicodeAndStableReferences() {
         val tags = List(100) { EventTag("id-$it", "Tag $it", "#0011FF") }
         val item = event("1", "Test").copy(note = "🌍".repeat(1000),

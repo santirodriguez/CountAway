@@ -2,6 +2,7 @@ package com.santiagorodriguez.countaway.data
 
 import com.santiagorodriguez.countaway.model.CountUpProgress
 import com.santiagorodriguez.countaway.countdown.CountdownDateDomain
+import com.santiagorodriguez.countaway.countdown.CountdownOccurrenceResolver
 import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.ReminderOption
@@ -41,6 +42,14 @@ object CountdownValidation {
             ) throw corruptData()
         }
         for (event in document.events) {
+            event.skippedReminderDate?.let { skipped ->
+                val offset = event.reminder.daysBefore ?: throw corruptData()
+                val valid = runCatching {
+                    val target = skipped.plusDays(offset.toLong())
+                    CountdownOccurrenceResolver.nextOccurrenceOnOrAfter(event, target) == target
+                }.getOrDefault(false)
+                if (!valid) throw corruptData()
+            }
             if (event.tagIds.size > MAX_TAGS_PER_EVENT || !ids.containsAll(event.tagIds) ||
                 (event.note != null && !validText(event.note, MAX_NOTE_LENGTH))
             ) throw corruptData()
