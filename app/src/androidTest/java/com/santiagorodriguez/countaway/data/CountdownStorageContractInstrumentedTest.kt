@@ -379,6 +379,25 @@ class CountdownStorageContractInstrumentedTest {
         }
     }
 
+    @Test fun restoringHistoricalDocumentsReplacesTheEntireCatalog() = withIsolatedRepository { _, repository ->
+        val tagged = CountdownDocument(emptyList(), listOf(EventTag("unused", "Unused", "#000000")))
+        val schema7 = SCHEMA_7_INVALID_COUNT_UP_FIXTURE.replace("one_day", "off")
+        val item = event("up", "Since").copy(countMode = CountMode.COUNT_UP)
+        val schema8 = CountdownStorageCodec.encode(listOf(item))
+        val schema9 = CountdownStorageCodec.encode(listOf(item.copy(progress = CountUpProgress(goalDays = 30))))
+        val fixtures = listOf(SCHEMA_1_FIXTURE, SCHEMA_2_FIXTURE, SCHEMA_3_FIXTURE, SCHEMA_4_FIXTURE,
+            SCHEMA_5_FIXTURE, SCHEMA_6_FIXTURE, schema7, schema8, schema9)
+        fixtures.forEachIndexed { index, payload ->
+            assertEquals(index + 1, JSONObject(payload).getInt("schemaVersion"))
+            repository.importPayload(CountdownStorageCodec.encode(tagged))
+            val expected = CountdownStorageCodec.decodeForImport(payload)
+            repository.importPayload(payload, repository.importBaseline().revision)
+            val exported = repository.exportPayload()
+            assertEquals(if (index == 8) 9 else 8, JSONObject(exported).getInt("schemaVersion"))
+            assertEquals(CountdownDocument(expected), CountdownStorageCodec.decodeDocument(exported))
+        }
+    }
+
     @Test fun catalogAndEventsAreAtomicAndConflictSafe() = withIsolatedRepository { _, repository ->
         val tag = EventTag("travel", "Viajes", "#1144AA")
         val active = event("one", "Trip").copy(tagIds = setOf(tag.id), note = "東京\n✈")

@@ -1269,16 +1269,19 @@ class EditorActivity : BaseActivity() {
         repeatRule = selectedRepeatRule, reminder = selectedReminder, countMode = selectedCountMode,
         time = selectedTime, zone = selectedTimeZone,
         goal = goalInput.text.toString(), recording = recordResets.isChecked,
+        note = session.note, tagIds = session.tagIds,
     )
 
     private data class EditorDraft(
         val title: String, val date: LocalDate, val type: EventType, val icon: EventIcon,
         val repeatRule: RepeatRule, val reminder: ReminderOption, val countMode: CountMode,
         val time: LocalTime?, val zone: ZoneId?, val goal: String, val recording: Boolean,
+        val note: String?, val tagIds: Set<String>,
     ) {
         fun revision(): String = EventRevision.ofFields(title, date.toString(), type.name,
             icon.name, repeatRule.name, reminder.name, countMode.name,
-            time?.toString() ?: "", zone?.id ?: "", goal, recording.toString())
+            time?.toString() ?: "", zone?.id ?: "", goal, recording.toString(),
+            (note != null).toString(), note.orEmpty(), *tagIds.sorted().toTypedArray())
     }
 
     private class EditorSession(state: Bundle?) {
