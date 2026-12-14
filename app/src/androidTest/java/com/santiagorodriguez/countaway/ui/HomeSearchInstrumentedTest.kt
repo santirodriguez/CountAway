@@ -66,6 +66,45 @@ class HomeSearchInstrumentedTest {
         }
     }
 
+    @Test fun calendarSharesSearchAndKeepsSelectedDateOnRecreation() {
+        val before = (repository.loadResult() as CountdownLoadResult.Success).events
+        val today = LocalDate.now()
+        val target = today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1)
+        val events = listOf("Roma", "Lima").map {
+            CountdownEvent(it, it, target, EventType.EVENT, createdAt = Instant.EPOCH)
+        }
+        repository.save(events)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                drain()
+                scenario.onActivity {
+                    it.findViewById<View>(R.id.viewCalendar).performClick()
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity {
+                    val agenda = it.findViewById<ListView>(R.id.monthAgenda)
+                    agenda.findViewWithTag<View>(target.toString()).performClick()
+                    assertEquals(3, agenda.count) // Month header plus both events.
+                    it.findViewById<View>(R.id.homeSearchButton).performClick()
+                    it.findViewById<EditText>(R.id.homeSearchInput).setText("Roma")
+                    assertEquals(2, agenda.count)
+                }
+                scenario.recreate()
+                drain()
+                scenario.onActivity {
+                    val agenda = it.findViewById<ListView>(R.id.monthAgenda)
+                    assertEquals(View.VISIBLE, agenda.visibility)
+                    assertEquals(2, agenda.count)
+                    it.findViewById<View>(R.id.viewList).performClick()
+                    assertEquals(1, it.findViewById<ListView>(R.id.countdownList).count)
+                }
+            }
+        } finally {
+            repository.save(before)
+            drain()
+        }
+    }
+
     private fun drain() {
         val done = CountDownLatch(1)
         CountdownIo.submit({ Unit }) { done.countDown() }

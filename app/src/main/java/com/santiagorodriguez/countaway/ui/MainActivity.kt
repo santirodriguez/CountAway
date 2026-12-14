@@ -65,6 +65,9 @@ class MainActivity : BaseActivity() {
     private var document = com.santiagorodriguez.countaway.model.CountdownDocument(emptyList())
     private var filterId: String? = null
     private var archive = false
+    private lateinit var calendar: HomeCalendar
+    private var monthly = false
+    private var listReturn: HomeListAnchor? = null
     private lateinit var filterButton: Button
     private lateinit var scope: Button
     private var homeDate: LocalDate? = null
@@ -124,8 +127,19 @@ class MainActivity : BaseActivity() {
             true
         }
 
+        calendar = HomeCalendar(findViewById(R.id.monthAgenda), savedInstanceState, ::openEditor, ::openWidgetPinSetup)
+        monthly = savedInstanceState?.getBoolean("monthly") == true
+        if (savedInstanceState?.containsKey("list_index") == true) {
+            listReturn = HomeListAnchor(savedInstanceState.getString("list_id"),
+                savedInstanceState.getInt("list_index"), savedInstanceState.getInt("list_top"))
+        }
+        findViewById<Button>(R.id.viewCalendar).setOnClickListener { switchView(true) }
+        findViewById<Button>(R.id.viewList).setOnClickListener { switchView(false) }
+        renderViewMode(false)
         addCountdownButton.setOnClickListener {
-            startActivity(Intent(this, EditorActivity::class.java))
+            val create = Intent(this, EditorActivity::class.java)
+            if (monthly && !archive) create.putExtra(EditorActivity.EXTRA_INITIAL_DATE, calendar.date.toString())
+            startActivity(create)
         }
         filterId = savedInstanceState?.getString("filter_id")
         archive = savedInstanceState?.getBoolean("archive") == true
@@ -169,6 +183,13 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        calendar.save(outState)
+        outState.putBoolean("monthly", monthly)
+        (listReturn ?: listAnchor()).let {
+            outState.putString("list_id", it.eventId)
+            outState.putInt("list_index", it.position)
+            outState.putInt("list_top", it.offset)
+        }
         outState.putString("filter_id", filterId)
         outState.putBoolean("archive", archive)
         outState.putBoolean(STATE_SEARCH_OPEN, searching)
@@ -252,7 +273,7 @@ class MainActivity : BaseActivity() {
             }
         }
         findViewById<View>(R.id.homeSearchButton).setOnClickListener {
-            homeAnchor = listAnchor()
+            homeAnchor = listReturn ?: listAnchor()
             searching = true
             showSearchState()
             searchInput.requestFocus()
@@ -283,6 +304,7 @@ class MainActivity : BaseActivity() {
                 val tokens = HomeEventSearch.tokens(text.toString())
                 if (searchTokens == tokens) return
                 searchTokens = tokens
+                listReturn = null
                 if (showHomeResults() && adapter.count > 0) countdownList.setSelectionFromTop(0, 0)
             }
         })
@@ -291,7 +313,7 @@ class MainActivity : BaseActivity() {
 
     private fun showSearchState() {
         findViewById<View>(R.id.homeActions).visibility = if (searching) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.homeBrandLogo).visibility = if (searching) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.homeBrandLogo).visibility = if (searching || (monthly && !archive)) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
         findViewById<View>(R.id.homeSearchClear).visibility = if (searchInput.text.isEmpty()) View.INVISIBLE else View.VISIBLE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (searching || archive) && searchBack == null) {
@@ -319,7 +341,7 @@ class MainActivity : BaseActivity() {
     private fun restoreUnfilteredPosition() {
         val anchor = homeAnchor ?: return
         homeAnchor = null
-        restorePosition(anchor)
+        if (monthly && !archive) listReturn = anchor else restorePosition(anchor)
     }
 
     private fun unregisterSearchBack() {
@@ -338,10 +360,36 @@ class MainActivity : BaseActivity() {
         else super.onBackPressed()
     }
 
+    private fun switchView(showMonth: Boolean) {
+        if (monthly == showMonth || archive || homeEvents == null) return
+        hideSearchKeyboard()
+        if (showMonth) listReturn = listAnchor()
+        monthly = showMonth
+        showSearchState()
+        showHomeResults()
+    }
+
+    private fun renderViewMode(ready: Boolean) {
+        val calendarVisible = ready && monthly && !archive
+        findViewById<View>(R.id.homeListPane).visibility = if (calendarVisible) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.monthAgenda).visibility = if (calendarVisible) View.VISIBLE else View.GONE
+        for (id in intArrayOf(R.id.viewList, R.id.viewCalendar)) {
+            findViewById<Button>(id).apply {
+                visibility = if (archive) View.GONE else View.VISIBLE
+                isEnabled = ready
+                isSelected = (id == R.id.viewCalendar) == calendarVisible
+                backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    getColor(if (isSelected) R.color.accent else R.color.surface_secondary))
+                setTextColor(getColor(if (isSelected) R.color.on_accent else R.color.foreground))
+            }
+        }
+    }
+
     private fun selectScope(id: String?, archived: Boolean) {
         if (archive != archived && searching) closeSearch()
         archive = archived
         filterId = id
+        listReturn = null
         homeAnchor = null
         showSearchState()
         showHomeResults()
@@ -377,8 +425,16 @@ class MainActivity : BaseActivity() {
             emptyDescription.visibility = View.GONE
             emptyStateIcon.visibility = View.GONE
         }
+        renderViewMode(true)
         submitHomeRows(visible, today)
-        scheduleClockTick()
+        if (monthly && !archive) {
+            clockHandler.removeCallbacks(clockTick)
+            calendar.show(visible, today)
+        } else {
+            listReturn?.let { restorePosition(it) }
+            listReturn = null
+            scheduleClockTick()
+        }
         return true
     }
 
@@ -430,6 +486,7 @@ class MainActivity : BaseActivity() {
                 setAddEnabled(true)
             }
             is CountdownLoadResult.Failure -> {
+                renderViewMode(false)
                 filterButton.isEnabled = false
                 scope.visibility = View.GONE
                 homeEvents = null

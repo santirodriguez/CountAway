@@ -257,6 +257,14 @@ class EditorActivity : BaseActivity() {
         )
         dateChosen = existingEvent != null || duplicateEventId != null
         typeChosen = existingEvent != null || duplicateEventId != null
+        if (!dateChosen && !session.initialized) {
+            intent.getStringExtra(EXTRA_INITIAL_DATE)?.let { raw ->
+                runCatching { LocalDate.parse(raw) }.getOrNull()?.takeIf(CountdownDateDomain::contains)?.let {
+                    selectedDate = it
+                    dateChosen = true
+                }
+            }
+        }
         selectedPreset = null
         autoSuggestedTitle = null
         (existingEvent ?: copy)?.let { event ->
@@ -702,7 +710,7 @@ class EditorActivity : BaseActivity() {
         val selected = choices.firstOrNull { it.key == selectedKey }
         findViewById<Button>(R.id.typeSummary).apply {
             text = getString(selected?.labelRes ?: EventTypePresentation.labelRes(selectedType))
-            EditorControlIcons.apply(this, EventIconPresentation.drawableRes(selectedIcon))
+            EditorControlIcons.apply(this, selected?.glyphRes ?: EventIconPresentation.drawableRes(selectedIcon))
         }
         val notice = findViewById<TextView>(R.id.presetPreservedNotice)
         notice.visibility = if (selectedCountMode == CountMode.COUNT_UP && selectedKey == null) View.VISIBLE else View.GONE
@@ -1409,6 +1417,7 @@ class EditorActivity : BaseActivity() {
     }
 
     companion object {
+        const val EXTRA_INITIAL_DATE = "initial_date"
         const val EXTRA_EVENT_ID = "event_id"
         const val EXTRA_DUPLICATE_EVENT_ID = "duplicate_event_id"
         const val EXTRA_SOURCE_REVISION = "source_revision"
