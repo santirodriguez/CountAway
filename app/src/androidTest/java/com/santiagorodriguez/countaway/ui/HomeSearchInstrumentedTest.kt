@@ -130,7 +130,22 @@ class HomeSearchInstrumentedTest {
     @Test fun untaggedFilterIsCompactAndClearsInOneTap() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             drain()
-            scenario.onActivity { it.findViewById<View>(R.id.homeFilter).performClick() }
+            scenario.onActivity { activity ->
+                val controls = listOf(R.id.languageButton, R.id.themeButton, R.id.homeSearchButton,
+                    R.id.aboutButton, R.id.viewList, R.id.viewCalendar, R.id.homeFilter)
+                for (id in controls) {
+                    val control = activity.findViewById<View>(id)
+                    assertFalse(control.tooltipText.isNullOrBlank())
+                    assertFalse(control.contentDescription.isNullOrBlank())
+                }
+                val list = activity.findViewById<View>(R.id.viewList)
+                val month = activity.findViewById<View>(R.id.viewCalendar)
+                val filter = activity.findViewById<View>(R.id.homeFilter)
+                assertTrue(list.isSelected)
+                assertTrue(kotlin.math.abs(list.width - month.width) <= 1)
+                assertTrue(kotlin.math.abs(list.width - filter.width) <= 1)
+                filter.performClick()
+            }
             onView(withText(R.string.org_untagged)).inRoot(isDialog()).perform(click())
             drain()
             scenario.onActivity {
@@ -140,7 +155,12 @@ class HomeSearchInstrumentedTest {
                 assertNotNull(scope.compoundDrawablesRelative[2])
                 assertTrue(scope.width < it.findViewById<View>(R.id.homeActions).width)
                 assertTrue(scope.height >= (48 * it.resources.displayMetrics.density).toInt())
+                assertTrue(it.findViewById<View>(R.id.homeFilterDot).isShown)
+                it.findViewById<View>(R.id.viewCalendar).performClick()
+                assertEquals(it.getString(R.string.month_calendar),
+                    it.findViewById<TextView>(R.id.homeScopeTitle).text.toString())
                 scope.performClick()
+                assertFalse(it.findViewById<View>(R.id.homeFilterDot).isShown)
                 assertEquals(View.GONE, scope.visibility)
             }
         }

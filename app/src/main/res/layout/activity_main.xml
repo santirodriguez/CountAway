@@ -30,7 +30,7 @@
             android:paddingEnd="12dp"
             android:paddingTop="0dp"
             android:paddingBottom="0dp"
-            android:background="@drawable/icon_button"
+            android:background="@drawable/home_action"
             android:gravity="center"
             android:contentDescription="@string/language_choose"
             android:textAllCaps="false"
@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:minHeight="48dp"
-            android:background="@drawable/icon_button"
+            android:background="@drawable/home_action"
             android:contentDescription="@string/theme_switch_to_light"
             android:focusable="true"
             android:fontFamily="sans-serif"
@@ -61,7 +61,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/icon_button"
+            android:background="@drawable/home_action"
             android:contentDescription="@string/home_search"
             android:padding="12dp"
             android:src="@drawable/ic_home_search"
@@ -72,7 +72,7 @@
             android:layout_width="48dp"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:background="@drawable/icon_button"
+            android:background="@drawable/home_action"
             android:contentDescription="@string/action_about"
             android:focusable="true"
             android:fontFamily="sans-serif-medium"
@@ -133,7 +133,7 @@
     <ImageView
         android:id="@+id/homeBrandLogo"
         android:layout_width="206dp"
-        android:layout_height="108dp"
+        android:layout_height="120dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="4dp"
         android:adjustViewBounds="true"
@@ -141,68 +141,117 @@
         android:scaleType="fitCenter"
         android:src="@drawable/brand_logo" />
 
+    <FrameLayout
+        android:id="@+id/homeNavigation"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/home_selector">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+            <ImageButton
+                android:id="@+id/viewList"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/month_list"
+                android:padding="0dp"
+                android:src="@drawable/ic_home_list"
+                android:tooltipText="@string/month_list" />
+            <ImageButton
+                android:id="@+id/viewCalendar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/month_calendar"
+                android:padding="0dp"
+                android:src="@drawable/ic_home_calendar"
+                android:tooltipText="@string/month_calendar" />
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
+
+                <ImageButton
+                    android:id="@+id/homeFilter"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/org_filters"
+                    android:padding="0dp"
+                    android:src="@drawable/ic_home_filter"
+                    android:tooltipText="@string/org_filters" />
+
+                <View
+                    android:id="@+id/homeFilterDot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:translationX="15dp"
+                    android:translationY="-12dp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <View
+            android:id="@+id/homeMarker"
+            android:layout_width="34dp"
+            android:layout_height="3dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/home_marker"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
     <LinearLayout
+        android:id="@+id/homeScopeRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical">
-        <Button
-            android:id="@+id/viewList"
-            style="@style/Widget.CountAway.Button.Secondary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/homeScopeTitle"
             android:layout_width="0dp"
-            android:layout_weight="0.85"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/home_selector"
-            android:paddingLeft="4dp"
-            android:paddingRight="4dp"
-            android:textSize="14sp"
-            android:text="@string/month_list" />
-        <Button
-            android:id="@+id/viewCalendar"
-            style="@style/Widget.CountAway.Button.Secondary"
-            android:layout_width="0dp"
-            android:layout_weight="1.3"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/home_selector"
-            android:paddingLeft="4dp"
-            android:paddingRight="4dp"
-            android:textSize="14sp"
-            android:text="@string/month_calendar" />
-        <Button
-            android:id="@+id/homeFilter"
-            style="@style/Widget.CountAway.Button.Secondary"
-            android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:background="@drawable/home_selector"
-            android:paddingLeft="4dp"
-            android:paddingRight="4dp"
+            android:layout_marginEnd="8dp"
+            android:textColor="@color/foreground"
             android:textSize="14sp"
-            android:text="@string/org_filters" />
+            android:textStyle="bold" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.1">
+
+            <Button
+                android:id="@+id/homeScope"
+                style="@style/Widget.CountAway.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawablePadding="6dp"
+                android:drawableTint="@color/accent_text"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:minHeight="48dp"
+                android:minWidth="48dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:textColor="@color/foreground"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
-    <Button
-        android:id="@+id/homeScope"
-        style="@style/Widget.CountAway.Button.Secondary"
-        android:layout_width="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:background="@drawable/home_selector"
-        android:drawablePadding="8dp"
-        android:drawableTint="@color/accent_text"
-        android:minWidth="0dp"
-        android:paddingLeft="14dp"
-        android:paddingRight="14dp"
-        android:textColor="@color/accent_text"
-        android:textSize="14sp"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/homeListPane"
@@ -217,7 +266,7 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:divider="@android:color/transparent"
-            android:dividerHeight="10dp"
+            android:dividerHeight="8dp"
             android:paddingTop="2dp"
             android:paddingBottom="8dp"
             android:scrollbars="none" />

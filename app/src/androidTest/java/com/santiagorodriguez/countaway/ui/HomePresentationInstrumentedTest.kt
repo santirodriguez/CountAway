@@ -123,7 +123,7 @@ class HomePresentationInstrumentedTest {
         assertEquals(360, checked)
     }
 
-    @Test fun mixedModesUseTinyLocalizedSectionHeadersWithoutRepeatingPerCardArrows() = instrumentation.runOnMainSync {
+    @Test fun mixedModesUseCompactLocalizedSectionHeadersWithoutRepeatingPerCardArrows() = instrumentation.runOnMainSync {
         val expected = mapOf(
             "en" to listOf("UPCOMING ↓", "COUNT UP ↑", "PAST ↓"),
             "es" to listOf("PRÓXIMOS ↓", "TRANSCURRIDOS ↑", "PASADOS ↓"),
@@ -143,7 +143,7 @@ class HomePresentationInstrumentedTest {
                 val header = row.findViewById<TextView>(R.id.eventSectionLabel)
                 assertEquals(View.VISIBLE, header.visibility)
                 assertEquals(labels[index], header.text.toString())
-                assertEquals(11f * context.resources.displayMetrics.scaledDensity, header.textSize, 0.6f)
+                assertEquals(13f * context.resources.displayMetrics.scaledDensity, header.textSize, 0.6f)
                 assertTrue("Section cap exceeded compact budget", row.paddingTop <= dp(context, 35) && header.bottom < row.paddingTop)
             }
             measure(context, list, 411)

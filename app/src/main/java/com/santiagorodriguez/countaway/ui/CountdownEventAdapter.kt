@@ -43,6 +43,13 @@ class CountdownEventAdapter(
     private var items: List<CountdownEvent> = emptyList()
     private var today: LocalDate = CountdownTime.snapshot().today
     private var currentTime: ZonedDateTime = CountdownTime.snapshot().now
+    internal var firstSectionInToolbar = false
+    internal var onSectionsChanged: (() -> Unit)? = null
+
+    internal fun firstSectionTitle(): String? = items.firstOrNull()?.let {
+        context.getString(sectionLabels(sectionFor(it, currentTime)).first)
+    }
+
     private var showSectionHeaders = false
     private var nextTimedBoundary: Instant? = null
 
@@ -68,6 +75,7 @@ class CountdownEventAdapter(
             .distinct()
             .take(2)
             .count() > 1
+        onSectionsChanged?.invoke()
         notifyDataSetChanged()
     }
 
@@ -158,11 +166,16 @@ class CountdownEventAdapter(
                     CountUpState.STARTS_IN else CountUpState.ELAPSED,
             )
         }
+        val past = sectionFor(event, currentTime) == HomeSection.PAST
+        val emphasis = context.getColor(if (past) R.color.secondary_text else R.color.accent_text)
         view.foreground = null
         val locale = context.resources.configuration.locales[0]
         val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
 
         view.findViewById<ImageView>(R.id.eventIcon).apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                if (past) emphasis else context.getColor(R.color.accent),
+            )
             setImageResource(EventIconPresentation.drawableRes(event.icon))
             contentDescription = context.getString(EventIconPresentation.labelRes(event.icon))
         }
@@ -214,6 +227,7 @@ class CountdownEventAdapter(
                 else timeDaysText(event, currentTime)
             contentDescription = if (timed == null) EventCountText.status(context, value)
                 else timeDaysText(event, currentTime)
+            setTextColor(emphasis)
             setTypeface(typeface, Typeface.BOLD)
             scaleX = 1f
             scaleY = 1f
@@ -233,19 +247,21 @@ class CountdownEventAdapter(
     private fun bindSectionHeader(view: HomeEventRow, position: Int, event: CountdownEvent): String? {
         val section = sectionFor(event, currentTime)
         val previous = if (position > 0) sectionFor(items[position - 1], currentTime) else null
-        if (!showSectionHeaders || previous == section) {
+        if (!showSectionHeaders || previous == section || (position == 0 && firstSectionInToolbar)) {
             view.bindSectionHeader(null, null)
             return null
         }
-        val (labelRes, accessibilityRes) = when (section) {
-            HomeSection.UPCOMING -> R.string.home_section_upcoming to R.string.home_section_upcoming_accessibility
-            HomeSection.COUNT_UP -> R.string.home_section_count_up to R.string.home_section_count_up_accessibility
-            HomeSection.PAST -> R.string.home_section_past to R.string.home_section_past_accessibility
-        }
+        val (labelRes, accessibilityRes) = sectionLabels(section)
         val label = context.getString(labelRes)
         val accessibility = context.getString(accessibilityRes)
         view.bindSectionHeader(label, accessibility)
         return accessibility
+    }
+
+    private fun sectionLabels(section: HomeSection) = when (section) {
+        HomeSection.UPCOMING -> R.string.home_section_upcoming to R.string.home_section_upcoming_accessibility
+        HomeSection.COUNT_UP -> R.string.home_section_count_up to R.string.home_section_count_up_accessibility
+        HomeSection.PAST -> R.string.home_section_past to R.string.home_section_past_accessibility
     }
 
     private fun sectionFor(event: CountdownEvent, now: ZonedDateTime): HomeSection {

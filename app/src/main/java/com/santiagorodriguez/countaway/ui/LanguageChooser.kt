@@ -2,7 +2,6 @@ package com.santiagorodriguez.countaway.ui
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.view.View
 import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
@@ -17,18 +16,6 @@ internal class LanguageChooser(
 
     init {
         button.setOnClickListener { show() }
-        button.setOnLongClickListener { show(); true }
-        button.accessibilityDelegate = object : View.AccessibilityDelegate() {
-            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(host, info)
-                info.addAction(
-                    AccessibilityNodeInfo.AccessibilityAction(
-                        AccessibilityNodeInfo.ACTION_LONG_CLICK,
-                        activity.getString(R.string.language_choose),
-                    ),
-                )
-            }
-        }
     }
 
     fun render() {

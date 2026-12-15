@@ -18,9 +18,9 @@
         android:fontFamily="sans-serif-medium"
         android:includeFontPadding="false"
         android:importantForAccessibility="no"
-        android:letterSpacing="0.08"
-        android:textColor="@color/secondary_text"
-        android:textSize="11sp"
+        android:letterSpacing="0.03"
+        android:textColor="@color/foreground"
+        android:textSize="13sp"
         android:visibility="gone"
         tools:ignore="SmallSp" />
 
@@ -28,7 +28,7 @@
         android:id="@+id/eventSectionLine"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:alpha="1"
+        android:alpha="0.55"
         android:background="@color/outline"
         android:importantForAccessibility="no"
         android:visibility="gone" />
