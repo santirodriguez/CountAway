@@ -195,7 +195,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
             drain()
 
             shell("input keyevent KEYCODE_HOME")
-            SystemClock.sleep(1_000)
+            // Density changes can make Launcher3 migrate its grid. A foreground
+            // window alone does not mean the launcher has finished pruning old IDs.
+            SystemClock.sleep(5_000)
             verifiedLauncherPackage = instrumentation.uiAutomation.rootInActiveWindow
                 ?.packageName?.toString()
                 ?.takeIf { it in setOf("com.google.android.apps.nexuslauncher", "com.android.launcher3") }
@@ -247,9 +249,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
             drain()
             check(upcomingId in manager.getAppWidgetIds(provider) && UpcomingProvider.style(app, upcomingId) == style)
             notes += "widget_id=$upcomingId format=upcoming"
-            check(dayId in manager.getAppWidgetIds(classicProvider))
-            check(timedIds.all { it in manager.getAppWidgetIds(timeProvider) })
-            notes += "native_configuration_verified=true"
             shell("input keyevent KEYCODE_HOME")
             SystemClock.sleep(1_800)
             val foreground = instrumentation.uiAutomation.rootInActiveWindow
@@ -259,6 +258,18 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 notes += "status=NOT_CAPTURED; reason=launcher_not_foreground"
                 return
             }
+            val missing = buildList {
+                if (dayId !in manager.getAppWidgetIds(classicProvider)) add(dayId)
+                val liveTimes = manager.getAppWidgetIds(timeProvider)
+                addAll(timedIds.filterNot { it in liveTimes })
+                if (upcomingId !in manager.getAppWidgetIds(provider)) add(upcomingId)
+            }
+            if (missing.isNotEmpty()) {
+                notes += "launcher_lost_bound_ids=${missing.joinToString(",")}"
+                notes += "status=NOT_CAPTURED; reason=launcher_lost_bound_ids"
+                return
+            }
+            notes += "native_configuration_verified=true"
             val launcherTree = instrumentation.uiAutomation.rootInActiveWindow
             val classicVisible = launcherTree?.findAccessibilityNodeInfosByText(day.title)
                 ?.any { it.isVisibleToUser } == true

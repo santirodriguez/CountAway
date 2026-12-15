@@ -431,7 +431,7 @@ jobs:
                 fi
   
                 # The instrumentation command can succeed even if no widget was bound.
-                # Retry a binding timeout once after confirmed launcher cleanup.
+                # Retry a timeout or a launcher grid reset once after confirmed cleanup.
                 launcher_captured=0
                 for attempt in 1 2; do
                   receipt="layout-evidence/launcher-$screenshot_locale-attempt-$attempt.txt"
@@ -448,7 +448,7 @@ jobs:
                       launcher_captured=1
                       break
                     fi
-                    if grep -q '^pin_bound_timeout_' "$receipt" && grep -Fxq 'launcher_cleanup=Success' "$receipt"; then
+                    if grep -Eq '^(pin_bound_timeout_|launcher_lost_bound_ids=)' "$receipt" && grep -Fxq 'launcher_cleanup=Success' "$receipt"; then
                       continue
                     fi
                   fi
