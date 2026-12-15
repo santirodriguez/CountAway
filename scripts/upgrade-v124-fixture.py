@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic schema-8 upgrade evidence for the public v1.2.4 -> candidate path.
+"""Deterministic schema-8 and schema-9 evidence for public APK upgrades.
 
 The signed release-candidate workflow imports this fixture through CountAway's
 public backup UI, then exports pre/post-upgrade backups. This tool compares
@@ -68,8 +68,27 @@ EVENTS = (
 )
 
 
-def expected_payload() -> dict:
-    return {"schemaVersion": SCHEMA_VERSION, "events": [dict(e) for e in EVENTS]}
+def expected_payload(schema: int = SCHEMA_VERSION) -> dict:
+    events = [dict(e) for e in EVENTS]
+    if schema == 9:
+        def extra(index: int, title: str, date: str, **fields) -> dict:
+            return {**EVENTS[0], "id": f"a5167e10-0000-4000-8000-{index:012d}",
+                    "title": title, "date": date, **fields}
+
+        events.extend([
+            extra(5, "Fin de mes · 東京 · Barcelona · Buenos Aires " * 2 + "🌎",
+                  "2024-01-31", repeatRule="monthly", reminderKey="one_day"),
+            extra(6, "Leap day", "2024-02-29", repeatRule="yearly"),
+            extra(7, "Past event", "2019-01-01"),
+            extra(8, "Practice", "2026-10-20", countMode="count_up", progress={
+                "goalDays": 365, "recording": True,
+                "history": [{"start": "2026-10-05", "end": "2026-10-20"},
+                            {"start": "2026-09-11", "end": "2026-10-05"}],
+            }),
+        ])
+    elif schema != 8:
+        raise ValueError("Only public schemas 8 and 9 are supported")
+    return {"schemaVersion": schema, "events": events}
 
 
 def read_json(path: Path) -> dict:
@@ -79,30 +98,32 @@ def read_json(path: Path) -> dict:
     return data
 
 
-def assert_exact_events(payload: dict, label: str) -> dict[str, dict]:
-    if type(payload.get("schemaVersion")) is not int or payload["schemaVersion"] != SCHEMA_VERSION:
+def assert_exact_events(payload: dict, label: str, schema: int = SCHEMA_VERSION) -> dict[str, dict]:
+    if type(payload.get("schemaVersion")) is not int or payload["schemaVersion"] != schema:
         raise ValueError(f"{label}: incorrect schema version")
+    reference = expected_payload(schema)["events"]
     records = payload.get("events")
-    if not isinstance(records, list) or len(records) != len(EVENTS):
+    if not isinstance(records, list) or len(records) != len(reference):
         raise ValueError(f"{label}: missing or extra events")
     if any(not isinstance(event, dict) or not isinstance(event.get("id"), str)
            for event in records):
         raise ValueError(f"{label}: malformed event identity")
     by_id = {event["id"]: event for event in records}
-    expected = {event["id"]: event for event in EVENTS}
-    if len(by_id) != len(EVENTS) or set(by_id) != set(expected):
+    expected = {event["id"]: event for event in reference}
+    if len(by_id) != len(reference) or set(by_id) != set(expected):
         raise ValueError(f"{label}: event IDs were changed, duplicated or lost")
     for event_id, event in expected.items():
-        if by_id[event_id] != event:
+        # JSON booleans must not compare equal to integers in progress fields.
+        if json.dumps(by_id[event_id], sort_keys=True) != json.dumps(event, sort_keys=True):
             diffs = sorted(set(by_id[event_id]) | set(event))
             differing = [key for key in diffs if by_id[event_id].get(key) != event.get(key)]
             raise ValueError(f"{label}: altered stored values for {event['title']}: {differing}")
     return by_id
 
 
-def verify(before: Path, after: Path) -> None:
-    previous = assert_exact_events(read_json(before), "before")
-    updated = assert_exact_events(read_json(after), "after")
+def verify(before: Path, after: Path, schema: int = SCHEMA_VERSION) -> None:
+    previous = assert_exact_events(read_json(before), "before", schema)
+    updated = assert_exact_events(read_json(after), "after", schema)
     if previous != updated:
         raise ValueError("Pre/post-upgrade event identities or values differ")
 
@@ -116,17 +137,20 @@ def main() -> int:
     check.add_argument("before", type=Path)
     check.add_argument("after", type=Path)
     check.add_argument("--predecessor", default=PREVIOUS_PUBLIC_VERSION)
+    for command in (generate, check):
+        command.add_argument("--schema", type=int, choices=(8, 9), default=SCHEMA_VERSION)
     args = parser.parse_args()
+    payload = expected_payload(args.schema)
     try:
         if args.command == "generate":
             with args.output.open("x", encoding="utf-8") as stream:
-                json.dump(expected_payload(), stream, ensure_ascii=False, separators=(",", ":"))
+                json.dump(payload, stream, ensure_ascii=False, separators=(",", ":"))
                 stream.write("\n")
-            print(f"upgrade_fixture=generated schema={SCHEMA_VERSION} events={len(EVENTS)}")
+            print(f"upgrade_fixture=generated schema={args.schema} events={len(payload['events'])}")
         else:
-            verify(args.before, args.after)
+            verify(args.before, args.after, args.schema)
             print(f"upgrade_fixture=PASS predecessor={args.predecessor} "
-                  f"schema={SCHEMA_VERSION} events={len(EVENTS)} ids_and_values=preserved")
+                  f"schema={args.schema} events={len(payload['events'])} ids_and_values=preserved")
     except (ValueError, OSError, json.JSONDecodeError) as error:
         parser.exit(1, f"upgrade_fixture=BLOCKED: {error}\n")
     return 0
