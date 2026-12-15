@@ -9,16 +9,6 @@
     <string name="org_name">タグ名</string>
     <string name="org_name_error">重複しない名前を40文字以内で入力してください。</string>
     <string name="org_color">色</string>
-    <string name="org_custom">カスタムカラー</string>
-    <string name="org_hue">色相</string>
-    <string name="org_saturation">彩度</string>
-    <string name="org_brightness">明るさ</string>
-    <string name="org_teal">青緑</string>
-    <string name="org_blue">青</string>
-    <string name="org_violet">紫</string>
-    <string name="org_pink">ピンク</string>
-    <string name="org_orange">オレンジ</string>
-    <string name="org_green">緑</string>
     <string name="month_jump">月を選択</string>
     <string name="month_year_select">年を選択</string>
     <string name="month_year_back">前年</string>

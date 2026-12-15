@@ -9,16 +9,6 @@
     <string name="org_name">标签名称</string>
     <string name="org_name_error">请使用不重复的名称，最多 40 个字符。</string>
     <string name="org_color">颜色</string>
-    <string name="org_custom">自定义颜色</string>
-    <string name="org_hue">色相</string>
-    <string name="org_saturation">饱和度</string>
-    <string name="org_brightness">亮度</string>
-    <string name="org_teal">青色</string>
-    <string name="org_blue">蓝色</string>
-    <string name="org_violet">紫色</string>
-    <string name="org_pink">粉色</string>
-    <string name="org_orange">橙色</string>
-    <string name="org_green">绿色</string>
     <string name="month_jump">跳转到月份</string>
     <string name="month_year_select">选择年份</string>
     <string name="month_year_back">上一年</string>

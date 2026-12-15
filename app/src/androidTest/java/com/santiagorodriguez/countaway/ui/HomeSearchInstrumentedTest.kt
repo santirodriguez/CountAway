@@ -190,14 +190,14 @@ class HomeSearchInstrumentedTest {
                     }
                     return null
                 }
-                val blue = checkNotNull(find(palette, activity.getString(R.string.org_blue)))
+                val blue = checkNotNull(find(palette, activity.getString(R.string.widget_color_sky_blue)))
                 blue.performClick()
                 assertTrue(blue.isSelected)
-                assertEquals("#5596E6", palette.selection)
+                assertEquals("#A6D0FF", palette.selection)
                 checkNotNull(find(palette, activity.getString(R.string.org_default))).performClick()
                 assertFalse(blue.isSelected)
                 assertNull(palette.selection)
-                assertEquals(listOf("#ABCDEF", "#5596E6", null), changes)
+                assertEquals(listOf("#ABCDEF", "#A6D0FF", null), changes)
             }
         }
     }

@@ -9,16 +9,6 @@
     <string name="org_name">Nombre de la etiqueta</string>
     <string name="org_name_error">Usá un nombre único de hasta 40 caracteres.</string>
     <string name="org_color">Color</string>
-    <string name="org_custom">Color personalizado</string>
-    <string name="org_hue">Tono</string>
-    <string name="org_saturation">Saturación</string>
-    <string name="org_brightness">Brillo</string>
-    <string name="org_teal">Turquesa</string>
-    <string name="org_blue">Azul</string>
-    <string name="org_violet">Violeta</string>
-    <string name="org_pink">Rosa</string>
-    <string name="org_orange">Naranja</string>
-    <string name="org_green">Verde</string>
     <string name="month_jump">Ir al mes</string>
     <string name="month_year_select">Elegir año</string>
     <string name="month_year_back">Año anterior</string>

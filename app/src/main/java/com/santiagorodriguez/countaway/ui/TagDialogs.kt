@@ -2,11 +2,13 @@ package com.santiagorodriguez.countaway.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.ForegroundColorSpan
+import android.text.style.ReplacementSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -25,13 +27,30 @@ import com.santiagorodriguez.countaway.model.CountdownDocument
 import com.santiagorodriguez.countaway.model.EventTag
 import java.util.UUID
 
+/** A thin text-colored rim keeps even black and white swatches visible in both themes. */
+private class TagDot(private val fill: Int) : ReplacementSpan() {
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int,
+        fm: Paint.FontMetricsInt?): Int = kotlin.math.ceil(paint.textSize * 0.74f).toInt()
+
+    override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float,
+        top: Int, y: Int, bottom: Int, paint: Paint) {
+        val size = paint.textSize
+        val center = y + (paint.ascent() + paint.descent()) / 2f
+        val original = paint.color
+        canvas.drawCircle(x + size * 0.37f, center, size * 0.32f, paint)
+        paint.color = fill
+        canvas.drawCircle(x + size * 0.37f, center, size * 0.27f, paint)
+        paint.color = original
+    }
+}
+
 internal fun tagLabel(tags: List<EventTag>, limit: Int = 2): CharSequence = SpannableStringBuilder().apply {
     tags.take(limit).forEachIndexed { index, tag ->
         if (index > 0) append("   ")
         tag.color?.let {
             append("●")
-            setSpan(ForegroundColorSpan(Color.parseColor(it)), length - 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            append("\u2002")
+            setSpan(TagDot(Color.parseColor(it)), length - 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append("\u00A0")
         }
         append(tag.name)
     }
