@@ -48,7 +48,7 @@ import com.santiagorodriguez.countaway.widget.WidgetBackground
 import com.santiagorodriguez.countaway.widget.WidgetCustomization
 import com.santiagorodriguez.countaway.widget.WidgetDefaultsPreferences
 import com.santiagorodriguez.countaway.widget.WidgetEventSelection
-import com.santiagorodriguez.countaway.widget.WidgetPinSetupActivity
+import com.santiagorodriguez.countaway.widget.UpcomingPinActivity
 import com.santiagorodriguez.countaway.widget.WidgetPreferences
 import com.santiagorodriguez.countaway.widget.WidgetStyleSelection
 import java.io.File
@@ -66,7 +66,7 @@ import org.junit.runner.RunWith
 /**
  * Full-screen, unmodified Android UI screenshots for visual review only.
  * Uses the same six review roles across the store locales. Never changes Fastlane
- * assets; the sixth in-app widget preview remains an alternative, not a launcher.
+ * assets; slot six always comes from the native launcher.
  */
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)
@@ -406,7 +406,39 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
             prefs.edit().putString("theme", "LIGHT").commit()
-            captureHome("5-home-light", Configuration.UI_MODE_NIGHT_NO)
+            // Use the same local day as Home, even when the demo concert is in another zone.
+            val clock = CountdownTime.snapshot()
+            val localDay = clock.today
+            repository.save(listOf(
+                match.copy(date = localDay.minusWeeks(4), repeatRule = RepeatRule.WEEKLY),
+                concert.copy(date = localDay, eventZone = clock.zone, repeatRule = RepeatRule.NONE),
+                birthday.copy(date = localDay.withDayOfMonth(if (localDay.dayOfMonth == 8) 9 else 8)),
+                trip.copy(date = localDay.withDayOfMonth(if (localDay.dayOfMonth == 23) 24 else 23)),
+            ))
+            drain()
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    assertEquals(Configuration.UI_MODE_NIGHT_NO,
+                        activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                    assertTrue(activity.findViewById<View>(R.id.viewCalendar).performClick())
+                }
+                // Let the view switch animation and the agenda layout finish.
+                SystemClock.sleep(500)
+                drain()
+                scenario.onActivity { activity ->
+                    val agenda = activity.findViewById<ListView>(R.id.monthAgenda)
+                    assertTrue(agenda.isShown)
+                    assertEquals(2, agenda.count - agenda.headerViewsCount)
+                    for ((index, title) in listOf(labels.match, labels.concert).withIndex()) {
+                        val row = agenda.getChildAt(agenda.headerViewsCount + index) as TextView
+                        assertEquals(title, row.text.toString().substringBefore('\n'))
+                        assertEntirelyVisible(row, "Calendar event $index")
+                    }
+                    prepare(activity.window.decorView)
+                }
+                capture("5-calendar-light")
+            }
             prefs.edit().putString("theme", "DARK").commit()
 
             // The timed-event editor uses real release-candidate data and a
@@ -477,39 +509,37 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 capture("4-about")
             }
 
-            // The v1.2.4 third capture was the REAL pin-style chooser, not the
-            // home-screen widget selection list used in the previous attempt.
-            // Give the entire chooser room while preserving native 1080x1920 pixels.
-            shell("wm density 200")
-            SystemClock.sleep(500)
-            ActivityScenario.launch<WidgetPinSetupActivity>(
-                Intent(app, WidgetPinSetupActivity::class.java)
-                    .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, trip.id)
+            val start = CountdownTime.snapshot().today
+            val upcoming = listOf(
+                match.copy(date = start),
+                concert.copy(date = start.plusDays(1), eventTime = null, eventZone = null, repeatRule = RepeatRule.NONE),
+                trip.copy(date = start.plusDays(5)),
+                birthday.copy(date = start.plusDays(12)),
+            )
+            repository.save(upcoming)
+            drain()
+            ActivityScenario.launch<UpcomingPinActivity>(
+                Intent(app, UpcomingPinActivity::class.java)
             ).use { scenario ->
                 drain()
+                SystemClock.sleep(500)
                 scenario.onActivity { activity ->
                     prepare(activity.window.decorView)
-                    activity.findViewById<ScrollView>(R.id.widgetPinSetupRoot).scrollTo(0, 0)
+                    val rows = activity.findViewById<ViewGroup>(R.id.upcomingRows)
+                    assertEquals(upcoming.size, rows.childCount)
+                    upcoming.forEachIndexed { index, event ->
+                        val row = rows.getChildAt(index)
+                        assertEquals(event.title, row.findViewById<TextView>(R.id.upcomingTitle).text.toString())
+                        assertTrue(row.findViewById<TextView>(R.id.upcomingCount).text.isNotBlank())
+                    }
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetPreviewContainer), "Upcoming preview")
+                    val pin = activity.findViewById<Button>(R.id.widgetSaveButton)
+                    assertTrue(pin.isEnabled)
+                    assertEntirelyVisible(pin, "Upcoming pin action")
                 }
-                instrumentation.waitForIdleSync()
-                scenario.onActivity { activity ->
-                    assertTrue(activity.findViewById<View>(R.id.widgetCustomizeStyles).isShown)
-                    assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetCustomizeOptions).visibility)
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupEventTitle),
-                        "Classic widget event title")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupPreviewFrame),
-                        "Classic widget preview")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupAddButton),
-                        "Add widget action")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupCancelButton),
-                        "Cancel action")
-                }
-                SystemClock.sleep(1_500)
-                capture("3-classic-widget-style")
+                capture("3-upcoming-setup")
             }
 
-            shell("wm density 280")
-            SystemClock.sleep(500)
             val progressStart = CountdownTime.snapshot().today.minusDays(12)
             val reading = event("reading", labels.reading, progressStart, EventType.CUSTOM).copy(
                 countMode = CountMode.COUNT_UP,
@@ -582,10 +612,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             reviewFile("REVIEW_ONLY.txt").writeText(
                 "versionName=$candidateVersion\nversionCode=$candidateVersionCode\n" +
-                "source=real Android API36 UI at 1080x1920, density=280 (chooser: 200)\n" +
+                "locale=$screenshotLocale\n" +
+                "source=real Android API36 UI at 1080x1920, density=280\n" +
                 "status=UNAPPROVED; no cropping, editing, or pixel reconstruction\n" +
-                "slots=1 dark Home; 2 unsaved timed-event copy draft; 3 classic pin-style chooser; " +
-                "4 About; 5 light Progress; 6 native launcher from the launcher capture test\n" +
+                "slots=1 dark Home; 2 unsaved timed-event copy draft; 3 Upcoming setup; " +
+                "4 About; 5 light calendar and agenda; 6 native launcher from the launcher capture test\n" +
                 "No canonical Fastlane screenshot was replaced. Human review required.\n"
             )
             val geometryReport = reviewFile("VISIBILITY_FINDINGS.txt")
@@ -683,7 +714,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
             }
             // Preserve original failing evidence before enforcing color fidelity.
-            if (name == "3-classic-widget-style" || name == "4-about") {
+            if (name == "3-upcoming-setup" || name == "4-about") {
                 val actual = bitmap.getPixel(10, 700)
                 val expected = Color.rgb(6, 17, 38)
                 reviewFile("DARK_CAPTURE_BACKDROP.txt")
