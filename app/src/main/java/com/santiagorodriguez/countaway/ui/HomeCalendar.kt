@@ -1,5 +1,6 @@
 package com.santiagorodriguez.countaway.ui
 
+import android.app.AlertDialog
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -7,7 +8,9 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
+import android.widget.GridView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.ListView
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
@@ -128,12 +131,113 @@ internal class HomeCalendar(
         setOnClickListener { select(next) }
     }
 
+    private fun jumpToMonth() {
+        val first = CountdownDateDomain.MIN_DATE.year
+        val last = CountdownDateDomain.MAX_DATE.year
+        var year = date.year
+        val panel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(12))
+        }
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(R.string.month_jump)
+            .setView(ScrollView(context).apply { addView(panel) })
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+        val columns = if (context.resources.configuration.fontScale > 1.35f) 2 else 3
+        val nav = LinearLayout(context)
+        panel.addView(nav)
+        val back = nav.cell("‹", 26f, 48)
+        val title = nav.cell("", 18f)
+        val forward = nav.cell("›", 26f, 48)
+        val months = mutableListOf<TextView>()
+        fun updateYear(value: Int) {
+            year = value
+            title.text = "$year  ▾"
+            title.contentDescription = context.getString(R.string.month_year_select) + ", " + year
+            back.isEnabled = year > first
+            forward.isEnabled = year < last
+            for (button in listOf(back, forward)) button.alpha = if (button.isEnabled) 1f else 0.35f
+            months.forEachIndexed { index, button ->
+                val chosen = year == date.year && index + 1 == date.monthValue
+                button.isSelected = chosen
+                button.background = android.graphics.drawable.InsetDrawable(
+                    shape(if (chosen) R.color.accent else R.color.surface_secondary), dp(3),
+                )
+                button.setTextColor(color(if (chosen) R.color.on_accent else R.color.foreground))
+            }
+        }
+        for (button in listOf(back, title, forward)) {
+            button.minHeight = dp(48)
+            button.isFocusable = true
+            button.setTextColor(color(R.color.accent_text))
+        }
+        back.contentDescription = context.getString(R.string.month_year_back)
+        forward.contentDescription = context.getString(R.string.month_year_forward)
+        back.setOnClickListener { if (year > first) updateYear(year - 1) }
+        forward.setOnClickListener { if (year < last) updateYear(year + 1) }
+        title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        title.setOnClickListener {
+            val grid = GridView(context).apply {
+                numColumns = columns
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                adapter = object : BaseAdapter() {
+                    override fun getCount() = last - first + 1
+                    override fun getItem(position: Int) = first + position
+                    override fun getItemId(position: Int) = getItem(position).toLong()
+                    override fun getView(position: Int, recycled: View?, parent: ViewGroup): View {
+                        val cell = recycled as? TextView ?: TextView(context).apply {
+                            gravity = Gravity.CENTER
+                            minHeight = dp(48)
+                            textSize = 16f
+                        }
+                        val current = getItem(position) == year
+                        cell.text = getItem(position).toString()
+                        cell.setTextColor(color(if (current) R.color.on_accent else R.color.foreground))
+                        cell.background = if (current) shape(R.color.accent) else null
+                        return cell
+                    }
+                }
+            }
+            val years = AlertDialog.Builder(context).setTitle(R.string.month_year_select)
+                .setView(grid).setNegativeButton(R.string.action_cancel, null).show()
+            grid.setOnItemClickListener { _, _, position, _ ->
+                updateYear(first + position)
+                years.dismiss()
+            }
+            grid.setSelection((year - first - 2 * columns).coerceAtLeast(0))
+        }
+        java.time.Month.values().toList().chunked(columns).forEach { group ->
+            val row = LinearLayout(context)
+            panel.addView(row)
+            for (month in group) {
+                val button = row.cell(month.getDisplayName(TextStyle.SHORT_STANDALONE, locale), 15f)
+                months.add(button)
+                button.minHeight = dp(48)
+                button.contentDescription = month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+                button.isFocusable = true
+                button.setOnClickListener {
+                    dialog.dismiss()
+                    select(monthTarget(date, YearMonth.of(year, month)))
+                }
+            }
+        }
+        updateYear(year)
+        dialog.show()
+    }
+
     private fun drawHeader(requested: YearMonth) {
         header.removeAllViews()
         val nav = line()
         nav.cell("‹", 28f, 48).action(R.string.month_previous, date.minusMonths(1))
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMM")
         nav.cell(date.format(DateTimeFormatter.ofPattern(pattern, locale)), 17f).apply {
+            contentDescription = "$text, " + context.getString(R.string.month_jump)
+            text = "$text  ▾"
+            minHeight = dp(48)
+            isFocusable = true
+            tooltipText = context.getString(R.string.month_jump)
+            setOnClickListener { jumpToMonth() }
             setTypeface(null, Typeface.BOLD)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -242,3 +346,6 @@ internal class HomeCalendar(
         }
     }
 }
+
+internal fun monthTarget(date: LocalDate, month: YearMonth): LocalDate =
+    month.atDay(minOf(date.dayOfMonth, month.lengthOfMonth()))

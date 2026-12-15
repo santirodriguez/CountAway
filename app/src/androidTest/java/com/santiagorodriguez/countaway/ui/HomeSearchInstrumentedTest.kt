@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
@@ -18,6 +19,7 @@ import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
@@ -162,6 +164,40 @@ class HomeSearchInstrumentedTest {
                 scope.performClick()
                 assertFalse(it.findViewById<View>(R.id.homeFilterDot).isShown)
                 assertEquals(View.GONE, scope.visibility)
+            }
+        }
+    }
+
+    @Test fun monthJumpKeepsTheDayOrUsesTheLastValidDay() {
+        val start = LocalDate.of(2026, 12, 31)
+        assertEquals(LocalDate.of(2024, 2, 29), monthTarget(start, YearMonth.of(2024, 2)))
+        assertEquals(LocalDate.of(1900, 2, 28), monthTarget(start, YearMonth.of(1900, 2)))
+        assertEquals(LocalDate.of(2100, 12, 31), monthTarget(start, YearMonth.of(2100, 12)))
+        assertEquals(LocalDate.of(2000, 3, 14), monthTarget(start.withDayOfMonth(14), YearMonth.of(2000, 3)))
+    }
+
+    @Test fun palettePreservesExistingColorsAndPreviewsPresetAndReset() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            scenario.onActivity { activity ->
+                val changes = mutableListOf<String?>()
+                val palette = TagPalette(activity, "#ABCDEF") { changes.add(it) }
+                assertEquals("#ABCDEF", palette.selection)
+                fun find(root: View, label: String): View? {
+                    if (root.contentDescription == label || (root as? TextView)?.text == label) return root
+                    if (root is ViewGroup) for (i in 0 until root.childCount) {
+                        find(root.getChildAt(i), label)?.let { return it }
+                    }
+                    return null
+                }
+                val blue = checkNotNull(find(palette, activity.getString(R.string.org_blue)))
+                blue.performClick()
+                assertTrue(blue.isSelected)
+                assertEquals("#5596E6", palette.selection)
+                checkNotNull(find(palette, activity.getString(R.string.org_default))).performClick()
+                assertFalse(blue.isSelected)
+                assertNull(palette.selection)
+                assertEquals(listOf("#ABCDEF", "#5596E6", null), changes)
             }
         }
     }

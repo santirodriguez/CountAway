@@ -11,7 +11,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -24,7 +23,6 @@ import com.santiagorodriguez.countaway.data.CountdownMutations
 import com.santiagorodriguez.countaway.data.CountdownValidation
 import com.santiagorodriguez.countaway.model.CountdownDocument
 import com.santiagorodriguez.countaway.model.EventTag
-import java.util.Locale
 import java.util.UUID
 
 internal fun tagLabel(tags: List<EventTag>, limit: Int = 2): CharSequence = SpannableStringBuilder().apply {
@@ -52,16 +50,31 @@ internal class TagDialogs(
     private fun builder(title: Int) = AlertDialog.Builder(host).setTitle(title)
         .setNegativeButton(R.string.action_cancel, null)
 
-    private fun rows(labels: List<CharSequence>) =
+    private fun rows(labels: List<CharSequence>, counts: Map<Int, Int> = emptyMap()) =
         object : ArrayAdapter<CharSequence>(host, android.R.layout.simple_list_item_1, labels) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val row = convertView as? TextView ?: TextView(parent.context).apply {
+                val row = convertView as? LinearLayout ?: LinearLayout(parent.context).apply {
                     gravity = Gravity.CENTER_VERTICAL
-                    minHeight = dp(48)
+                    minimumHeight = dp(48)
                     setPadding(dp(20), dp(8), dp(20), dp(8))
-                    textSize = 15f
+                    addView(TextView(context).apply {
+                        textSize = 15f
+                        setTextColor(host.getColor(R.color.foreground))
+                    }, LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(TextView(context).apply {
+                        textSize = 13f
+                        gravity = Gravity.CENTER
+                        setTextColor(host.getColor(R.color.accent_text))
+                        setBackgroundResource(R.drawable.home_selector)
+                        setPadding(dp(10), dp(3), dp(10), dp(3))
+                    }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
                 }
-                row.text = getItem(position)
+                (row.getChildAt(0) as TextView).text = getItem(position)
+                val total = counts[position]
+                (row.getChildAt(1) as TextView).apply {
+                    visibility = if (total == null) View.GONE else View.VISIBLE
+                    text = total?.toString()
+                }
                 return row
             }
         }
@@ -69,12 +82,15 @@ internal class TagDialogs(
     fun filters(select: (String?, Boolean) -> Unit) {
         val counts = document.events.filterNot { it.archived }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
         val labels = mutableListOf<CharSequence>(text(R.string.org_all), text(R.string.org_untagged))
+        val totals = mutableMapOf<Int, Int>()
         tags.forEach { tag ->
-            labels.add(SpannableStringBuilder(tagLabel(listOf(tag))).append("  ·  ${counts[tag.id] ?: 0}"))
+            totals[labels.size] = counts[tag.id] ?: 0
+            labels.add(tagLabel(listOf(tag)))
         }
-        labels.add(text(R.string.org_archived) + "  ·  " + document.events.count { it.archived })
+        totals[labels.size] = document.events.count { it.archived }
+        labels.add(text(R.string.org_archived))
         labels.add(text(R.string.upcoming_pin))
-        builder(R.string.org_filters).setAdapter(rows(labels)) { _, i ->
+        builder(R.string.org_filters).setAdapter(rows(labels, totals)) { _, i ->
             when (i) {
                 0 -> select(null, false)
                 1 -> select(HomeEventSearch.UNTAGGED, false)
@@ -123,38 +139,31 @@ internal class TagDialogs(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(6), dp(18), dp(6))
         }
-        fun input(label: Int, value: String?) = EditText(host).apply {
+        val name = EditText(host).apply {
             setSingleLine()
-            hint = host.getString(label)
-            setText(value)
+            setHint(R.string.org_name)
+            setText(old?.name)
+            textSize = 16f
+            setTextColor(host.getColor(R.color.foreground))
+            setHintTextColor(host.getColor(R.color.secondary_text))
+            setBackgroundResource(R.drawable.control_surface)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
             minHeight = dp(48)
-            panel.addView(this)
         }
-        val name = input(R.string.org_name, old?.name)
-        val hex = input(R.string.org_color, old?.color)
-        val colors = listOf("#38BDB7", "#5596E6", "#9970DC", "#D55D88", "#E09438", "#71A649")
-        colors.chunked(3).forEach { row ->
-            val palette = LinearLayout(host)
-            panel.addView(palette)
-            row.forEach { code ->
-                val swatch = View(host).apply {
-                    contentDescription = code
-                    isFocusable = true
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp(12).toFloat()
-                        setColor(Color.parseColor(code))
-                    }
-                    setOnClickListener { hex.setText(code) }
+        panel.addView(name)
+        name.compoundDrawablePadding = dp(10)
+        val palette = TagPalette(host, old?.color) { code ->
+            val dot = code?.let {
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setSize(dp(16), dp(16))
+                    setColor(Color.parseColor(it))
+                    setStroke(dp(1), host.getColor(R.color.outline))
                 }
-                palette.addView(swatch, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    setMargins(dp(4), dp(4), dp(4), dp(4))
-                })
             }
+            name.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null)
         }
-        panel.addView(Button(host).apply {
-            setText(R.string.org_default)
-            setOnClickListener { hex.text.clear() }
-        })
+        panel.addView(palette)
         val form = builder(if (old == null) R.string.org_create else R.string.org_manage)
             .setView(ScrollView(host).apply { addView(panel) })
             .setPositiveButton(R.string.action_save, null)
@@ -171,12 +180,7 @@ internal class TagDialogs(
                 name.error = host.getString(R.string.org_name_error)
                 return@setOnClickListener
             }
-            val raw = hex.text.toString().trim().uppercase(Locale.ROOT)
-            if (raw.isNotEmpty() && !Regex("#[0-9A-F]{6}").matches(raw)) {
-                hex.error = host.getString(R.string.org_color)
-                return@setOnClickListener
-            }
-            val tag = EventTag(old?.id ?: UUID.randomUUID().toString(), label, raw.ifEmpty { null })
+            val tag = EventTag(old?.id ?: UUID.randomUUID().toString(), label, palette.selection)
             val replacement = if (old == null) tags + tag else tags.map { if (it == old) tag else it }
             it.isEnabled = false
             save(replacement, { it.isEnabled = true }) {
