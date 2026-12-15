@@ -812,7 +812,9 @@ class EditorActivity : BaseActivity() {
         if (editorBusy || dateDialog?.isShowing == true) return
         dialogFocus.capture(dateButton)
         val pickerSnapshot = CountdownTime.snapshot()
-        val dialog = DatePickerDialog(this, { _, year, month, dayOfMonth ->
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            ?.hideSoftInputFromWindow(dateButton.windowToken, 0)
+        val dialog = DatePickerDialog(this, R.style.Theme_CountAway_EditorDate, { _, year, month, dayOfMonth ->
             val previousDate = selectedDate
             selectedDate = LocalDate.of(year, month + 1, dayOfMonth)
             dateChosen = true
@@ -833,6 +835,15 @@ class EditorActivity : BaseActivity() {
         }
         dialog.datePicker.minDate = CountdownDateDomain.MIN_DATE.atStartOfDay(pickerSnapshot.zone).toInstant().toEpochMilli()
         dialog.datePicker.maxDate = CountdownDateDomain.MAX_DATE.atStartOfDay(pickerSnapshot.zone).toInstant().toEpochMilli()
+        // Some platforms measure the calendar narrower than the alert's content panel.
+        // Center its fixed-width child without touching the platform's day or year controls.
+        val picker = dialog.datePicker
+        for (index in 0 until picker.childCount) {
+            val child = picker.getChildAt(index)
+            val params = child.layoutParams as? android.widget.FrameLayout.LayoutParams ?: continue
+            params.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+            child.layoutParams = params
+        }
         dialog.show()
     }
 

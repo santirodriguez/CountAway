@@ -233,6 +233,7 @@ class OptionalTimeEditorInstrumentedTest {
                 assertEquals(2, picker.month)
                 assertEquals(8, picker.dayOfMonth)
             }
+            DialogEvidenceCapture.save(instrumentation, "editor-date-picker")
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.saveButton).performClick()

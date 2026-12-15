@@ -17,7 +17,7 @@ This is the **default procedure for every future CountAway version**, not a one-
 ## Distribution baseline
 
 - applicationId: `com.santiagorodriguez.countaway`
-- Public GitHub predecessor for the 1.2.9 candidate: **1.2.8 / versionCode 17** (tag `v1.2.8` at `c7266af4b5da31acb87f4b5b8247242210f2cfea`). Play Console is authoritative for available version codes.
+- Public GitHub predecessor for the 1.3.0 candidate: **1.2.9 / versionCode 18** (tag `v1.2.9` at `b7767e8449f0dbc8598b59f850d60ca5a780c8f5`). Play Console is authoritative for available version codes.
 - First Google Play Production release: **1.2.3 / versionCode 12**, confirmed publicly available on 2026-10-30.
 - Google Play 1.2.4 / versionCode 13: the maintainer confirmed Production publication after Google's approval and Managed publishing on 2026-10-31, together with the English, Spanish and Catalan listing changes. Independent Play-delivered install/update verification was not recorded. For later changes, the live Console remains authoritative.
 - minSdk: 26
@@ -129,7 +129,7 @@ CountAway project site:
 https://countaway.cajapersonal.org/
 ```
 
-CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.2.8, verify local goals and reset history, their inclusion in JSON backups, and the distinction between deleting app data and deleting existing copies. The workflow checks availability and headings. Compare the disclosures themselves before submission.
+CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.3.0, verify that local goals, reset history, notes, tags and colors, and archived events are covered in both manual and automatic unencrypted JSON exports. Check file retention and independent provider sync. The workflow checks availability and headings. Compare the disclosures themselves before submission.
 
 Google Play requires the submitted privacy-policy URL to be active, publicly accessible, non-geofenced, non-PDF, and non-editable. Treat the hosted URL as a release gate: if the hosting surface moves or its accessibility changes, update the hosted page, in-app resource, contract tests, release workflow, and this document coherently before release preparation.
 
