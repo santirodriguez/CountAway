@@ -46,15 +46,19 @@ class UpcomingRendererInstrumentedTest {
             }
             val normal = render(280, 210, UpcomingStyle(), "default")
             assertEquals(6, normal.childCount)
-            for (index in 0 until normal.childCount) {
+            assertEquals(context.getString(R.string.upcoming_name),
+                normal.getChildAt(0).findViewById<TextView>(R.id.upcomingHeading).text.toString())
+            for (index in 1 until normal.childCount) {
                 val row = normal.getChildAt(index)
                 assertTrue(row.height > 0 && row.bottom <= normal.height)
-                assertEquals(events[index].title, row.findViewById<TextView>(R.id.upcomingTitle).text.toString())
+                assertEquals(events[index - 1].title, row.findViewById<TextView>(R.id.upcomingTitle).text.toString())
             }
             val small = render(170, 110, UpcomingStyle(custom = WidgetCustomization(solidRgb = 0)), "black")
             assertEquals(3, small.childCount)
+            assertEquals("Lima", small.getChildAt(1).findViewById<TextView>(R.id.upcomingTitle).text.toString())
+            assertTrue(small.getChildAt(2).bottom <= small.height - small.paddingBottom)
             for (design in UpcomingDesign.entries) {
-                val style = UpcomingStyle(layout = UpcomingOptions(design))
+                val style = UpcomingStyle(layout = UpcomingOptions(design, header = false))
                 val rows = render(220, 156, style, design.name.lowercase())
                 assertEquals(4, rows.childCount)
                 for (index in 0 until rows.childCount) {

@@ -38,8 +38,6 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val arrival: View get() = findViewById(R.id.eventArrival)
     private val actions: View get() = findViewById(R.id.eventActions)
     private val sectionLabel: TextView get() = findViewById(R.id.eventSectionLabel)
-    private val pinUpcoming: View get() = findViewById(R.id.pinUpcoming)
-    private val pinWidth get() = if (pinUpcoming.visibility == View.VISIBLE) dp(48) else 0
     private val sectionLine: View get() = findViewById(R.id.eventSectionLine)
     private var actionTouchBounds: Rect? = null
     private val notchCurve = Path()
@@ -58,10 +56,8 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var hasSectionHeader = false
     private val sectionHeight get() = max(dp(24), sectionLabel.lineHeight + dp(6))
 
-    fun bindSectionHeader(label: CharSequence?, accessibilityLabel: CharSequence?, upcoming: Boolean = false) {
+    fun bindSectionHeader(label: CharSequence?, accessibilityLabel: CharSequence?) {
         val visible = label != null
-        pinUpcoming.visibility = if (visible && upcoming) View.VISIBLE else View.GONE
-        if (upcoming) pinUpcoming.setOnClickListener { it.openUpcomingSetup() }
         sectionLabel.text = label ?: ""
         sectionLabel.contentDescription = accessibilityLabel
         sectionLabel.visibility = if (visible) View.VISIBLE else View.GONE
@@ -84,9 +80,8 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             dp(320) else MeasureSpec.getSize(widthMeasureSpec)
         val inner = contentWidth(width)
         if (hasSectionHeader) {
-            pinUpcoming.measure(exact(pinWidth), exact(sectionHeight))
-            sectionLabel.measure(atMost((width - dp(24) - pinWidth).coerceAtLeast(1)), unspecified())
-            val lineWidth = (width - dp(24) - pinWidth - sectionLabel.measuredWidth - dp(8)).coerceAtLeast(dp(24))
+            sectionLabel.measure(atMost((width - dp(24)).coerceAtLeast(1)), unspecified())
+            val lineWidth = (width - dp(24) - sectionLabel.measuredWidth - dp(8)).coerceAtLeast(dp(24))
             sectionLine.measure(exact(lineWidth), exact(dp(1)))
         } else {
             sectionLabel.measure(exact(0), exact(0))
@@ -223,14 +218,12 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             val labelRight = width - edge
             val labelLeft = labelRight - sectionLabel.measuredWidth
             sectionLabel.layout(labelLeft, labelTop, labelRight, labelTop + sectionLabel.measuredHeight)
-            pinUpcoming.layout(0, 0, pinWidth, headerHeight)
-            sectionLine.layout(edge + pinWidth, lineTop, (labelLeft - gap).coerceAtLeast(edge), lineTop + sectionLine.measuredHeight)
+            sectionLine.layout(edge, lineTop, (labelLeft - gap).coerceAtLeast(edge), lineTop + sectionLine.measuredHeight)
         } else {
             val labelLeft = edge
             val labelRight = labelLeft + sectionLabel.measuredWidth
             sectionLabel.layout(labelLeft, labelTop, labelRight, labelTop + sectionLabel.measuredHeight)
-            pinUpcoming.layout(width - pinWidth, 0, width, headerHeight)
-            sectionLine.layout(labelRight + gap, lineTop, width - edge - pinWidth, lineTop + sectionLine.measuredHeight)
+            sectionLine.layout(labelRight + gap, lineTop, width - edge, lineTop + sectionLine.measuredHeight)
         }
     }
 
@@ -302,9 +295,4 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private fun atMost(value: Int) = MeasureSpec.makeMeasureSpec(value.coerceAtLeast(0), MeasureSpec.AT_MOST)
     private fun unspecified() = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
     override fun generateDefaultLayoutParams() = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
-}
-
-internal fun View.openUpcomingSetup() {
-    context.startActivity(android.content.Intent(context,
-        com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
 }

@@ -227,21 +227,7 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <ImageButton
-            android:id="@+id/pinUpcomingScope"
-            android:layout_width="48dp"
-            android:layout_height="24dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/upcoming_shortcut"
-            android:focusable="false"
-            android:scaleType="center"
-            android:src="@drawable/ic_upcoming_shortcut"
-            android:tint="@color/accent_text"
-            android:tooltipText="@string/upcoming_shortcut"
-            android:visibility="gone" />
-
         <FrameLayout
-            android:id="@+id/homeScopeContainer"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.1">
@@ -389,12 +375,35 @@
             android:textSize="21sp" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/addCountdownButton"
-        style="@style/Widget.CountAway.Button.Primary"
+    <LinearLayout
+        android:id="@+id/homeCreateActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="@string/action_add_countdown" />
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/addCountdownButton"
+            style="@style/Widget.CountAway.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_weight="1.4"
+            android:layout_height="match_parent"
+            android:text="@string/action_add_countdown" />
+
+        <Button
+            android:id="@+id/homeWidgets"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:minHeight="52dp"
+            android:layout_marginStart="10dp"
+            android:paddingHorizontal="6dp"
+            android:drawableStart="@drawable/ic_upcoming_shortcut"
+            android:drawablePadding="4dp"
+            android:drawableTint="@color/accent_text"
+            android:text="@string/home_widgets" />
+    </LinearLayout>
 
 </LinearLayout>

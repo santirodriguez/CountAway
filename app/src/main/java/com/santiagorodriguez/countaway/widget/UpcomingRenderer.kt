@@ -66,12 +66,23 @@ internal class UpcomingRenderer(
         else -> R.string.widget_no_upcoming
     }
 
+    private fun plan(width: Int, height: Int) =
+        UpcomingLayout.plan(width, height, context.resources.configuration.fontScale, options.layout)
+
+    fun contentHeight(width: Int, height: Int): Int = contentHeight(plan(width, height), height)
+
+    private fun contentHeight(layout: UpcomingLayout, height: Int): Int {
+        val rows = minOf(items.size, layout.capacity)
+        val content = if (rows == 0) maxOf(48, layout.rowDp) else layout.headerDp + rows * layout.rowDp
+        return minOf(height, content + 12)
+    }
+
     fun render(width: Int, height: Int): RemoteViews {
-        val layout = UpcomingLayout.plan(width, height, context.resources.configuration.fontScale, options.layout)
+        val layout = plan(width, height)
         val result = RemoteViews(context.packageName, R.layout.widget_upcoming)
         if (!WidgetBackgroundRenderer.applySolid(result, R.id.upcomingBackground, theme.solidColor)) {
             result.setImageViewBitmap(R.id.upcomingBackground, WidgetBackgroundRenderer.render(
-                context.applicationContext, options.background, theme.dark, width, height))
+                context.applicationContext, options.background, theme.dark, width, contentHeight(layout, height)))
         }
         result.removeAllViews(R.id.upcomingRows)
         val notice = if (layout.capacity == 0) R.string.upcoming_small else message

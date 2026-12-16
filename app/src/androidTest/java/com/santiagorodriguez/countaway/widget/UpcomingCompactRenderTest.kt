@@ -38,7 +38,9 @@ class UpcomingCompactRenderTest {
                 assertEquals(3, rows.childCount)
                 val first = rows.getChildAt(1)
                 val second = rows.getChildAt(2)
-                assertTrue(first.height > 0 && second.bottom < rows.height * 0.75)
+                assertTrue(first.height > 0 && rows.height < view.height * 0.75)
+                assertEquals(rows.height, view.findViewById<View>(R.id.upcomingBackground).height)
+                assertEquals(rows.height - rows.paddingBottom, second.bottom)
                 assertEquals(first.bottom, second.top)
                 assertEquals(design == UpcomingDesign.AGENDA,
                     first.findViewById<View>(R.id.upcomingLead).visibility == View.VISIBLE)

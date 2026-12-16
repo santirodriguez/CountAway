@@ -6,7 +6,7 @@
         android:layout_width="match_parent" android:layout_height="wrap_content" />
     <LinearLayout android:id="@+id/upcomingOptionsPanel"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:visibility="gone">
+        android:layout_marginTop="8dp" android:orientation="vertical" android:visibility="gone">
         <Spinner android:id="@+id/upcomingDesign"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/widget_picker_anchor"

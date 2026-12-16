@@ -42,7 +42,8 @@ class UpcomingSelectionTest {
 
     @Test fun compactRowsStayStableAsTheHostGrows() {
         val normal = UpcomingLayout.plan(220, 156, 1f)
-        assertEquals(4, normal.capacity)
+        assertEquals(3, normal.capacity)
+        assertEquals(26, normal.headerDp)
         assertEquals(36, normal.rowDp)
         assertEquals(normal.rowDp, UpcomingLayout.plan(220, 380, 1f).rowDp)
         assertEquals(1, UpcomingLayout.plan(124, 48, 1f).capacity)
@@ -86,8 +87,8 @@ class UpcomingSelectionTest {
     }
 
     @Test fun geometryAndSettingsStayIndependent() {
-        assertEquals(3, UpcomingLayout.plan(170, 110, 1f).capacity)
-        assertEquals(6, UpcomingLayout.plan(280, 210, 1f).capacity)
+        assertEquals(2, UpcomingLayout.plan(170, 110, 1f).capacity)
+        assertEquals(5, UpcomingLayout.plan(280, 210, 1f).capacity)
         assertEquals(8, UpcomingLayout.plan(480, 800, 1f).capacity)
         assertFalse(UpcomingLayout.plan(170, 110, 1f).icons)
         assertEquals(0, UpcomingLayout.plan(120, 110, 1f).capacity)

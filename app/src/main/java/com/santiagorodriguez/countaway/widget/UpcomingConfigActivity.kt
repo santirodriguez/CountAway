@@ -106,8 +106,9 @@ open class UpcomingConfigActivity : BaseActivity() {
         fun refresh() {
             panel.visibility = if (expanded) View.VISIBLE else View.GONE
             val arrow = if (expanded) "▴" else "▾"
-            button.text = listOf(getString(R.string.upcoming_layout), designs[layoutOptions.design.ordinal])
-                .joinToString(" · ", postfix = "  $arrow")
+            val label = getString(R.string.upcoming_layout)
+            button.text = if (expanded) "$label  $arrow" else
+                "$label · ${designs[layoutOptions.design.ordinal]}  $arrow"
         }
         refresh()
         button.setOnClickListener {
@@ -115,7 +116,7 @@ open class UpcomingConfigActivity : BaseActivity() {
             refresh()
         }
         controls.findViewById<Spinner>(R.id.upcomingDesign).apply {
-            useWidgetOptions(designs, true)
+            useWidgetOptions(designs, false)
             setSelection(layoutOptions.design.ordinal)
             onItemSelectedListener = SimpleItemSelectedListener {
                 val design = UpcomingDesign.entries.getOrNull(selectedItemPosition)
@@ -175,11 +176,18 @@ open class UpcomingConfigActivity : BaseActivity() {
                 android.content.res.Configuration.ORIENTATION_LANDSCAPE, false, resources.displayMetrics.density,
             WidgetPreviewDimensions(220, 156))
         val frame = findViewById<FrameLayout>(R.id.widgetPreviewFrame)
-        val preview = UpcomingRenderer(this, AppWidgetManager.INVALID_APPWIDGET_ID, document,
-            CountdownTime.snapshot(), chosen).render(dimensions.widthDp, dimensions.heightDp)
+        val renderer = UpcomingRenderer(this, AppWidgetManager.INVALID_APPWIDGET_ID, document,
+            CountdownTime.snapshot(), chosen)
+        val preview = renderer.render(dimensions.widthDp, dimensions.heightDp)
+        val fitted = dimensions.copy(heightDp = renderer.contentHeight(dimensions.widthDp, dimensions.heightDp))
+        val container = findViewById<FrameLayout>(R.id.widgetPreviewContainer)
+        val target = (fitted.heightDp.coerceIn(68, 176) * resources.displayMetrics.density).toInt()
+        if (container.layoutParams.height != target) {
+            container.layoutParams = container.layoutParams.apply { height = target }
+        }
         frame.removeAllViews()
         frame.addView(preview.apply(this, frame))
-        WidgetPreviewGeometry.fit(findViewById(R.id.widgetPreviewContainer), frame, dimensions)
+        WidgetPreviewGeometry.fit(container, frame, fitted)
     }
 
     private fun save() {

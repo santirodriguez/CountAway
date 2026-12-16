@@ -52,7 +52,7 @@ internal enum class UpcomingDesign { CAPSULES, AGENDA, ESSENTIAL }
 
 internal data class UpcomingOptions(
     val design: UpcomingDesign = UpcomingDesign.CAPSULES,
-    val header: Boolean = false,
+    val header: Boolean = true,
     val date: Boolean = false,
     val comfortable: Boolean = false,
 )

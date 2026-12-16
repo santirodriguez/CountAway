@@ -1,5 +1,8 @@
 <resources>
-    <string name="upcoming_shortcut">Afegeix el giny de propers esdeveniments</string>
+    <string name="home_widgets">Ginys</string>
+    <string name="home_widget_single">Un esdeveniment</string>
+    <string name="home_widget_single_hint">Tria un esdeveniment i personalitza el comptador</string>
+    <string name="home_widget_list_hint">Mostra una llista dels propers comptes enrere</string>
     <string name="upcoming_layout">Disseny</string>
     <string name="upcoming_capsules">Càpsules</string>
     <string name="upcoming_agenda">Agenda</string>

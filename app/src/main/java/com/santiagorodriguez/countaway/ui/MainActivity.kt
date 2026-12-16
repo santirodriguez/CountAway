@@ -142,6 +142,7 @@ class MainActivity : BaseActivity() {
             if (right - left != oldRight - oldLeft) moveMarker(false)
         }
         renderViewMode(false)
+        findViewById<Button>(R.id.homeWidgets).setOnClickListener { showWidgetChoices() }
         addCountdownButton.setOnClickListener {
             val create = Intent(this, EditorActivity::class.java)
             if (monthly && !archive) create.putExtra(EditorActivity.EXTRA_INITIAL_DATE, calendar.date.toString())
@@ -403,23 +404,12 @@ class MainActivity : BaseActivity() {
     }
 
     private fun refreshScopeTitle() {
-        // A single section has no inline heading. Keep the pin action outside the event card.
-        val standalone = scope.visibility != View.VISIBLE && !monthly && !archive &&
-            homeEvents != null && adapter.onlyUpcoming()
-        val scopeRow = findViewById<View>(R.id.homeScopeRow)
-        scopeRow.visibility = if (standalone) View.VISIBLE else scope.visibility
-        if (scopeRow.visibility != View.VISIBLE) return
-        findViewById<View>(R.id.homeScopeContainer).visibility = scope.visibility
+        if (scope.visibility != View.VISIBLE) return
         val title = findViewById<TextView>(R.id.homeScopeTitle)
         val label = when {
             monthly && !archive -> getString(R.string.month_calendar)
-            !standalone && countdownList.firstVisiblePosition > 0 -> getString(R.string.org_filters)
+            countdownList.firstVisiblePosition > 0 -> getString(R.string.org_filters)
             else -> adapter.firstSectionTitle() ?: getString(R.string.org_filters)
-        }
-        findViewById<View>(R.id.pinUpcomingScope).apply {
-            visibility = if (!archive && !monthly && label == getString(R.string.home_section_upcoming))
-                View.VISIBLE else View.GONE
-            setOnClickListener { it.openUpcomingSetup() }
         }
         if (title.text != label) title.text = label
     }
@@ -482,7 +472,7 @@ class MainActivity : BaseActivity() {
         scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
         scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
         val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
-        addCountdownButton.visibility = if (archive) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.homeCreateActions).visibility = if (archive) View.GONE else View.VISIBLE
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
@@ -593,6 +583,40 @@ class MainActivity : BaseActivity() {
         if (requestCode == 8201 && resultCode == RESULT_OK) pendingArchive = data?.getStringExtra("archived_revision")
     }
 
+    private fun showWidgetChoices() {
+        val choices = listOf(
+            DialogChoice(getString(R.string.home_widget_single), R.drawable.ic_home_calendar,
+                getString(R.string.home_widget_single_hint)),
+            DialogChoice(getString(R.string.upcoming_name), R.drawable.ic_home_list,
+                getString(R.string.home_widget_list_hint)),
+        )
+        AlertDialog.Builder(this).setTitle(R.string.home_widgets)
+            .setAdapter(DialogChoiceAdapter(this, choices, checkable = false)) { _, index ->
+                if (index == 0) chooseWidgetEvent()
+                else startActivity(Intent(this, com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun chooseWidgetEvent() {
+        val events = homeEvents.orEmpty().filterNot { it.archived }
+        if (events.isEmpty()) {
+            AlertDialog.Builder(this).setMessage(R.string.widget_config_empty)
+                .setPositiveButton(R.string.widget_create_countdown) { _, _ -> addCountdownButton.performClick() }
+                .setNegativeButton(android.R.string.cancel, null).show()
+            return
+        }
+        val formatter = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+            .withLocale(resources.configuration.locales[0])
+        val choices = events.map { event ->
+            DialogChoice(EventTransport.preview(event.title).toString(), EventIconPresentation.drawableRes(event.icon),
+                event.date.format(formatter))
+        }
+        AlertDialog.Builder(this).setTitle(R.string.widget_select_event)
+            .setAdapter(DialogChoiceAdapter(this, choices, checkable = false)) { _, index -> openWidgetPinSetup(events[index]) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private fun openWidgetPinSetup(event: CountdownEvent) {
         countdownList.clearHold()
         if (event.archived) { openEditor(event); return }
@@ -603,6 +627,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setAddEnabled(enabled: Boolean) {
+        findViewById<Button>(R.id.homeWidgets).isEnabled = enabled
         addCountdownButton.isEnabled = enabled
         addCountdownButton.alpha = if (enabled) 1f else 0.45f
     }

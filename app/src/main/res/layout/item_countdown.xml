@@ -33,19 +33,6 @@
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
-    <ImageButton
-        android:id="@+id/pinUpcoming"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/upcoming_shortcut"
-        android:focusable="false"
-        android:scaleType="center"
-        android:src="@drawable/ic_upcoming_shortcut"
-        android:tint="@color/accent_text"
-        android:tooltipText="@string/upcoming_shortcut"
-        android:visibility="gone" />
-
     <ImageView
         android:id="@+id/eventIcon"
         android:layout_width="48dp"
