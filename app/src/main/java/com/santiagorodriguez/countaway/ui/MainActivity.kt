@@ -403,11 +403,17 @@ class MainActivity : BaseActivity() {
     }
 
     private fun refreshScopeTitle() {
-        if (scope.visibility != View.VISIBLE) return
+        // A single section has no inline heading. Keep the pin action outside the event card.
+        val standalone = scope.visibility != View.VISIBLE && !monthly && !archive &&
+            homeEvents != null && adapter.onlyUpcoming()
+        val scopeRow = findViewById<View>(R.id.homeScopeRow)
+        scopeRow.visibility = if (standalone) View.VISIBLE else scope.visibility
+        if (scopeRow.visibility != View.VISIBLE) return
+        findViewById<View>(R.id.homeScopeContainer).visibility = scope.visibility
         val title = findViewById<TextView>(R.id.homeScopeTitle)
         val label = when {
             monthly && !archive -> getString(R.string.month_calendar)
-            countdownList.firstVisiblePosition > 0 -> getString(R.string.org_filters)
+            !standalone && countdownList.firstVisiblePosition > 0 -> getString(R.string.org_filters)
             else -> adapter.firstSectionTitle() ?: getString(R.string.org_filters)
         }
         findViewById<View>(R.id.pinUpcomingScope).apply {

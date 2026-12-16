@@ -50,6 +50,9 @@ class CountdownEventAdapter(
         context.getString(sectionLabels(sectionFor(it, currentTime)).first)
     }
 
+    internal fun onlyUpcoming() = !showSectionHeaders &&
+        items.firstOrNull()?.let { sectionFor(it, currentTime) == HomeSection.UPCOMING } == true
+
     private var showSectionHeaders = false
     private var nextTimedBoundary: Instant? = null
 
@@ -247,7 +250,7 @@ class CountdownEventAdapter(
     private fun bindSectionHeader(view: HomeEventRow, position: Int, event: CountdownEvent): String? {
         val section = sectionFor(event, currentTime)
         val previous = if (position > 0) sectionFor(items[position - 1], currentTime) else null
-        if ((!showSectionHeaders && section != HomeSection.UPCOMING) || previous == section || (position == 0 && firstSectionInToolbar)) {
+        if (!showSectionHeaders || previous == section || (position == 0 && firstSectionInToolbar)) {
             view.bindSectionHeader(null, null)
             return null
         }
