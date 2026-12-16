@@ -57,6 +57,22 @@ class UpcomingSelectionTest {
         assertEquals(26, large.headerDp)
     }
 
+    @Test fun growingTheWidgetNeverDropsAnEvent() {
+        for (width in listOf(124, 220, 400)) for (scale in listOf(1f, 1.3f, 2f)) {
+            for (flags in 0..7) {
+                val options = UpcomingOptions(header = flags and 1 != 0, date = flags and 2 != 0,
+                    comfortable = flags and 4 != 0)
+                var previous = 0
+                for (height in 44..600) {
+                    val layout = UpcomingLayout.plan(width, height, scale, options)
+                    assertTrue(layout.capacity >= previous)
+                    assertTrue(layout.headerDp + layout.rowDp * layout.capacity <= height - 12)
+                    previous = layout.capacity
+                }
+            }
+        }
+    }
+
     @Test fun oldWidgetsKeepTheirSettingsAndDefaultToCapsules() {
         val original = UpcomingStyle("work", WidgetAppearance.DARK, WidgetBackground.MONOGRAM)
         val legacy = original.encode().split('|').take(4).joinToString("|")

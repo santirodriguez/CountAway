@@ -74,15 +74,17 @@ internal data class UpcomingLayout(
             val date = options.date && available >= scaled(48) && width >= scaled(180)
             val normal = scaled(if (date) 48 else 36)
             val comfortable = maxOf(normal + 8, 48)
+            val required = if (options.comfortable) comfortable else if (date) normal else minimum
+            val header = if (options.header && available >= required + scaled(26)) scaled(26) else 0
+            val space = available - header
             val row = when {
-                options.comfortable && available >= comfortable -> comfortable
+                options.comfortable && space >= comfortable -> comfortable
                 date -> normal
                 // Tighten only when the shorter rows fit another event.
-                (available / minimum).coerceAtMost(8) > available / normal -> minimum
+                (space / minimum).coerceAtMost(8) > space / normal -> minimum
                 else -> normal
             }
-            val header = if (options.header && available >= row + scaled(26)) scaled(26) else 0
-            val capacity = if (width < 124) 0 else ((available - header) / row).coerceIn(0, 8)
+            val capacity = if (width < 124) 0 else (space / row).coerceIn(0, 8)
             return UpcomingLayout(capacity, width >= scaled(176), width < scaled(248), row, header, date)
         }
     }
