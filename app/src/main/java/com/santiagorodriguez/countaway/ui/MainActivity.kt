@@ -584,16 +584,23 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showWidgetChoices() {
-        val choices = listOf(
+        val editor = com.santiagorodriguez.countaway.widget.EventWidgetEditor(this, document)
+        val choices = mutableListOf(
             DialogChoice(getString(R.string.home_widget_single), R.drawable.ic_home_calendar,
                 getString(R.string.home_widget_single_hint)),
             DialogChoice(getString(R.string.upcoming_name), R.drawable.ic_home_list,
                 getString(R.string.home_widget_list_hint)),
         )
+        if (editor.hasWidgets()) {
+            choices.add(DialogChoice(getString(R.string.widget_home_edit_existing), R.drawable.ic_action_edit))
+        }
         AlertDialog.Builder(this).setTitle(R.string.home_widgets)
             .setAdapter(DialogChoiceAdapter(this, choices, checkable = false)) { _, index ->
-                if (index == 0) chooseWidgetEvent()
-                else startActivity(Intent(this, com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
+                when (index) {
+                    0 -> chooseWidgetEvent()
+                    1 -> startActivity(Intent(this, com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
+                    2 -> editor.show()
+                }
             }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
