@@ -14,7 +14,6 @@ import androidx.test.espresso.UiController
 import androidx.test.espresso.ViewAction
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
 import androidx.test.espresso.action.ViewActions.clearText
-import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -157,12 +156,15 @@ class OptionalTimeEditorInstrumentedTest {
             val hourText = if (android.text.format.DateFormat.is24HourFormat(context)) "21" else "9"
             onView(withId(timeFieldId("input_hour"))).inRoot(isDialog())
                 .perform(click(), replaceText(hourText))
+            // Type into the focused field as in the minute-only case. Dismissing
+            // the IME here can transfer focus before the confirmation check.
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(click(), replaceText("45"), closeSoftKeyboard())
+                .perform(click(), clearText(), typeText("45"))
                 .check(matches(withText("45")))
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
-                assertTrue(picker.findViewById<EditText>(timeFieldId("input_minute")).hasFocus())
+                assertTrue("Minute input must retain focus before confirming 21:45",
+                    picker.findViewById<EditText>(timeFieldId("input_minute")).hasFocus())
                 assertTrue("Changed evening time must be valid before OK", picker.validateInput())
                 assertEquals(21, picker.hour)
                 assertEquals(45, picker.minute)
