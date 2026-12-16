@@ -142,7 +142,7 @@ class MainActivity : BaseActivity() {
             if (right - left != oldRight - oldLeft) moveMarker(false)
         }
         renderViewMode(false)
-        findViewById<Button>(R.id.homeWidgets).setOnClickListener { showWidgetChoices() }
+        findViewById<ImageButton>(R.id.homeWidgets).setOnClickListener { showWidgetChoices() }
         addCountdownButton.setOnClickListener {
             val create = Intent(this, EditorActivity::class.java)
             if (monthly && !archive) create.putExtra(EditorActivity.EXTRA_INITIAL_DATE, calendar.date.toString())
@@ -472,7 +472,10 @@ class MainActivity : BaseActivity() {
         scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
         scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
         val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
-        findViewById<View>(R.id.homeCreateActions).visibility = if (archive) View.GONE else View.VISIBLE
+        val actionVisibility = if (archive) View.GONE else View.VISIBLE
+        addCountdownButton.visibility = actionVisibility
+        findViewById<View>(R.id.homeWidgets).visibility = actionVisibility
+        findViewById<View>(R.id.homeWidgetsDivider).visibility = actionVisibility
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
@@ -634,7 +637,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setAddEnabled(enabled: Boolean) {
-        findViewById<Button>(R.id.homeWidgets).isEnabled = enabled
+        findViewById<ImageButton>(R.id.homeWidgets).isEnabled = enabled
         addCountdownButton.isEnabled = enabled
         addCountdownButton.alpha = if (enabled) 1f else 0.45f
     }
