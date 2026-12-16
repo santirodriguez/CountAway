@@ -62,10 +62,10 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Start fresh when needed:** reset eligible date-only count-up events to today from Home, with confirmation and Undo.
 - **Optional event times:** show live hours, minutes, and seconds; event clock labels follow your device's 12/24-hour setting.
 - **Single-event widgets:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
-- **Widget-first:** long-press an event, choose a style, preview it, and add it to Home.
+- **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
 - **Flexible recurrence:** weekly, monthly, or yearly count-down events.
 - **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon for a count-only widget.
-- **Upcoming:** see several countdowns in one resizable widget. Filter by tag and tap a row to open the event.
+- **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event.
 - **List and calendar:** search by event name or tag in either view. Tap the month heading to jump to a different month or year.
 - **Tags and notes:** group events with custom colors and keep personal notes in the editor.
 - **Archive:** put events away without deleting them. This pauses reminders and removes them from Next countdown and Upcoming. Widgets linked directly to those events keep working.
@@ -85,7 +85,7 @@ The project website is also available in [English](https://countaway.cajapersona
 <tr>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="CountAway Home in dark mode with countdown and count-up events" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="CountAway event editor with a timed event" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Upcoming widget setup with four countdowns" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Upcoming widget setup with a compact preview" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway About screen with version information and local backups" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Monthly calendar in light mode with two events on the selected day" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Upcoming and four single-event widgets on an Android home screen" height="265" /></a></td>

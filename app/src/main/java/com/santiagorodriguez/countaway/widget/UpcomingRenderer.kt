@@ -98,6 +98,8 @@ internal class UpcomingRenderer(
         } else {
             if (layout.headerDp > 0) {
                 val heading = RemoteViews(context.packageName, R.layout.widget_upcoming_header)
+                // The launcher may inflate the layout in a different language.
+                heading.setTextViewText(R.id.upcomingHeading, context.getString(R.string.upcoming_name))
                 heading.setTextColor(R.id.upcomingHeading, theme.secondaryTextColor)
                 heading.setViewPadding(R.id.upcomingHeadingSize, 0, px(layout.headerDp), 0, 0)
                 result.addView(R.id.upcomingRows, heading)
