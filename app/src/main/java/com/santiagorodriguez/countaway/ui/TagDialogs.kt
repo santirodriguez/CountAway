@@ -108,14 +108,11 @@ internal class TagDialogs(
         }
         totals[labels.size] = document.events.count { it.archived }
         labels.add(text(R.string.org_archived))
-        labels.add(text(R.string.upcoming_pin))
         builder(R.string.org_filters).setAdapter(rows(labels, totals)) { _, i ->
             when (i) {
                 0 -> select(null, false)
                 1 -> select(HomeEventSearch.UNTAGGED, false)
-                labels.lastIndex - 1 -> select(null, true)
-                labels.lastIndex -> host.startActivity(android.content.Intent(host,
-                    com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
+                labels.lastIndex -> select(null, true)
                 else -> select(tags[i - 2].id, false)
             }
         }.setNeutralButton(R.string.org_manage) { _, _ -> manage() }.show()

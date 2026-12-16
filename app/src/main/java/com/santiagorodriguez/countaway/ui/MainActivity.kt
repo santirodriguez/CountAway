@@ -142,6 +142,7 @@ class MainActivity : BaseActivity() {
             if (right - left != oldRight - oldLeft) moveMarker(false)
         }
         renderViewMode(false)
+        findViewById<ImageButton>(R.id.homeWidgets).setOnClickListener { showWidgetChoices() }
         addCountdownButton.setOnClickListener {
             val create = Intent(this, EditorActivity::class.java)
             if (monthly && !archive) create.putExtra(EditorActivity.EXTRA_INITIAL_DATE, calendar.date.toString())
@@ -471,7 +472,10 @@ class MainActivity : BaseActivity() {
         scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
         scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
         val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
-        addCountdownButton.visibility = if (archive) View.GONE else View.VISIBLE
+        val actionVisibility = if (archive) View.GONE else View.VISIBLE
+        addCountdownButton.visibility = actionVisibility
+        findViewById<View>(R.id.homeWidgets).visibility = actionVisibility
+        findViewById<View>(R.id.homeWidgetsDivider).visibility = actionVisibility
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
@@ -582,6 +586,47 @@ class MainActivity : BaseActivity() {
         if (requestCode == 8201 && resultCode == RESULT_OK) pendingArchive = data?.getStringExtra("archived_revision")
     }
 
+    private fun showWidgetChoices() {
+        val editor = com.santiagorodriguez.countaway.widget.EventWidgetEditor(this, document)
+        val choices = mutableListOf(
+            DialogChoice(getString(R.string.home_widget_single), R.drawable.ic_home_calendar,
+                getString(R.string.home_widget_single_hint)),
+            DialogChoice(getString(R.string.upcoming_name), R.drawable.ic_home_list,
+                getString(R.string.home_widget_list_hint)),
+        )
+        if (editor.hasWidgets()) {
+            choices.add(DialogChoice(getString(R.string.widget_home_edit_existing), R.drawable.ic_action_edit))
+        }
+        AlertDialog.Builder(this).setTitle(R.string.home_widgets)
+            .setAdapter(DialogChoiceAdapter(this, choices, checkable = false)) { _, index ->
+                when (index) {
+                    0 -> chooseWidgetEvent()
+                    1 -> startActivity(Intent(this, com.santiagorodriguez.countaway.widget.UpcomingPinActivity::class.java))
+                    2 -> editor.show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun chooseWidgetEvent() {
+        val events = homeEvents.orEmpty().filterNot { it.archived }
+        if (events.isEmpty()) {
+            AlertDialog.Builder(this).setMessage(R.string.widget_config_empty)
+                .setPositiveButton(R.string.widget_create_countdown) { _, _ -> addCountdownButton.performClick() }
+                .setNegativeButton(android.R.string.cancel, null).show()
+            return
+        }
+        val formatter = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+            .withLocale(resources.configuration.locales[0])
+        val choices = events.map { event ->
+            DialogChoice(EventTransport.preview(event.title).toString(), EventIconPresentation.drawableRes(event.icon),
+                event.date.format(formatter))
+        }
+        AlertDialog.Builder(this).setTitle(R.string.widget_select_event)
+            .setAdapter(DialogChoiceAdapter(this, choices, checkable = false)) { _, index -> openWidgetPinSetup(events[index]) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private fun openWidgetPinSetup(event: CountdownEvent) {
         countdownList.clearHold()
         if (event.archived) { openEditor(event); return }
@@ -592,6 +637,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setAddEnabled(enabled: Boolean) {
+        findViewById<ImageButton>(R.id.homeWidgets).isEnabled = enabled
         addCountdownButton.isEnabled = enabled
         addCountdownButton.alpha = if (enabled) 1f else 0.45f
     }

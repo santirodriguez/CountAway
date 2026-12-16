@@ -1,0 +1,13 @@
+<resources>
+    <string name="home_widgets">Widgets</string>
+    <string name="home_widget_single">Un evento</string>
+    <string name="home_widget_single_hint">Elegí un evento y personalizá su contador</string>
+    <string name="home_widget_list_hint">Mostrá una lista de las próximas cuentas regresivas</string>
+    <string name="upcoming_layout">Diseño</string>
+    <string name="upcoming_capsules">Cápsulas</string>
+    <string name="upcoming_agenda">Agenda</string>
+    <string name="upcoming_essential">Esencial</string>
+    <string name="upcoming_header">Mostrar encabezado</string>
+    <string name="upcoming_date">Mostrar fecha</string>
+    <string name="upcoming_comfortable">Espaciado amplio</string>
+</resources>

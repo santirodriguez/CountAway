@@ -551,9 +551,16 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 scenario.onActivity { activity ->
                     prepare(activity.window.decorView)
                     val rows = activity.findViewById<ViewGroup>(R.id.upcomingRows)
-                    assertEquals(upcoming.size, rows.childCount)
-                    upcoming.forEachIndexed { index, event ->
-                        val row = rows.getChildAt(index)
+                    // The default 220 × 156 dp preview fits a heading and three events.
+                    // Keep the fourth fixture to verify overflow and chronological ordering.
+                    val visible = upcoming.take(3)
+                    assertEquals(1 + visible.size, rows.childCount)
+                    val heading = requireNotNull(rows.getChildAt(0).findViewById<TextView>(R.id.upcomingHeading))
+                    assertEquals(activity.getString(R.string.upcoming_name), heading.text.toString())
+                    visible.forEachIndexed { index, event ->
+                        val row = rows.getChildAt(index + 1)
+                        assertEquals(R.id.upcomingRow, row.id)
+                        assertTrue(row.height > 0 && row.bottom <= rows.height - rows.paddingBottom)
                         assertEquals(event.title, row.findViewById<TextView>(R.id.upcomingTitle).text.toString())
                         assertTrue(row.findViewById<TextView>(R.id.upcomingCount).text.isNotBlank())
                     }

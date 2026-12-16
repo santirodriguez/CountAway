@@ -162,6 +162,53 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
+    @Test fun widgetsActionSharesNavigationAndLeavesTheFullFooterForEventCreation() = isolated {
+        repository.save(listOf(fixture()))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            for (tab in listOf(R.id.viewList, R.id.viewCalendar)) {
+                onView(withId(tab)).perform(click())
+                onView(withId(R.id.homeWidgets)).check(matches(isDisplayed()))
+                scenario.onActivity { activity ->
+                    val navigation = activity.findViewById<View>(R.id.homeNavigation)
+                    val widgets = activity.findViewById<View>(R.id.homeWidgets)
+                    val add = activity.findViewById<View>(R.id.addCountdownButton)
+                    assertEquals(navigation.width, add.width)
+                    assertEquals(navigation.height, widgets.height)
+                    assertTrue(activity.findViewById<View>(tab).parent === widgets.parent)
+                    assertEquals(activity.getString(R.string.home_widgets), widgets.contentDescription)
+                    assertEquals(widgets.contentDescription, widgets.tooltipText)
+                }
+                onView(withId(R.id.homeWidgets)).perform(click())
+                onView(withText(R.string.home_widgets)).inRoot(isDialog()).check(matches(isDisplayed()))
+                androidx.test.espresso.Espresso.pressBack()
+            }
+        }
+    }
+
+    @Test fun widgetsButtonOffersBothPathsAndOpensTheChosenEvent() = isolated {
+        val source = fixture()
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            var single = ""
+            var upcoming = ""
+            scenario.onActivity {
+                single = it.getString(R.string.home_widget_single)
+                upcoming = it.getString(R.string.upcoming_name)
+                it.findViewById<View>(R.id.homeWidgets).performClick()
+            }
+            onView(withText(org.hamcrest.CoreMatchers.startsWith(upcoming + "\n"))).inRoot(isDialog())
+                .check(matches(isDisplayed()))
+            onView(withText(org.hamcrest.CoreMatchers.startsWith(single + "\n"))).inRoot(isDialog()).perform(click())
+            onView(withText(org.hamcrest.CoreMatchers.startsWith(source.title + "\n"))).inRoot(isDialog()).perform(click())
+            drain()
+            onView(withId(R.id.widgetPinSetupEventTitle)).check(matches(withText(source.title)))
+            androidx.test.espresso.Espresso.pressBack()
+            drain()
+        }
+    }
+
     @Test fun firstHoldAfterHomeLaunchOpensTheSelectedWidget() = isolated {
         val source = fixture()
         repository.save(listOf(source))

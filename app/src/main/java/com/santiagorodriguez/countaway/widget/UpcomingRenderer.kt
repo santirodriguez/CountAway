@@ -21,17 +21,25 @@ internal data class UpcomingStyle(
     val appearance: WidgetAppearance = WidgetAppearance.SYSTEM,
     val background: WidgetBackground = WidgetBackground.CLASSIC,
     val custom: WidgetCustomization = WidgetCustomization.DEFAULT,
+    val layout: UpcomingOptions = UpcomingOptions(),
 ) {
     fun encode() = listOf(filter.orEmpty(), appearance.storageKey, background.storageKey,
-        custom.encode().orEmpty()).joinToString("|")
+        custom.encode().orEmpty(), layout.design.name, layout.header.toString(),
+        layout.date.toString(), layout.comfortable.toString()).joinToString("|")
 
     companion object {
         fun decode(value: String?): UpcomingStyle? {
             val parts = value?.split('|') ?: return null
-            if (parts.size != 4) return null
+            if (parts.size != 4 && parts.size != 8) return null
+            val options = if (parts.size == 4) UpcomingOptions() else UpcomingOptions(
+                UpcomingDesign.entries.find { it.name == parts[4] } ?: return null,
+                parts[5].toBooleanStrictOrNull() ?: return null,
+                parts[6].toBooleanStrictOrNull() ?: return null,
+                parts[7].toBooleanStrictOrNull() ?: return null,
+            )
             return UpcomingStyle(parts[0].ifEmpty { null }, WidgetAppearance.fromStorageKey(parts[1]),
                 WidgetBackground.fromStorageKey(parts[2]),
-                WidgetCustomization.decode(parts[3].ifEmpty { null }) ?: return null)
+                WidgetCustomization.decode(parts[3].ifEmpty { null }) ?: return null, options)
         }
     }
 }
@@ -58,12 +66,23 @@ internal class UpcomingRenderer(
         else -> R.string.widget_no_upcoming
     }
 
+    private fun plan(width: Int, height: Int) =
+        UpcomingLayout.plan(width, height, context.resources.configuration.fontScale, options.layout)
+
+    fun contentHeight(width: Int, height: Int): Int = contentHeight(plan(width, height), height)
+
+    private fun contentHeight(layout: UpcomingLayout, height: Int): Int {
+        val rows = minOf(items.size, layout.capacity)
+        val content = if (rows == 0) maxOf(48, layout.rowDp) else layout.headerDp + rows * layout.rowDp
+        return minOf(height, content + 12)
+    }
+
     fun render(width: Int, height: Int): RemoteViews {
-        val layout = UpcomingLayout.plan(width, height, context.resources.configuration.fontScale)
+        val layout = plan(width, height)
         val result = RemoteViews(context.packageName, R.layout.widget_upcoming)
         if (!WidgetBackgroundRenderer.applySolid(result, R.id.upcomingBackground, theme.solidColor)) {
             result.setImageViewBitmap(R.id.upcomingBackground, WidgetBackgroundRenderer.render(
-                context.applicationContext, options.background, theme.dark, width, height))
+                context.applicationContext, options.background, theme.dark, width, contentHeight(layout, height)))
         }
         result.removeAllViews(R.id.upcomingRows)
         val notice = if (layout.capacity == 0) R.string.upcoming_small else message
@@ -74,14 +93,21 @@ internal class UpcomingRenderer(
                 else -> UpcomingConfigActivity::class.java
             }
             val intent = Intent(context, destination).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            result.addView(R.id.upcomingRows, row(context.getString(notice), "", null, intent, "state/$notice"))
+            result.addView(R.id.upcomingRows, row(context.getString(notice), "", null, intent,
+                "state/$notice", layout, 0, false, null))
         } else {
-            for (item in items.take(layout.capacity)) {
+            if (layout.headerDp > 0) {
+                val heading = RemoteViews(context.packageName, R.layout.widget_upcoming_header)
+                heading.setTextColor(R.id.upcomingHeading, theme.secondaryTextColor)
+                heading.setViewPadding(R.id.upcomingHeadingSize, 0, px(layout.headerDp), 0, 0)
+                result.addView(R.id.upcomingRows, heading)
+            }
+            val visible = items.take(layout.capacity)
+            for ((index, item) in visible.withIndex()) {
                 val event = item.event
                 val days = ChronoUnit.DAYS.between(snapshot.today, item.target.toLocalDate())
                 val count = when {
                     days == 0L -> context.getString(R.string.status_today)
-                    days == 1L && !layout.compact -> context.getString(R.string.status_tomorrow)
                     else -> context.getString(R.string.widget_counter_days, days.toString())
                 }
                 val clock = if (event.eventTime != null && days <= 1)
@@ -89,32 +115,74 @@ internal class UpcomingRenderer(
                     else null
                 val wire = EventTransport.wireId(event.id)
                 val intent = Intent(context, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, wire)
-                result.addView(R.id.upcomingRows, row(EventTransport.preview(event.title),
-                    listOfNotNull(count, clock).joinToString("\n"),
+                val date = if (layout.date) item.target.format(java.time.format.DateTimeFormatter
+                    .ofLocalizedDate(java.time.format.FormatStyle.SHORT)
+                    .withLocale(context.resources.configuration.locales[0])) else null
+                val detail = listOfNotNull(date, clock).joinToString(" · ").ifEmpty { null }
+                result.addView(R.id.upcomingRows, row(EventTransport.preview(event.title), count,
                     if (layout.icons && options.custom.showIcon) EventIconPresentation.drawableRes(event.icon) else null,
-                    intent, "event/" + Uri.encode(wire)))
+                    intent, "event/" + Uri.encode(wire), layout, index, index < visible.lastIndex, detail))
             }
         }
         return result
     }
 
-    private fun row(title: String, count: String, icon: Int?, intent: Intent, key: String): RemoteViews {
+    private fun px(dp: Int) = (context.resources.displayMetrics.density * dp).toInt()
+
+    private fun row(
+        title: String, count: String, icon: Int?, intent: Intent, key: String,
+        layout: UpcomingLayout, index: Int, divider: Boolean, detail: String?,
+    ): RemoteViews {
         val row = RemoteViews(context.packageName, R.layout.widget_upcoming_row)
+        fun show(view: Int, visible: Boolean) =
+            row.setViewVisibility(view, if (visible) View.VISIBLE else View.GONE)
+        val event = count.isNotEmpty()
+        val agenda = event && options.layout.design == UpcomingDesign.AGENDA
+        val capsules = event && options.layout.design == UpcomingDesign.CAPSULES
+        val accent = if (agenda && theme.solidColor == null) {
+            val colors = if (theme.dark) DARK_ACCENTS else LIGHT_ACCENTS
+            colors[index % colors.size]
+        } else null
+        row.setViewPadding(R.id.upcomingSize, 0, px(layout.rowDp), 0, 0)
         row.setTextViewText(R.id.upcomingTitle, title)
         row.setTextColor(R.id.upcomingTitle, theme.primaryTextColor)
-        row.setTextViewText(R.id.upcomingCount, count)
-        row.setTextColor(R.id.upcomingCount, theme.countTextColor)
-        row.setViewVisibility(R.id.upcomingIcon, if (icon == null) View.GONE else View.VISIBLE)
+        if (!event) row.setInt(R.id.upcomingTitle, "setMaxLines", 2)
+        show(R.id.upcomingDetail, detail != null)
+        if (detail != null) {
+            row.setTextViewText(R.id.upcomingDetail, detail)
+            row.setTextColor(R.id.upcomingDetail, theme.secondaryTextColor)
+        }
+        show(R.id.upcomingLead, agenda)
+        show(R.id.upcomingRule, agenda)
+        show(R.id.upcomingCount, event && !agenda)
+        show(R.id.upcomingDivider, capsules && divider)
+        if (agenda) row.setInt(R.id.upcomingRule, "setBackgroundColor", theme.secondaryTextColor)
+        if (capsules && divider) row.setInt(R.id.upcomingDivider, "setBackgroundColor", theme.secondaryTextColor)
+        if (!capsules) row.setInt(R.id.upcomingCount, "setBackgroundColor", 0)
+        val counter = if (agenda) R.id.upcomingLead else R.id.upcomingCount
+        row.setTextViewText(counter, count)
+        row.setTextColor(counter, if (accent != null && options.custom.countRgb == null) accent else theme.countTextColor)
+        if (layout.compact && count.length > 4) {
+            row.setTextViewTextSize(counter, android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+        }
+        show(R.id.upcomingIcon, icon != null)
         if (icon != null) {
             row.setImageViewResource(R.id.upcomingIcon, icon)
-            row.setInt(R.id.upcomingIcon, "setColorFilter", theme.iconColor)
+            val tint = if (accent != null && options.custom.iconRgb == null) accent else theme.iconColor
+            row.setInt(R.id.upcomingIcon, "setColorFilter", tint)
         }
-        row.setContentDescription(R.id.upcomingRow, listOf(title, count).filter { it.isNotEmpty() }.joinToString(", "))
+        row.setContentDescription(R.id.upcomingRow,
+            listOfNotNull(title, count, detail).filter { it.isNotEmpty() }.joinToString(", "))
         if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
             intent.data = Uri.parse("countaway://upcoming/$id/$key")
             row.setOnClickPendingIntent(R.id.upcomingRow, PendingIntent.getActivity(context, id, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         }
         return row
+    }
+
+    private companion object {
+        val DARK_ACCENTS = intArrayOf(0xFF8DECD6.toInt(), 0xFFFFC698.toInt(), 0xFFBEC8FF.toInt(), 0xFFFFB7DA.toInt())
+        val LIGHT_ACCENTS = intArrayOf(0xFF085753.toInt(), 0xFF833A10.toInt(), 0xFF373D84.toInt(), 0xFF842451.toInt())
     }
 }

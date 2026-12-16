@@ -48,13 +48,44 @@ internal object UpcomingSelection {
     }
 }
 
-internal data class UpcomingLayout(val capacity: Int, val icons: Boolean, val compact: Boolean) {
+internal enum class UpcomingDesign { CAPSULES, AGENDA, ESSENTIAL }
+
+internal data class UpcomingOptions(
+    val design: UpcomingDesign = UpcomingDesign.CAPSULES,
+    val header: Boolean = true,
+    val date: Boolean = false,
+    val comfortable: Boolean = false,
+)
+
+internal data class UpcomingLayout(
+    val capacity: Int,
+    val icons: Boolean,
+    val compact: Boolean,
+    val rowDp: Int,
+    val headerDp: Int,
+    val date: Boolean,
+) {
     companion object {
-        fun plan(width: Int, height: Int, fontScale: Float): UpcomingLayout {
+        fun plan(width: Int, height: Int, fontScale: Float, options: UpcomingOptions = UpcomingOptions()): UpcomingLayout {
             val scale = fontScale.coerceAtLeast(1f)
-            val row = maxOf(48, kotlin.math.ceil(38 * scale).toInt())
-            val capacity = if (width < 152) 0 else ((height - 12) / row).coerceIn(0, 8)
-            return UpcomingLayout(capacity, width >= 245 * scale, width < 215 * scale)
+            fun scaled(dp: Int) = kotlin.math.ceil(dp * scale).toInt()
+            val available = height - 12
+            val minimum = scaled(32)
+            val date = options.date && available >= scaled(48) && width >= scaled(180)
+            val normal = scaled(if (date) 48 else 36)
+            val comfortable = maxOf(normal + 8, 48)
+            val required = if (options.comfortable) comfortable else if (date) normal else minimum
+            val header = if (options.header && available >= required + scaled(26)) scaled(26) else 0
+            val space = available - header
+            val row = when {
+                options.comfortable && space >= comfortable -> comfortable
+                date -> normal
+                // Tighten only when the shorter rows fit another event.
+                (space / minimum).coerceAtMost(8) > space / normal -> minimum
+                else -> normal
+            }
+            val capacity = if (width < 124) 0 else (space / row).coerceIn(0, 8)
+            return UpcomingLayout(capacity, width >= scaled(176), width < scaled(248), row, header, date)
         }
     }
 }

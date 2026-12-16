@@ -3,54 +3,75 @@ package com.santiagorodriguez.countaway.widget
 import android.app.Activity
 import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.santiagorodriguez.countaway.R
+import com.santiagorodriguez.countaway.data.EventTransport
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.ui.DialogChoice
+import com.santiagorodriguez.countaway.ui.DialogChoiceAdapter
+import com.santiagorodriguez.countaway.ui.EventIconPresentation
 
-internal class EventWidgetEditor(private val activity: Activity, private val eventId: String) {
+/** List installed instances, including automatic countdowns and filtered Upcoming lists. */
+internal class EventWidgetEditor(private val activity: Activity, private val document: CountdownDocument) {
     private val manager = AppWidgetManager.getInstance(activity)
     private val preferences = WidgetPreferences(activity.applicationContext)
+    private data class Entry(val id: Int, val provider: ComponentName, val config: Class<*>, val choice: DialogChoice)
 
-    private fun matches(family: WidgetFamily, id: Int) =
-        preferences.get(id)?.eventId == eventId &&
-            WidgetInstanceValidator.isOwnedBy(manager, id, family.provider(activity))
+    private fun ids(provider: ComponentName) =
+        runCatching { manager.getAppWidgetIds(provider) }.getOrDefault(intArrayOf()).sorted()
+            .filter { WidgetInstanceValidator.isOwnedBy(manager, it, provider) }
 
-    private fun choices() = WidgetFamily.entries.flatMap { family ->
-        runCatching { manager.getAppWidgetIds(family.provider(activity)) }.getOrDefault(intArrayOf())
-            .filter { matches(family, it) }.sorted().map { family to it }
+    private val entries by lazy {
+        buildList {
+            for (family in WidgetFamily.entries) {
+                val provider = family.provider(activity)
+                for (id in ids(provider)) {
+                    val config = preferences.get(id) ?: continue
+                    val event = EventTransport.resolve(document.events, config.eventId)
+                    val title = when {
+                        config.eventSelection == WidgetEventSelection.NEXT -> activity.getString(R.string.widget_next_countdown)
+                        event != null -> EventTransport.preview(event.title).toString()
+                        else -> activity.getString(R.string.widget_select_event)
+                    }
+                    val format = if (family == WidgetFamily.TIME) config.timeFormat.label else R.string.widget_home_days
+                    val style = if (config.customization.solidRgb == null) WidgetStyleLabels.background(config.background)
+                        else R.string.widget_customize_solid_color
+                    val detail = listOf(activity.getString(format), activity.getString(style), "#$id").joinToString(" · ")
+                    val icon = event?.let { EventIconPresentation.drawableRes(it.icon) } ?: R.drawable.ic_home_calendar
+                    add(Entry(id, provider, family.configClass, DialogChoice(title, icon, detail)))
+                }
+            }
+            val provider = ComponentName(activity, UpcomingProvider::class.java)
+            for (id in ids(provider)) {
+                val style = UpcomingProvider.style(activity, id) ?: continue
+                val filter = when (style.filter) {
+                    null -> activity.getString(R.string.upcoming_all)
+                    UpcomingSelection.UNTAGGED -> activity.getString(R.string.org_untagged)
+                    else -> document.tags.find { it.id == style.filter }?.name ?: activity.getString(R.string.upcoming_missing)
+                }
+                val design = activity.getString(when (style.layout.design) {
+                    UpcomingDesign.CAPSULES -> R.string.upcoming_capsules
+                    UpcomingDesign.AGENDA -> R.string.upcoming_agenda
+                    UpcomingDesign.ESSENTIAL -> R.string.upcoming_essential
+                })
+                add(Entry(id, provider, UpcomingConfigActivity::class.java, DialogChoice(
+                    activity.getString(R.string.upcoming_name), R.drawable.ic_home_list, "$filter · $design · #$id")))
+            }
+        }
     }
 
-    fun hasWidgets() = choices().isNotEmpty()
-
-    private fun open(family: WidgetFamily, id: Int) {
-        if (matches(family, id)) activity.startActivity(Intent(activity, family.configClass)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-    }
+    fun hasWidgets() = entries.isNotEmpty()
 
     fun show() {
-        val items = choices()
-        if (items.isEmpty()) return
-        if (items.size == 1) return open(items.first().first, items.first().second)
-        val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        val dialog = AlertDialog.Builder(activity).setTitle(R.string.widget_home_edit_existing)
-            .setView(ScrollView(activity).apply { addView(rows) })
-            .setNegativeButton(android.R.string.cancel, null).create()
-        val gap = (8 * activity.resources.displayMetrics.density).toInt()
-        rows.setPadding(gap, gap, gap, gap)
-        for ((family, id) in items) {
-            val config = preferences.get(id) ?: continue
-            val format = if (family == WidgetFamily.TIME) config.timeFormat.label else R.string.widget_home_days
-            val style = if (config.customization.solidRgb == null) WidgetStyleLabels.background(config.background)
-                else R.string.widget_customize_solid_color
-            val label = listOf(activity.getString(format), activity.getString(style), "#$id").joinToString(" · ")
-            val selection = WidgetStyleSelection(config.appearance, config.background, config.customization)
-            rows.addView(activity.widgetStyleCard(selection, config.background, false,
-                config.customization.solidRgb, label) {
-                dialog.dismiss()
-                open(family, id)
-            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = gap })
-        }
-        dialog.show()
+        AlertDialog.Builder(activity).setTitle(R.string.widget_home_edit_existing)
+            .setAdapter(DialogChoiceAdapter(activity, entries.map { it.choice }, checkable = false)) { _, index ->
+                val item = entries[index]
+                if (WidgetInstanceValidator.isOwnedBy(manager, item.id, item.provider)) {
+                    activity.startActivity(Intent(activity, item.config)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, item.id))
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
     }
 }

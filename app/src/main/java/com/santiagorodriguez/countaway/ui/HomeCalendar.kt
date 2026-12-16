@@ -260,13 +260,11 @@ internal class HomeCalendar(
                     else -> items.joinToString("") { if (it.event.countMode == CountMode.COUNT_UP) "▲" else "●" }
                 }
                 val number = day.dayOfMonth.toString()
-                val caption = android.text.SpannableString("$number\n" + marker.ifEmpty { "\u00A0" })
-                caption.setSpan(android.text.style.RelativeSizeSpan(0.64f), number.length + 1,
-                    caption.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                row.cell(number, 16f).apply {
+                val cell = CalendarDayView(context, marker)
+                row.addView(cell, LinearLayout.LayoutParams(0, -1, 1f))
+                cell.apply {
                     tag = day.toString()
-                    text = caption
-                    minHeight = dp(48)
+                    text = number
                     isSelected = selected
                     isEnabled = CountdownDateDomain.contains(day)
                     isFocusable = isEnabled
@@ -349,3 +347,36 @@ internal class HomeCalendar(
 
 internal fun monthTarget(date: LocalDate, month: YearMonth): LocalDate =
     month.atDay(minOf(date.dayOfMonth, month.lengthOfMonth()))
+
+/** Keep the digit baseline independent of event markers and the selected background. */
+internal class CalendarDayView(context: android.content.Context, private val marker: String) : TextView(context) {
+    private val bounds = android.graphics.Rect()
+    private val markerPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = android.graphics.Paint.Align.CENTER
+        textSize = 10f * resources.displayMetrics.density
+    }
+
+    init {
+        textSize = 16f
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        val density = resources.displayMetrics.density
+        minHeight = maxOf((48 * density).toInt(), lineHeight + (30 * density).toInt())
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val digits = text.toString()
+        paint.getTextBounds(digits, 0, digits.length, bounds)
+        val center = height / 2f
+        val saved = canvas.save()
+        canvas.translate(0f, center - baseline - bounds.exactCenterY())
+        super.onDraw(canvas)
+        canvas.restoreToCount(saved)
+        if (marker.isNotEmpty()) {
+            markerPaint.color = currentTextColor
+            val bottom = height - 4f * resources.displayMetrics.density
+            canvas.drawText(marker, width / 2f, bottom - markerPaint.descent(), markerPaint)
+        }
+    }
+}

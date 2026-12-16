@@ -197,6 +197,28 @@
                     android:translationY="-12dp"
                     android:visibility="gone" />
             </FrameLayout>
+
+            <View
+                android:id="@+id/homeWidgetsDivider"
+                android:layout_width="1dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center_vertical"
+                android:alpha="0.4"
+                android:background="@color/secondary_text"
+                android:importantForAccessibility="no" />
+
+            <ImageButton
+                android:id="@+id/homeWidgets"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/home_widgets"
+                android:enabled="false"
+                android:padding="0dp"
+                android:src="@drawable/ic_upcoming_shortcut"
+                android:tint="@color/foreground"
+                android:tooltipText="@string/home_widgets" />
         </LinearLayout>
 
         <View
@@ -381,6 +403,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:minHeight="52dp"
         android:text="@string/action_add_countdown" />
 
 </LinearLayout>
