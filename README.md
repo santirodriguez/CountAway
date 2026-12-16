@@ -85,17 +85,17 @@ The project website is also available in [English](https://countaway.cajapersona
 <tr>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="CountAway Home in dark mode with countdown and count-up events" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="CountAway event editor with a timed event" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="CountAway classic day-widget style configuration" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Upcoming widget setup with four countdowns" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway About screen with version information and local backups" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="CountAway Home in light mode with countdown and count-up events" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Four single-event widget formats on an Android home screen" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Monthly calendar in light mode with two events on the selected day" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Upcoming and four single-event widgets on an Android home screen" height="265" /></a></td>
 </tr>
 <tr>
 <td align="center"><strong>Home</strong></td>
 <td align="center"><strong>Timed editor</strong></td>
-<td align="center"><strong>Widget styles</strong></td>
+<td align="center"><strong>Upcoming</strong></td>
 <td align="center"><strong>About</strong></td>
-<td align="center"><strong>Light mode</strong></td>
+<td align="center"><strong>Calendar</strong></td>
 <td align="center"><strong>Home widgets</strong></td>
 </tr>
 </table>
