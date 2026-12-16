@@ -227,6 +227,19 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
+        <ImageButton
+            android:id="@+id/pinUpcomingScope"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/upcoming_shortcut"
+            android:focusable="false"
+            android:scaleType="center"
+            android:src="@drawable/ic_upcoming_shortcut"
+            android:tint="@color/accent_text"
+            android:tooltipText="@string/upcoming_shortcut"
+            android:visibility="gone" />
+
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"

@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_shortcut">今後の予定ウィジェットを追加</string>
+    <string name="upcoming_layout">レイアウト</string>
+    <string name="upcoming_capsules">カプセル</string>
+    <string name="upcoming_agenda">予定表</string>
+    <string name="upcoming_essential">シンプル</string>
+    <string name="upcoming_header">見出しを表示</string>
+    <string name="upcoming_date">日付を表示</string>
+    <string name="upcoming_comfortable">行間を広げる</string>
+</resources>

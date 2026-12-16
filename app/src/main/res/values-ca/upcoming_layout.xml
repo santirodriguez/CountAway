@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_shortcut">Afegeix el giny de propers esdeveniments</string>
+    <string name="upcoming_layout">Disseny</string>
+    <string name="upcoming_capsules">Càpsules</string>
+    <string name="upcoming_agenda">Agenda</string>
+    <string name="upcoming_essential">Essencial</string>
+    <string name="upcoming_header">Mostra la capçalera</string>
+    <string name="upcoming_date">Mostra la data</string>
+    <string name="upcoming_comfortable">Espaiat ampli</string>
+</resources>

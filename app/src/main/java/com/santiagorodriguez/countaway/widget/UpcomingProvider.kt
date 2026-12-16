@@ -104,7 +104,7 @@ class UpcomingProvider : AppWidgetProvider() {
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)),
-            WidgetLegacyDefaults(280, 280, 210, 210))
+            WidgetLegacyDefaults(220, 220, 156, 156))
 
         @Suppress("DEPRECATION")
         private fun views(renderer: UpcomingRenderer, options: Bundle, density: Float): RemoteViews {

@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_shortcut">Agregar widget de próximos eventos</string>
+    <string name="upcoming_layout">Diseño</string>
+    <string name="upcoming_capsules">Cápsulas</string>
+    <string name="upcoming_agenda">Agenda</string>
+    <string name="upcoming_essential">Esencial</string>
+    <string name="upcoming_header">Mostrar encabezado</string>
+    <string name="upcoming_date">Mostrar fecha</string>
+    <string name="upcoming_comfortable">Espaciado amplio</string>
+</resources>

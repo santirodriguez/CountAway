@@ -1,0 +1,26 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="8dp" android:orientation="vertical">
+    <Button android:id="@+id/upcomingOptionsButton"
+        style="@style/Widget.CountAway.Button.Secondary"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <LinearLayout android:id="@+id/upcomingOptionsPanel"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:visibility="gone">
+        <Spinner android:id="@+id/upcomingDesign"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/widget_picker_anchor"
+            android:popupBackground="@drawable/control_surface"
+            android:paddingStart="14dp" android:paddingEnd="32dp" android:minHeight="48dp"
+            android:contentDescription="@string/upcoming_layout" />
+        <Switch android:id="@+id/upcomingShowHeader"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textColor="@color/foreground" android:text="@string/upcoming_header" />
+        <Switch android:id="@+id/upcomingShowDate"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textColor="@color/foreground" android:text="@string/upcoming_date" />
+        <Switch android:id="@+id/upcomingComfortable"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textColor="@color/foreground" android:text="@string/upcoming_comfortable" />
+    </LinearLayout>
+</LinearLayout>

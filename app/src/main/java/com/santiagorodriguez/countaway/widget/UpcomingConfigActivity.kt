@@ -35,6 +35,8 @@ open class UpcomingConfigActivity : BaseActivity() {
     private lateinit var appearance: Spinner
     private var filter: String? = null
     private var document: CountdownDocument? = null
+    private var layoutOptions = UpcomingOptions()
+    private var expanded = false
     private var generation = 0
 
     override fun onCreate(state: Bundle?) {
@@ -73,6 +75,9 @@ open class UpcomingConfigActivity : BaseActivity() {
                     preview()
                 }.show()
         }
+        layoutOptions = initial.layout
+        expanded = state?.getBoolean("layoutExpanded") == true
+        setupLayoutOptions(content)
         appearance = findViewById(R.id.widgetAppearanceSpinner)
         appearance.useWidgetOptions(WidgetAppearance.entries.map { getString(WidgetStyleLabels.appearance(it)) }, true)
         appearance.setSelection(initial.appearance.ordinal)
@@ -84,6 +89,55 @@ open class UpcomingConfigActivity : BaseActivity() {
             if (pin) setText(R.string.upcoming_pin)
             setOnClickListener { save() }
         }
+    }
+
+    private fun setupLayoutOptions(content: LinearLayout) {
+        val controls = layoutInflater.inflate(R.layout.upcoming_options, content, false)
+        content.addView(controls, content.indexOfChild(findViewById<View>(R.id.widgetCustomization)))
+        val panel = controls.findViewById<View>(R.id.upcomingOptionsPanel)
+        val button = controls.findViewById<Button>(R.id.upcomingOptionsButton)
+        val designs = UpcomingDesign.entries.map {
+            getString(when (it) {
+                UpcomingDesign.CAPSULES -> R.string.upcoming_capsules
+                UpcomingDesign.AGENDA -> R.string.upcoming_agenda
+                UpcomingDesign.ESSENTIAL -> R.string.upcoming_essential
+            })
+        }
+        fun refresh() {
+            panel.visibility = if (expanded) View.VISIBLE else View.GONE
+            val arrow = if (expanded) "▴" else "▾"
+            button.text = listOf(getString(R.string.upcoming_layout), designs[layoutOptions.design.ordinal])
+                .joinToString(" · ", postfix = "  $arrow")
+        }
+        refresh()
+        button.setOnClickListener {
+            expanded = !expanded
+            refresh()
+        }
+        controls.findViewById<Spinner>(R.id.upcomingDesign).apply {
+            useWidgetOptions(designs, true)
+            setSelection(layoutOptions.design.ordinal)
+            onItemSelectedListener = SimpleItemSelectedListener {
+                val design = UpcomingDesign.entries.getOrNull(selectedItemPosition)
+                if (design != null && design != layoutOptions.design) {
+                    layoutOptions = layoutOptions.copy(design = design)
+                    refresh()
+                    preview()
+                }
+            }
+        }
+        fun toggle(id: Int, initial: Boolean, update: (Boolean) -> UpcomingOptions) {
+            controls.findViewById<android.widget.Switch>(id).apply {
+                isChecked = initial
+                setOnCheckedChangeListener { _, checked ->
+                    layoutOptions = update(checked)
+                    preview()
+                }
+            }
+        }
+        toggle(R.id.upcomingShowHeader, layoutOptions.header) { layoutOptions.copy(header = it) }
+        toggle(R.id.upcomingShowDate, layoutOptions.date) { layoutOptions.copy(date = it) }
+        toggle(R.id.upcomingComfortable, layoutOptions.comfortable) { layoutOptions.copy(comfortable = it) }
     }
 
     override fun onResume() {
@@ -101,7 +155,7 @@ open class UpcomingConfigActivity : BaseActivity() {
 
     private fun style() = UpcomingStyle(filter,
         WidgetAppearance.entries.getOrElse(appearance.selectedItemPosition) { WidgetAppearance.SYSTEM },
-        editor.background, editor.value.copy(showTitle = true))
+        editor.background, editor.value.copy(showTitle = true), layoutOptions)
 
     private fun preview() {
         if (!::editor.isInitialized) return
@@ -116,10 +170,10 @@ open class UpcomingConfigActivity : BaseActivity() {
         }
         findViewById<Button>(R.id.widgetSaveButton).isEnabled = document != null && !missing
         findViewById<TextView>(R.id.widgetStyleSummary).text = editor.backgroundLabel(chosen.background)
-        val dimensions = if (pin) WidgetPreviewDimensions(280, 210) else WidgetPreviewGeometry.dimensions(
+        val dimensions = if (pin) WidgetPreviewDimensions(220, 156) else WidgetPreviewGeometry.dimensions(
             manager.getAppWidgetOptions(id), resources.configuration.orientation ==
                 android.content.res.Configuration.ORIENTATION_LANDSCAPE, false, resources.displayMetrics.density,
-            WidgetPreviewDimensions(280, 210))
+            WidgetPreviewDimensions(220, 156))
         val frame = findViewById<FrameLayout>(R.id.widgetPreviewFrame)
         val preview = UpcomingRenderer(this, AppWidgetManager.INVALID_APPWIDGET_ID, document,
             CountdownTime.snapshot(), chosen).render(dimensions.widthDp, dimensions.heightDp)
@@ -132,7 +186,7 @@ open class UpcomingConfigActivity : BaseActivity() {
         val chosen = style()
         if (pin) {
             val views = UpcomingRenderer(this, AppWidgetManager.INVALID_APPWIDGET_ID, document,
-                CountdownTime.snapshot(), chosen).render(280, 210)
+                CountdownTime.snapshot(), chosen).render(220, 156)
             if (!WidgetPinning.requestUpcoming(this, chosen, views)) {
                 Toast.makeText(this, R.string.upcoming_fallback, Toast.LENGTH_LONG).show()
                 return
@@ -152,6 +206,7 @@ open class UpcomingConfigActivity : BaseActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         if (::editor.isInitialized) {
+            outState.putBoolean("layoutExpanded", expanded)
             editor.saveState(outState)
             outState.putString("style", style().encode())
         }

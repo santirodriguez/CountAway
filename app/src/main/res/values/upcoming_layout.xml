@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_shortcut">Add Upcoming widget</string>
+    <string name="upcoming_layout">Layout</string>
+    <string name="upcoming_capsules">Capsules</string>
+    <string name="upcoming_agenda">Agenda</string>
+    <string name="upcoming_essential">Essential</string>
+    <string name="upcoming_header">Show header</string>
+    <string name="upcoming_date">Show date</string>
+    <string name="upcoming_comfortable">Comfortable spacing</string>
+</resources>

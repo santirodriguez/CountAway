@@ -40,9 +40,38 @@ class UpcomingSelectionTest {
         assertTrue(UpcomingSelection.ordered(events, now.plusDays(1)).isEmpty())
     }
 
+    @Test fun compactRowsStayStableAsTheHostGrows() {
+        val normal = UpcomingLayout.plan(220, 156, 1f)
+        assertEquals(4, normal.capacity)
+        assertEquals(36, normal.rowDp)
+        assertEquals(normal.rowDp, UpcomingLayout.plan(220, 380, 1f).rowDp)
+        assertEquals(1, UpcomingLayout.plan(124, 48, 1f).capacity)
+        val extras = UpcomingOptions(UpcomingDesign.AGENDA, header = true, date = true, comfortable = true)
+        val small = UpcomingLayout.plan(124, 48, 1f, extras)
+        assertEquals(1, small.capacity)
+        assertFalse(small.date)
+        assertEquals(0, small.headerDp)
+        val large = UpcomingLayout.plan(260, 220, 1f, extras)
+        assertEquals(3, large.capacity)
+        assertTrue(large.date)
+        assertEquals(26, large.headerDp)
+    }
+
+    @Test fun oldWidgetsKeepTheirSettingsAndDefaultToCapsules() {
+        val original = UpcomingStyle("work", WidgetAppearance.DARK, WidgetBackground.MONOGRAM)
+        val legacy = original.encode().split('|').take(4).joinToString("|")
+        assertEquals(original, UpcomingStyle.decode(legacy))
+        assertEquals(UpcomingDesign.CAPSULES, UpcomingStyle.decode(legacy)?.layout?.design)
+        for (design in UpcomingDesign.entries) {
+            val changed = original.copy(layout = UpcomingOptions(design, true, true, true))
+            assertEquals(changed, UpcomingStyle.decode(changed.encode()))
+        }
+        assertNull(UpcomingStyle.decode("$legacy|UNKNOWN|true|false|false"))
+    }
+
     @Test fun geometryAndSettingsStayIndependent() {
-        assertEquals(2, UpcomingLayout.plan(170, 110, 1f).capacity)
-        assertEquals(4, UpcomingLayout.plan(280, 210, 1f).capacity)
+        assertEquals(3, UpcomingLayout.plan(170, 110, 1f).capacity)
+        assertEquals(6, UpcomingLayout.plan(280, 210, 1f).capacity)
         assertEquals(8, UpcomingLayout.plan(480, 800, 1f).capacity)
         assertFalse(UpcomingLayout.plan(170, 110, 1f).icons)
         assertEquals(0, UpcomingLayout.plan(120, 110, 1f).capacity)

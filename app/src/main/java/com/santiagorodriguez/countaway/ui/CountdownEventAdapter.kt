@@ -247,14 +247,14 @@ class CountdownEventAdapter(
     private fun bindSectionHeader(view: HomeEventRow, position: Int, event: CountdownEvent): String? {
         val section = sectionFor(event, currentTime)
         val previous = if (position > 0) sectionFor(items[position - 1], currentTime) else null
-        if (!showSectionHeaders || previous == section || (position == 0 && firstSectionInToolbar)) {
+        if ((!showSectionHeaders && section != HomeSection.UPCOMING) || previous == section || (position == 0 && firstSectionInToolbar)) {
             view.bindSectionHeader(null, null)
             return null
         }
         val (labelRes, accessibilityRes) = sectionLabels(section)
         val label = context.getString(labelRes)
         val accessibility = context.getString(accessibilityRes)
-        view.bindSectionHeader(label, accessibility)
+        view.bindSectionHeader(label, accessibility, section == HomeSection.UPCOMING && !event.archived)
         return accessibility
     }
 

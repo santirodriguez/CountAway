@@ -410,6 +410,11 @@ class MainActivity : BaseActivity() {
             countdownList.firstVisiblePosition > 0 -> getString(R.string.org_filters)
             else -> adapter.firstSectionTitle() ?: getString(R.string.org_filters)
         }
+        findViewById<View>(R.id.pinUpcomingScope).apply {
+            visibility = if (!archive && !monthly && label == getString(R.string.home_section_upcoming))
+                View.VISIBLE else View.GONE
+            setOnClickListener { it.openUpcomingSetup() }
+        }
         if (title.text != label) title.text = label
     }
 
