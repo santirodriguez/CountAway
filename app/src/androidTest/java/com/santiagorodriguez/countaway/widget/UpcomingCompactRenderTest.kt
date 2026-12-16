@@ -1,9 +1,11 @@
 package com.santiagorodriguez.countaway.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.res.Configuration
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.countdown.CountdownTime
@@ -11,11 +13,35 @@ import com.santiagorodriguez.countaway.model.CountdownDocument
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
 import java.time.Instant
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpcomingCompactRenderTest {
+    @Test fun headingUsesAppLanguageWhenLauncherUsesEnglish() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = instrumentation.targetContext
+        fun localized(tag: String) = base.createConfigurationContext(
+            Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+        )
+        val host = localized("en-US")
+        val now = CountdownTime.snapshot()
+        val event = CountdownEvent("trip", "Madrid", now.today.plusDays(2), EventType.TRIP,
+            createdAt = Instant.EPOCH)
+        instrumentation.runOnMainSync {
+            for (tag in listOf("es", "ca", "zh-CN", "ja")) {
+                val app = localized(tag)
+                val expected = app.getString(R.string.upcoming_name)
+                assertTrue(tag, expected != host.getString(R.string.upcoming_name))
+                val remote = UpcomingRenderer(app, AppWidgetManager.INVALID_APPWIDGET_ID,
+                    CountdownDocument(listOf(event)), now, UpcomingStyle()).render(400, 240)
+                val view = remote.apply(host, FrameLayout(host))
+                assertEquals(tag, expected, view.findViewById<TextView>(R.id.upcomingHeading).text.toString())
+            }
+        }
+    }
+
     @Test fun sparseWidgetsKeepRowsTogetherInEveryDesign() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
