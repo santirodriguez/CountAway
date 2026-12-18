@@ -20,6 +20,7 @@
     <string name="progress_save_failed">No se pudo guardar el progreso. Intentá de nuevo.</string>
     <plurals name="progress_days">
         <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
         <item quantity="other">%1$d días</item>
     </plurals>
     <string name="progress_target_date">Meta: %1$s</string>

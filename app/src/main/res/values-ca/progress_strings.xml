@@ -20,6 +20,7 @@
     <string name="progress_save_failed">No s’ha pogut desar el progrés. Torna-ho a provar.</string>
     <plurals name="progress_days">
         <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dies</item>
         <item quantity="other">%1$d dies</item>
     </plurals>
     <string name="progress_target_date">Objectiu: %1$s</string>
