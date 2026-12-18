@@ -106,7 +106,7 @@ class CountdownEventAdapter(
                 statusView.contentDescription = days
                 val title = EventTransport.preview(event.title)
                 val meta = row.findViewById<TextView>(R.id.eventMeta).text
-                val status = row.findViewById<TextView>(R.id.eventStatus).contentDescription
+                val status = statusView.contentDescription
                 row.contentDescription = listOf(title, meta, timeAccessibilityText(event, now), status).joinToString(", ")
             }
         }

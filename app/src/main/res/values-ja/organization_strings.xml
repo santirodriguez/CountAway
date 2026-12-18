@@ -15,7 +15,9 @@
     <string name="month_year_forward">翌年</string>
     <string name="org_default">標準色</string>
     <string name="org_limit">イベントごとにタグは10個までです。</string>
-    <string name="org_remove">このタグを削除しますか？対象のイベントは%1$d件です。イベントは削除されません。</string>
+    <plurals name="org_remove">
+        <item quantity="other">このタグを削除しますか？対象のイベントは%1$d件です。イベントは削除されません。</item>
+    </plurals>
     <string name="org_notes">メモ</string>
     <string name="org_note_hint">個人用メモ · バックアップに含まれます</string>
     <string name="org_long_note">1,000文字以内で入力してください。</string>

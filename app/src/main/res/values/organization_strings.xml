@@ -15,7 +15,10 @@
     <string name="month_year_forward">Next year</string>
     <string name="org_default">Default color</string>
     <string name="org_limit">Up to 10 tags per event.</string>
-    <string name="org_remove">Remove this tag from %1$d events? All events will be kept.</string>
+    <plurals name="org_remove">
+        <item quantity="one">Remove this tag from %1$d event? The event will be kept.</item>
+        <item quantity="other">Remove this tag from %1$d events? All events will be kept.</item>
+    </plurals>
     <string name="org_notes">Notes</string>
     <string name="org_note_hint">Private note · included in backups</string>
     <string name="org_long_note">Use up to 1,000 characters.</string>

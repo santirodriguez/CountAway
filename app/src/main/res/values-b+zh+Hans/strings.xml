@@ -113,7 +113,9 @@
     <string name="progress_custom">自定义</string>
     <string name="progress_remove">移除目标</string>
     <string name="progress_best">最长纪录</string>
-    <string name="progress_toward_goal">已过 %1$d 天，目标 %2$d 天</string>
+    <plurals name="progress_toward_goal">
+        <item quantity="other">已过 %1$d 天，目标 %2$d 天</item>
+    </plurals>
     <string name="progress_history_title">重置记录</string>
     <string name="progress_record">记录今后的重置</string>
     <string name="progress_privacy">此设备最多保留最近 12 个已完成的计时周期。这些记录也会写入未加密的 JSON 备份。关闭记录后，已有历史不会被删除。</string>

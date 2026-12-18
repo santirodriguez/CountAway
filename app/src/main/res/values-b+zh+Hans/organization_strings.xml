@@ -15,7 +15,9 @@
     <string name="month_year_forward">下一年</string>
     <string name="org_default">默认颜色</string>
     <string name="org_limit">每个事件最多可添加 10 个标签。</string>
-    <string name="org_remove">要移除此标签吗？受影响的事件数：%1$d。所有事件都将保留。</string>
+    <plurals name="org_remove">
+        <item quantity="other">要移除此标签吗？受影响的事件数：%1$d。所有事件都将保留。</item>
+    </plurals>
     <string name="org_notes">备注</string>
     <string name="org_note_hint">私人备注 · 包含在备份中</string>
     <string name="org_long_note">最多可输入 1,000 个字符。</string>

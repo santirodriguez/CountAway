@@ -618,7 +618,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         assertEquals(labels.reading, title.text.toString())
                         assertEquals("30", goal.text.toString())
                         assertTrue(recording.isChecked)
-                        assertEquals(activity.getString(R.string.progress_toward_goal, 12, 30), current.text.toString())
+                        assertEquals(activity.resources.getQuantityString(R.plurals.progress_toward_goal, 30, 12, 30), current.text.toString())
                         assertTrue(details.text.endsWith(activity.getString(R.string.progress_left, daysLeft)))
                         assertEquals(30, meter.max)
                         assertEquals(12, meter.progress)

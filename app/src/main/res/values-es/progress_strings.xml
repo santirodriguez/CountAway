@@ -4,7 +4,11 @@
     <string name="progress_custom">Personalizada</string>
     <string name="progress_remove">Quitar meta</string>
     <string name="progress_best">Mejor período</string>
-    <string name="progress_toward_goal">%1$d de %2$d días</string>
+    <plurals name="progress_toward_goal">
+        <item quantity="one">%1$d de %2$d día</item>
+        <item quantity="many">%1$d de %2$d días</item>
+        <item quantity="other">%1$d de %2$d días</item>
+    </plurals>
     <string name="progress_history_title">Historial de reinicios</string>
     <string name="progress_record">Registrar los próximos reinicios</string>
     <string name="progress_privacy">Guardá los últimos 12 períodos completados en este dispositivo y en los backups JSON sin cifrar. Al desactivar el registro se conservan los períodos anteriores.</string>

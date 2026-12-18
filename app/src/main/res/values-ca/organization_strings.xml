@@ -15,7 +15,11 @@
     <string name="month_year_forward">Any següent</string>
     <string name="org_default">Color per defecte</string>
     <string name="org_limit">Fins a 10 etiquetes per esdeveniment.</string>
-    <string name="org_remove">Vols suprimir l’etiqueta? Esdeveniments afectats: %1$d. Es conserven tots.</string>
+    <plurals name="org_remove">
+        <item quantity="one">Vols treure aquesta etiqueta de %1$d esdeveniment? Es conservarà l’esdeveniment.</item>
+        <item quantity="many">Vols suprimir l’etiqueta? Esdeveniments afectats: %1$d. Es conserven tots.</item>
+        <item quantity="other">Vols suprimir l’etiqueta? Esdeveniments afectats: %1$d. Es conserven tots.</item>
+    </plurals>
     <string name="org_notes">Notes</string>
     <string name="org_note_hint">Nota personal · s’inclou a les còpies</string>
     <string name="org_long_note">Escriu un màxim de 1.000 caràcters.</string>

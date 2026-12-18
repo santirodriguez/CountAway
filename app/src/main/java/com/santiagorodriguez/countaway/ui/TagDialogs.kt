@@ -184,8 +184,9 @@ internal class TagDialogs(
             .setView(ScrollView(host).apply { addView(panel) })
             .setPositiveButton(R.string.action_save, null)
         if (old != null) form.setNeutralButton(R.string.action_delete) { _, _ ->
+            val affected = document.events.count { old.id in it.tagIds }
             builder(R.string.action_delete)
-                .setMessage(host.getString(R.string.org_remove, document.events.count { old.id in it.tagIds }))
+                .setMessage(host.resources.getQuantityString(R.plurals.org_remove, affected, affected))
                 .setPositiveButton(R.string.action_delete) { _, _ -> save(tags - old) {} }.show()
         }
         val dialog = form.show()
