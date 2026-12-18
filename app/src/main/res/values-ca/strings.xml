@@ -25,6 +25,7 @@
     <string name="status_done">Ja ha passat</string>
     <plurals name="status_days_ago">
         <item quantity="one">fa %1$d dia</item>
+        <item quantity="many">fa %1$d dies</item>
         <item quantity="other">fa %1$d dies</item>
     </plurals>
 
@@ -107,6 +108,7 @@
     <string name="notification_upcoming_title">Recordatori de compte enrere</string>
     <plurals name="notification_upcoming_body">
         <item quantity="one">%2$s és demà.</item>
+        <item quantity="many">Falten %1$d dies per a %2$s.</item>
         <item quantity="other">Falten %1$d dies per a %2$s.</item>
     </plurals>
 
@@ -128,6 +130,7 @@
     <string name="backup_import_confirm_title">Vols importar la còpia?</string>
     <plurals name="backup_import_confirm_message">
         <item quantity="one">Això substituirà els esdeveniments actuals per %1$d esdeveniment de la còpia.</item>
+        <item quantity="many">Això substituirà els esdeveniments actuals per %1$d esdeveniments de la còpia.</item>
         <item quantity="other">Això substituirà els esdeveniments actuals per %1$d esdeveniments de la còpia.</item>
     </plurals>
     <string name="about_author">Un projecte de Caja Personal</string>
