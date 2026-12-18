@@ -25,6 +25,7 @@
     <string name="status_done">Ya pasó</string>
     <plurals name="status_days_ago">
         <item quantity="one">hace %1$d día</item>
+        <item quantity="many">hace %1$d días</item>
         <item quantity="other">hace %1$d días</item>
     </plurals>
 
@@ -107,6 +108,7 @@
     <string name="notification_upcoming_title">Recordatorio de cuenta regresiva</string>
     <plurals name="notification_upcoming_body">
         <item quantity="one">%2$s es mañana.</item>
+        <item quantity="many">Faltan %1$d días para %2$s.</item>
         <item quantity="other">Faltan %1$d días para %2$s.</item>
     </plurals>
 
@@ -128,6 +130,7 @@
     <string name="backup_import_confirm_title">¿Importar copia?</string>
     <plurals name="backup_import_confirm_message">
         <item quantity="one">Esto reemplazará tus eventos actuales por %1$d evento de la copia.</item>
+        <item quantity="many">Esto reemplazará tus eventos actuales por %1$d eventos de la copia.</item>
         <item quantity="other">Esto reemplazará tus eventos actuales por %1$d eventos de la copia.</item>
     </plurals>
     <string name="about_author">Un proyecto de Caja Personal</string>

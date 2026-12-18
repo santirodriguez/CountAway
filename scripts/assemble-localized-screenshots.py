@@ -20,9 +20,9 @@ CATALOG = Path(__file__).resolve().parents[1] / "app/src/main/res/xml/supported_
 ROLES = (
     "1-home-dark.png",
     "2-editor-timed.png",
-    "3-classic-widget-style.png",
+    "3-upcoming-setup.png",
     "4-about.png",
-    "5-home-light.png",
+    "5-calendar-light.png",
     "6-home-widgets.png",
 )
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -79,7 +79,9 @@ def main() -> None:
         for locale in locales:
             source_dir = f"layout-evidence/release-review/{locale}"
             receipt = load_regular(tar, f"{source_dir}/REVIEW_ONLY.txt").decode("utf-8")
-            if f"versionName={args.version}" not in receipt:
+            if f"locale={locale}" not in receipt.splitlines():
+                raise ValueError(f"{locale}: in-app capture locale mismatch")
+            if f"versionName={args.version}" not in receipt.splitlines():
                 raise ValueError(f"{locale}: screenshot version differs from requested release")
             launcher = load_regular(tar, f"{source_dir}/LAUNCHER_CAPTURE.txt").decode("utf-8")
             if (

@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_name">Propers</string>
+    <string name="upcoming_description">Mostra diversos comptes enrere</string>
+    <string name="upcoming_missing">Tria una altra etiqueta</string>
+    <string name="upcoming_filtered">Cap compte enrere proper amb aquest filtre</string>
+    <string name="upcoming_small">Amplia el giny</string>
+    <string name="upcoming_all">Tots els comptes enrere</string>
+    <string name="upcoming_pin">Afegeix Propers</string>
+    <string name="upcoming_fallback">Afegeix Propers des del selector de ginys del telèfon.</string>
+</resources>

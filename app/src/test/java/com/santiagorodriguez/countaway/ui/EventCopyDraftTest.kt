@@ -16,6 +16,15 @@ class EventCopyDraftTest {
         type = EventType.CUSTOM, icon = EventIcon.BOOK, reminder = ReminderOption.ONE_DAY,
         createdAt = Instant.EPOCH, repeatRule = RepeatRule.YEARLY)
 
+    @Test fun archivedCopyKeepsOrganizationButStartsActiveWithoutReminderState() {
+        val item = source.copy(note = "Private", tagIds = setOf("a"), archived = true, skippedReminderDate = source.date)
+        val draft = EventCopyDraft.create(item, "new", Instant.EPOCH)
+        assertEquals(item.note, draft.note)
+        assertEquals(item.tagIds, draft.tagIds)
+        assertFalse(draft.archived)
+        assertNull(draft.skippedReminderDate)
+    }
+
     @Test fun copyPreservesFieldsButHasANewIdentityAndNoReminder() {
         val created = Instant.parse("2026-09-30T00:00:00Z")
         assertEquals(source.copy(id = "copy", createdAt = created, reminder = ReminderOption.OFF),

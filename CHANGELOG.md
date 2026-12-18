@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- Switch between the event list and a monthly calendar. Tap the month to jump to another month or year.
+- Organize events with colored tags, search by name or tag, and keep personal notes in the editor.
+- Archive events to pause reminders and hide them from automatic widget selections. Restore them at any time.
+- Add a widget from Home or choose an existing widget to edit. The event menu now focuses on the selected event.
+- Show several countdowns in Upcoming. Choose Capsules, Agenda or Essential, filter by tag and adjust dates, spacing and the header.
+- Manual and automatic JSON backups now include tags, colors, notes and archived events.
+
 ## 1.2.9
 
 - Customize the counter, event name, and icon colors independently and choose a solid background, including pure black.

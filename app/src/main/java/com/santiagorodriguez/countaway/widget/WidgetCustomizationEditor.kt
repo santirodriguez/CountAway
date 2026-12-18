@@ -20,6 +20,8 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
+import com.santiagorodriguez.countaway.ui.ColorChoices
+import com.santiagorodriguez.countaway.ui.ColorTracks
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -315,46 +317,19 @@ internal class WidgetCustomizationEditor(
             }
             sample.setTextColor(if (WidgetThemeResolver.contrastRatio(rgb, 0) >= 4.5) Color.BLACK else Color.WHITE)
         }
-        val paletteColors = linkedMapOf(
-            0 to R.string.widget_customize_black,
-            0xFFFFFF to R.string.widget_customize_white,
-            0x83E5DE to R.string.widget_color_turquoise,
-            0xA6D0FF to R.string.widget_color_sky_blue,
-            0xCDB6FF to R.string.widget_color_lavender,
-            0xF3B9D6 to R.string.widget_color_pink,
-            0xFFCB90 to R.string.widget_color_peach,
-            0xB0DDAB to R.string.widget_color_mint,
-        )
-        val swatches = mutableMapOf<Int, Button>()
+        val tracks = ColorTracks(activity)
         val sliders = mutableListOf<SeekBar>()
         val hsv = FloatArray(3)
         var changingWithSlider = false
         fun moveSliders(rgb: Int) {
             Color.colorToHSV(rgb or Color.BLACK, hsv)
+            tracks.update(hsv)
             sliders.forEachIndexed { index, slider ->
                 slider.progress = (hsv[index] * if (index == 0) 1 else 100).roundToInt()
             }
             refreshSample(rgb)
         }
-        val config = activity.resources.configuration
-        val columns = if (config.fontScale > 1.25f || config.screenWidthDp < 360) 1 else 2
-        paletteColors.entries.chunked(columns).forEach { colors ->
-            val row = LinearLayout(activity)
-            colors.forEach { (rgb, label) ->
-                val button = Button(activity, null, 0, R.style.Widget_CountAway_WidgetOption).apply {
-                    setText(label)
-                    contentDescription = activity.getString(label)
-                    setCompoundDrawablesRelative(swatch(rgb), null, null, null)
-                    compoundDrawablePadding = dp(8)
-                    setOnClickListener { input.setText(formatHex(rgb)) }
-                }
-                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    setMargins(dp(3), dp(2), dp(3), dp(2))
-                })
-                swatches[rgb] = button
-            }
-            content.addView(row)
-        }
+        val choices = ColorChoices(content) { input.setText(formatHex(it)) }
         fun markSwatch(rgb: Int?) {
             automatic?.apply {
                 isSelected = automaticDraft
@@ -362,17 +337,7 @@ internal class WidgetCustomizationEditor(
                 setCompoundDrawablesRelative(null, null,
                     if (isSelected) optionIcon(R.drawable.ic_backup_check_circle) else null, null)
             }
-            swatches.forEach { (color, button) ->
-                button.isSelected = !automaticDraft && rgb == color
-                button.setCompoundDrawablesRelative(swatch(color), null,
-                    if (button.isSelected) optionIcon(R.drawable.ic_backup_check_circle) else null, null)
-                button.setBackgroundResource(if (button.isSelected) R.drawable.language_chip_active
-                    else R.drawable.language_chip_inactive)
-                if (android.os.Build.VERSION.SDK_INT >= 30) {
-                    button.stateDescription = if (button.isSelected)
-                        activity.getString(R.string.widget_customize_selected) else null
-                }
-            }
+            choices.mark(if (automaticDraft) null else rgb)
         }
         markSwatch(parseHex(input.text.toString()))
         content.addView(sample, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(12), 0, dp(8)) })
@@ -383,6 +348,7 @@ internal class WidgetCustomizationEditor(
                 setTextColor(activity.getColor(R.color.secondary_text))
             })
             val slider = SeekBar(activity).apply {
+                tracks.attach(this, index)
                 max = if (index == 0) 359 else 100
                 minimumHeight = dp(48)
                 contentDescription = activity.getString(label)
@@ -392,6 +358,7 @@ internal class WidgetCustomizationEditor(
                     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                         if (!fromUser) return
                         hsv[index] = if (index == 0) progress.toFloat() else progress / 100f
+                        tracks.update(hsv)
                         changingWithSlider = true
                         input.setText(formatHex(Color.HSVToColor(hsv) and 0xFFFFFF))
                         changingWithSlider = false

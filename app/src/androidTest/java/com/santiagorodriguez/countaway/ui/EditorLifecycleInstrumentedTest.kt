@@ -34,11 +34,39 @@ class EditorLifecycleInstrumentedTest {
     private val context = instrumentation.targetContext
     private val repository = CountdownRepository(context)
 
+    @Test fun foldedNoteSurvivesRecreationAndOtherFieldEdits() {
+        ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java)).use { scenario ->
+            drain()
+            val note = "Private\n東京 🌎"
+            scenario.onActivity {
+                it.findViewById<Button>(R.id.toggleNotes).performClick()
+                val input = it.findViewById<EditText>(R.id.eventNote)
+                input.setText(note)
+                input.text.replace(0, input.length(), "🌎".repeat(1001))
+                assertEquals(note, input.text.toString())
+                input.text.replace(0, input.length(), "🌎".repeat(1000))
+                assertEquals("🌎".repeat(1000), input.text.toString())
+                input.setText(note)
+                it.findViewById<Button>(R.id.toggleNotes).performClick()
+                it.findViewById<EditText>(R.id.titleInput).setText("New title")
+            }
+            scenario.recreate()
+            drain()
+            scenario.onActivity {
+                assertEquals(android.view.View.GONE, it.findViewById<EditText>(R.id.eventNote).visibility)
+                it.findViewById<Button>(R.id.toggleNotes).performClick()
+                assertEquals(note, it.findViewById<EditText>(R.id.eventNote).text.toString())
+                assertEquals("New title", it.findViewById<EditText>(R.id.titleInput).text.toString())
+            }
+        }
+    }
+
     @Test fun choiceSelectionKeepsKeyboardFocusAndExposesCheckedRole() {
         val scenario = ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java))
         try {
             drain()
             scenario.onActivity { activity ->
+                activity.findViewById<Button>(R.id.typeSummary).performClick()
                 val grid = activity.findViewById<android.widget.GridLayout>(R.id.typeGrid)
                 val target = grid.getChildAt(grid.childCount - 1)
                 target.isFocusableInTouchMode = true

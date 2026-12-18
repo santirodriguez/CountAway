@@ -4,7 +4,10 @@
     <string name="progress_custom">Custom</string>
     <string name="progress_remove">Remove goal</string>
     <string name="progress_best">Best period</string>
-    <string name="progress_toward_goal">%1$d of %2$d days</string>
+    <plurals name="progress_toward_goal">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
     <string name="progress_history_title">Reset history</string>
     <string name="progress_record">Record future resets</string>
     <string name="progress_privacy">Keep the latest 12 completed intervals on this device and in plain JSON backups. Turning recording off keeps existing intervals.</string>

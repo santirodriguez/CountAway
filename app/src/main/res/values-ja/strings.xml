@@ -113,7 +113,9 @@
     <string name="progress_custom">自由入力</string>
     <string name="progress_remove">目標を解除</string>
     <string name="progress_best">最長記録</string>
-    <string name="progress_toward_goal">%2$d 日のうち %1$d 日</string>
+    <plurals name="progress_toward_goal">
+        <item quantity="other">%2$d 日のうち %1$d 日</item>
+    </plurals>
     <string name="progress_history_title">リセット履歴</string>
     <string name="progress_record">今後のリセットを記録</string>
     <string name="progress_privacy">完了した期間は直近の 12 件まで端末に保存し、暗号化されていない JSON バックアップにも含めます。記録をオフにしても、保存済みの履歴は残ります。</string>

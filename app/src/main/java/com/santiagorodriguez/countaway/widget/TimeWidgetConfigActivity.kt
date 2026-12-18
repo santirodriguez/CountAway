@@ -179,7 +179,8 @@ class TimeWidgetConfigActivity : BaseActivity() {
         loading = false
         displayedSnapshot = snapshot
         if (load is CountdownLoadResult.Success) {
-            choices = TimeWidgetChoiceResolver.choices(load.events, snapshot)
+            val linked = WidgetPreferences(applicationContext).get(widgetId)?.eventId
+            choices = TimeWidgetChoiceResolver.choices(load.events.filter { !it.archived || it.id == linked }, snapshot)
             events = choices.map { it.event }
             selectedId = TimeWidgetChoiceResolver.selectedId(choices, selectedId)
             val items = choices.map { choice ->
@@ -188,7 +189,8 @@ class TimeWidgetConfigActivity : BaseActivity() {
                 val zone = if (target.zone != snapshot.zone || ambiguous) {
                     " · " + target.zone.id + (if (ambiguous) " (${target.offset})" else "")
                 } else ""
-                EventTransport.preview(choice.event.title) + " · " +
+                (if (choice.event.archived) getString(R.string.org_archived) + " · " else "") +
+                    EventTransport.preview(choice.event.title) + " · " +
                     EventTimeText.dateTime(this, target) + zone
             }
             eventList.adapter = ArrayAdapter(this, R.layout.item_widget_event, android.R.id.text1, items)

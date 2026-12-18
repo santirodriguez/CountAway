@@ -1,0 +1,35 @@
+<resources>
+    <string name="backup_import_conflict">プレビュー後にデータが変更されました。バックアップを選び直して確認してください。</string>
+    <string name="org_filters">絞り込み</string>
+    <string name="org_all">すべてのイベント</string>
+    <string name="org_untagged">タグなし</string>
+    <string name="org_tags">タグ</string>
+    <string name="org_create">新しいタグ</string>
+    <string name="org_manage">タグを管理</string>
+    <string name="org_name">タグ名</string>
+    <string name="org_name_error">重複しない名前を40文字以内で入力してください。</string>
+    <string name="org_color">色</string>
+    <string name="month_jump">月を選択</string>
+    <string name="month_year_select">年を選択</string>
+    <string name="month_year_back">前年</string>
+    <string name="month_year_forward">翌年</string>
+    <string name="org_default">標準色</string>
+    <string name="org_limit">イベントごとにタグは10個までです。</string>
+    <plurals name="org_remove">
+        <item quantity="other">このタグを削除しますか？対象のイベントは%1$d件です。イベントは削除されません。</item>
+    </plurals>
+    <string name="org_notes">メモ</string>
+    <string name="org_note_hint">個人用メモ · バックアップに含まれます</string>
+    <string name="org_long_note">1,000文字以内で入力してください。</string>
+    <string name="org_archive">アーカイブする</string>
+    <string name="org_archived">アーカイブ済み</string>
+    <string name="org_restore">元に戻す</string>
+    <string name="org_archive_info">通知は一時停止します。このイベントに直接リンクしたウィジェットは引き続き表示されます。</string>
+    <string name="org_empty">イベントはありません</string>
+    <string name="org_saved">アーカイブ済み：%1$s</string>
+    <string name="org_save_first">先に変更を保存してください。</string>
+    <string name="org_clear">絞り込みを解除</string>
+    <string name="org_close">閉じる</string>
+    <string name="org_search">タイトルやタグを検索</string>
+    <string name="org_save_error">保存できません。データ上限の5 MiBと空き容量を確認してください。</string>
+</resources>

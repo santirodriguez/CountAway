@@ -10,8 +10,9 @@ import kotlin.math.roundToInt
 
 /** Configuration previews use one real orientation, never independent minimum extrema. */
 internal object WidgetPreviewGeometry {
-    fun dimensions(options: Bundle, landscape: Boolean, timed: Boolean, density: Float = 1f): WidgetPreviewDimensions {
-        val fallback = if (timed) WidgetPreviewDimensions(150, 50) else WidgetPreviewSizing.defaultDays
+    fun dimensions(options: Bundle, landscape: Boolean, timed: Boolean, density: Float = 1f,
+        defaultSize: WidgetPreviewDimensions? = null): WidgetPreviewDimensions {
+        val fallback = defaultSize ?: if (timed) WidgetPreviewDimensions(150, 50) else WidgetPreviewSizing.defaultDays
         fun value(key: String): Int? = if (options.containsKey(key)) options.getInt(key) else null
         val minWidth = value(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         val minHeight = value(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)

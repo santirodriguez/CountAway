@@ -162,6 +162,53 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
+    @Test fun widgetsActionSharesNavigationAndLeavesTheFullFooterForEventCreation() = isolated {
+        repository.save(listOf(fixture()))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            for (tab in listOf(R.id.viewList, R.id.viewCalendar)) {
+                onView(withId(tab)).perform(click())
+                onView(withId(R.id.homeWidgets)).check(matches(isDisplayed()))
+                scenario.onActivity { activity ->
+                    val navigation = activity.findViewById<View>(R.id.homeNavigation)
+                    val widgets = activity.findViewById<View>(R.id.homeWidgets)
+                    val add = activity.findViewById<View>(R.id.addCountdownButton)
+                    assertEquals(navigation.width, add.width)
+                    assertEquals(navigation.height, widgets.height)
+                    assertTrue(activity.findViewById<View>(tab).parent === widgets.parent)
+                    assertEquals(activity.getString(R.string.home_widgets), widgets.contentDescription)
+                    assertEquals(widgets.contentDescription, widgets.tooltipText)
+                }
+                onView(withId(R.id.homeWidgets)).perform(click())
+                onView(withText(R.string.home_widgets)).inRoot(isDialog()).check(matches(isDisplayed()))
+                androidx.test.espresso.Espresso.pressBack()
+            }
+        }
+    }
+
+    @Test fun widgetsButtonOffersBothPathsAndOpensTheChosenEvent() = isolated {
+        val source = fixture()
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            var single = ""
+            var upcoming = ""
+            scenario.onActivity {
+                single = it.getString(R.string.home_widget_single)
+                upcoming = it.getString(R.string.upcoming_name)
+                it.findViewById<View>(R.id.homeWidgets).performClick()
+            }
+            onView(withText(org.hamcrest.CoreMatchers.startsWith(upcoming + "\n"))).inRoot(isDialog())
+                .check(matches(isDisplayed()))
+            onView(withText(org.hamcrest.CoreMatchers.startsWith(single + "\n"))).inRoot(isDialog()).perform(click())
+            onView(withText(org.hamcrest.CoreMatchers.startsWith(source.title + "\n"))).inRoot(isDialog()).perform(click())
+            drain()
+            onView(withId(R.id.widgetPinSetupEventTitle)).check(matches(withText(source.title)))
+            androidx.test.espresso.Espresso.pressBack()
+            drain()
+        }
+    }
+
     @Test fun firstHoldAfterHomeLaunchOpensTheSelectedWidget() = isolated {
         val source = fixture()
         repository.save(listOf(source))
@@ -176,7 +223,45 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
-    @Test fun menuOffersFiveActionsAndDeleteIsCancellableAndConflictSafe() = isolated {
+    @Test fun archiveCanBeUndoneAfterRotationOrRestoredFromTheArchive() = isolated {
+        val source = fixture().copy(note = "Private note")
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            fun archive() {
+                scenario.onActivity { actionButton(it).performClick() }
+                onView(withId(R.id.home_event_archive)).perform(click())
+                onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+                drain()
+                assertEquals(listOf(source.copy(archived = true)), events())
+                scenario.onActivity { assertEquals(0, it.findViewById<ListView>(R.id.countdownList).count) }
+            }
+            archive()
+            scenario.recreate()
+            drain()
+            onView(withId(R.id.homeResetUndoButton)).perform(click())
+            drain()
+            assertEquals(listOf(source), events())
+
+            archive()
+            onView(withId(R.id.homeScope)).perform(click())
+            drain()
+            scenario.onActivity { activity ->
+                val row = activity.findViewById<ListView>(R.id.countdownList).getChildAt(0)
+                val labels = row.createAccessibilityNodeInfo().actionList.map { it.label?.toString() }
+                assertFalse(activity.getString(R.string.widget_add_accessibility_action) in labels)
+                assertTrue(activity.getString(R.string.event_action_edit) in labels)
+                actionButton(activity).performClick()
+            }
+            onView(withId(R.id.home_event_archive)).perform(click())
+            drain()
+            assertEquals(listOf(source), events())
+            onView(withId(R.id.homeScope)).perform(click())
+            scenario.onActivity { assertEquals(1, it.findViewById<ListView>(R.id.countdownList).count) }
+        }
+    }
+
+    @Test fun menuOffersSixActionsAndDeleteIsCancellableAndConflictSafe() = isolated {
         val source = fixture()
         repository.save(listOf(source))
         val originalBytes = File(context.filesDir, "countaways.json").readBytes()
@@ -191,7 +276,7 @@ class HomeEventActionsInstrumentedTest {
             scenario.onActivity {
                 deleteLabel = it.getString(R.string.action_delete)
                 labels = listOf(R.string.event_action_widget, R.string.event_action_edit,
-                    R.string.event_action_duplicate, R.string.action_share,
+                    R.string.event_action_duplicate, R.string.action_share, R.string.org_archive,
                     R.string.action_delete).map(it::getString)
                 actionButton(it).performClick()
             }
@@ -211,7 +296,7 @@ class HomeEventActionsInstrumentedTest {
                 assertTrue("Add widget must receive initial popup focus in keyboard mode", widget.hasFocus())
             }
             for (id in listOf(R.id.home_event_edit, R.id.home_event_duplicate,
-                R.id.home_event_widget, R.id.home_event_share, R.id.home_event_delete)) {
+                R.id.home_event_widget, R.id.home_event_share, R.id.home_event_archive, R.id.home_event_delete)) {
                 onView(withId(id)).check(matches(isDisplayed()))
             }
             labels.forEach { onView(withText(it)).check(matches(isDisplayed())) }

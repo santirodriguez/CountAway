@@ -1,0 +1,10 @@
+<resources>
+    <string name="month_list">List</string>
+    <string name="month_calendar">Calendar</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
+    <string name="month_today">Today</string>
+    <string name="month_empty">No events on this day</string>
+    <string name="month_count">Events: %1$d</string>
+    <string name="month_series">Repeating</string>
+</resources>

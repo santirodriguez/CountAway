@@ -22,28 +22,6 @@
             android:textSize="28sp" />
 
         <TextView
-            android:id="@+id/typeLabel"
-            style="@style/Widget.CountAway.EditorLabel"
-            android:text="@string/field_type" />
-
-        <GridLayout
-            android:id="@+id/typeGrid"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:columnCount="3"
-            android:orientation="horizontal" />
-
-        <TextView
-            android:id="@+id/presetPreservedNotice"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp"
-            android:visibility="gone" />
-
-        <TextView
             android:id="@+id/titleLabel"
             style="@style/Widget.CountAway.EditorLabel"
             android:labelFor="@id/titleInput"
@@ -108,6 +86,33 @@
         <Button
             android:id="@+id/dateButton"
             style="@style/Widget.CountAway.EditorControl" />
+
+        <TextView
+            android:id="@+id/typeLabel"
+            style="@style/Widget.CountAway.EditorLabel"
+            android:text="@string/field_type" />
+
+        <Button
+            android:id="@+id/typeSummary"
+            style="@style/Widget.CountAway.EditorControl" />
+
+        <GridLayout
+            android:id="@+id/typeGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:columnCount="3"
+            android:visibility="gone"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:id="@+id/presetPreservedNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp"
+            android:visibility="gone" />
 
         <TextView
             style="@style/Widget.CountAway.EditorLabel"
@@ -210,6 +215,37 @@
                 style="@style/Widget.CountAway.EditorControl" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/editTags"
+            style="@style/Widget.CountAway.EditorControl"
+            android:layout_marginTop="10dp"
+            android:text="@string/org_tags" />
+
+        <Button
+            android:id="@+id/toggleNotes"
+            style="@style/Widget.CountAway.EditorControl"
+            android:layout_marginTop="10dp"
+            android:text="@string/org_notes" />
+
+        <EditText
+            android:id="@+id/eventNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:minLines="3"
+            android:saveEnabled="false"
+            android:gravity="top|start"
+            android:background="@drawable/control_surface"
+            android:inputType="textMultiLine|textCapSentences"
+            android:importantForAutofill="no"
+            android:imeOptions="flagNoPersonalizedLearning"
+            android:padding="12dp"
+            android:textColor="@color/foreground"
+            android:textColorHint="@color/secondary_text"
+            android:textSize="16sp"
+            android:visibility="gone"
+            android:hint="@string/org_note_hint" />
+
         <LinearLayout
             android:id="@+id/editorProgressSection"
             android:background="@drawable/surface_card"
@@ -259,6 +295,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/action_share" />
+
+        <Button
+            android:id="@+id/editorArchive"
+            style="@style/Widget.CountAway.EditorControl"
+            android:layout_marginTop="10dp"
+            android:text="@string/org_archive" />
 
         <Button
             android:id="@+id/deleteButton"

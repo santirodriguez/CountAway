@@ -92,6 +92,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
+        android:id="@+id/widgetCountOnlyHint"
         android:text="@string/widget_customize_count_only_hint"
         android:textColor="@color/secondary_text"
         android:textSize="13sp" />

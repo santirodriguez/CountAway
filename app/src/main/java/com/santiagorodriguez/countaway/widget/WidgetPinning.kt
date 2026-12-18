@@ -131,6 +131,22 @@ internal data class WidgetPinRequestSnapshot(
 }
 
 object WidgetPinning {
+    internal fun requestUpcoming(activity: Activity, style: UpcomingStyle, preview: android.widget.RemoteViews): Boolean {
+        val manager = AppWidgetManager.getInstance(activity)
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        val data = Uri.parse("countaway://upcoming/pin").buildUpon()
+            .appendPath(java.util.UUID.randomUUID().toString()).appendQueryParameter("style", style.encode()).build()
+        val callback = PendingIntent.getBroadcast(activity, 0,
+            Intent(activity, UpcomingPinReceiver::class.java).setData(data),
+            PendingIntent.FLAG_ONE_SHOT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        val extras = Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview) }
+        val requested = runCatching {
+            manager.requestPinAppWidget(android.content.ComponentName(activity, UpcomingProvider::class.java), extras, callback)
+        }.getOrDefault(false)
+        if (!requested) callback.cancel()
+        return requested
+    }
+
     fun request(
         activity: Activity,
         event: CountdownEvent,

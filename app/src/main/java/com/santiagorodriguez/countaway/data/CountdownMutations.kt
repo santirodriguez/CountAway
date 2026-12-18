@@ -1,6 +1,8 @@
 package com.santiagorodriguez.countaway.data
 
 import android.content.Context
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
 import com.santiagorodriguez.countaway.countdown.CountdownTime
 import com.santiagorodriguez.countaway.backup.AutoBackupScheduler
 import com.santiagorodriguez.countaway.model.CountdownEvent
@@ -18,7 +20,13 @@ class CountdownMutations(context: Context) {
     private val repository = CountdownRepository(this.context)
 
     fun save(expectedRevision: String?, previous: CountdownEvent?, event: CountdownEvent): CountdownMutationResult {
-        val result = repository.saveEventRevision(expectedRevision, event)
+        val updated = when {
+            previous?.archived == true && !event.archived ->
+                ArrivalNotificationPolicy.restore(event, CountdownTime.snapshot().now)
+            ArrivalNotificationPolicy.shouldResetDeliveryState(previous, event) -> event.copy(skippedReminderDate = null)
+            else -> event
+        }
+        val result = repository.saveEventRevision(expectedRevision, updated)
         if (result == CountdownMutationResult.APPLIED) {
             if (ArrivalNotificationPolicy.shouldResetDeliveryState(previous, event)) {
                 runCatching { ArrivalNotificationState(context).remove(event.id) }
@@ -41,9 +49,18 @@ class CountdownMutations(context: Context) {
         return result
     }
 
-    fun applyImport(snapshot: CountdownImportSnapshot) {
+    fun replaceCatalog(expected: CountdownDocument, tags: List<EventTag>): CountdownMutationResult {
+        val result = repository.replaceCatalog(expected, tags)
+        if (result == CountdownMutationResult.APPLIED) {
+            reconcile()
+            AutoBackupScheduler.mutationCommitted(context)
+        }
+        return result
+    }
+
+    fun applyImport(snapshot: CountdownImportSnapshot, expectedRevision: String) {
         try {
-            repository.importPayload(snapshot.claimPayload())
+            repository.importPayload(snapshot.claimPayload(), expectedRevision)
             runCatching { ArrivalNotificationState(context).clear() }
             runCatching { ArrivalNotifier.cancelAllEventNotifications(context) }
             reconcile()
@@ -58,6 +75,7 @@ class CountdownMutations(context: Context) {
         ArrivalNotificationScheduler.invalidatePlan()
         runCatching { CountdownWidgetProvider.updateAllWidgets(context, time) }
         runCatching { TimeWidgetProvider.updateAllWidgets(context, time) }
+        runCatching { com.santiagorodriguez.countaway.widget.UpcomingProvider.refresh(context, time) }
         runCatching { WidgetUpdateScheduler.ensureScheduled(context, time) }
         runCatching { ArrivalNotificationScheduler.ensureScheduled(context, time) }
     }

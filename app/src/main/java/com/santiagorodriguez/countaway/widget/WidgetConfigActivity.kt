@@ -234,7 +234,10 @@ class WidgetConfigActivity : BaseActivity() {
             return
         }
 
-        events = CountdownEventOrder.sortedForDisplay((result as CountdownLoadResult.Success).events, today)
+        val linked = WidgetPreferences(applicationContext).get(appWidgetId)?.eventId
+        events = CountdownEventOrder.sortedForDisplay((result as CountdownLoadResult.Success).events.filter {
+            !it.archived || it.id == linked
+        }, today)
         selectedEventId = EventTransport.resolve(events, selectedEventId)?.id
         val labels = buildList {
             add(getString(R.string.widget_next_countdown))
@@ -242,7 +245,7 @@ class WidgetConfigActivity : BaseActivity() {
                 val value = EventCountResolver.resolve(event, today)
                 getString(
                     if (event.countMode == CountMode.COUNT_UP) R.string.widget_count_up_option else R.string.widget_event_option,
-                    EventTransport.preview(event.title),
+                    (if (event.archived) getString(R.string.org_archived) + " · " else "") + EventTransport.preview(event.title),
                     EventCountText.date(this@WidgetConfigActivity, value.displayDate, event.countMode),
                 )
             })
@@ -304,7 +307,9 @@ class WidgetConfigActivity : BaseActivity() {
 
     private fun updateContentPreview(today: LocalDate = CountdownTime.snapshot().today) {
         if (!::previewController.isInitialized) return
-        val event = WidgetEventResolver.resolve(
+        val event = if (selectedMode == WidgetEventSelection.NEXT)
+            WidgetEventResolver.resolveNext(events, CountdownTime.snapshot().now)
+        else WidgetEventResolver.resolve(
             selection = selectedMode,
             eventId = selectedEventId,
             events = events,
@@ -354,6 +359,7 @@ class WidgetConfigActivity : BaseActivity() {
         val snapshot = CountdownTime.snapshot()
         CountdownIo.execute {
             runCatching { CountdownWidgetProvider.updateWidget(appContext, manager, appWidgetId, snapshot) }
+            runCatching { com.santiagorodriguez.countaway.widget.UpcomingProvider.refresh(appContext, snapshot) }
             runCatching { WidgetUpdateScheduler.ensureScheduled(appContext, snapshot) }
         }
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))

@@ -18,4 +18,8 @@ data class CountdownEvent(
     val eventTime: LocalTime? = null,
     val eventZone: ZoneId? = null,
     val progress: CountUpProgress = CountUpProgress(),
+    val tagIds: Set<String> = emptySet(),
+    val note: String? = null,
+    val archived: Boolean = false,
+    val skippedReminderDate: LocalDate? = null,
 )
