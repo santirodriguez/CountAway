@@ -54,6 +54,7 @@ The release process is intentionally strict:
 - Draft preparation creates or updates a draft GitHub Release configured with tag name `v<version>` and the exact validated target commit. GitHub does not create the actual `refs/tags/v<version>` Git ref until that draft is published.
 - A missing `v<version>` Git ref while the matching GitHub Release is still a draft is expected. Do not create a duplicate tag manually or treat the missing ref as a preparation failure.
 - The release version must exactly match `versionName` in the release source.
+- Use `CountAway <version>` as the GitHub release title and `v<version>` as the tag. Write the English-only body in `docs/releases/<version>.md` without repeating the title. Keep all five localized store notes in Fastlane. Check the rendered draft before publication.
 - A prepared release must have a matching `CHANGELOG.md` section, `docs/releases/<version>.md`, all five Fastlane changelogs named after the exact `versionCode` for `en-US`, `es`, `ca`, `zh-CN`, and `ja`, and the expected screenshot set.
 - The release APK must be signed by certificate SHA-256 `dfbf9e4ba5b71bc4f7e70ee58f514410f90fb1aee9e9ebe522af68ad93cad42a`.
 - The release APK must preserve applicationId `com.santiagorodriguez.countaway`, minSdk 26, target/compile SDK 36, the expected permission surface, no app-declared runtime libraries, the expected AGP/Kotlin runtime baseline (`kotlin-stdlib:2.2.10` plus `org.jetbrains:annotations:13.0`), no native code, R8 mapping, and resource shrinking.

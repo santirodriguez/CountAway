@@ -1634,7 +1634,7 @@ jobs:
         with:
           tag_name: v${{ needs.build-signed-apk.outputs.version }}
           target_commitish: ${{ needs.build-signed-apk.outputs.source_sha }}
-          name: CountAway v${{ needs.build-signed-apk.outputs.version }}
+          name: CountAway ${{ needs.build-signed-apk.outputs.version }}
           draft: ${{ github.event_name == 'workflow_dispatch' }}
           prerelease: false
           fail_on_unmatched_files: true
