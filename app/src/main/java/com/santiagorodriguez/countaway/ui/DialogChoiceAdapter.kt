@@ -23,6 +23,7 @@ internal data class DialogChoice(
 internal class DialogChoiceAdapter(
     private val context: Context,
     private val choices: List<DialogChoice>,
+    private val checkable: Boolean = true,
 ) : BaseAdapter() {
     override fun getCount(): Int = choices.size
     override fun getItem(position: Int): DialogChoice = choices[position]
@@ -32,6 +33,7 @@ internal class DialogChoiceAdapter(
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val view = convertView as? CheckedTextView
             ?: LayoutInflater.from(context).inflate(R.layout.dialog_choice_row, parent, false) as CheckedTextView
+        if (!checkable) view.checkMarkDrawable = null
         val choice = choices[position]
         view.text = choice.subtitle?.let { subtitle ->
             SpannableStringBuilder(choice.title).apply {

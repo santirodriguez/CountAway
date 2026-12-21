@@ -24,7 +24,6 @@ import com.santiagorodriguez.countaway.data.EventTransport
 import com.santiagorodriguez.countaway.data.RetainedOperation
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.share.EventShareLauncher
-import com.santiagorodriguez.countaway.widget.EventWidgetEditor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -100,11 +99,6 @@ internal class HomeEventActions(
             }
         }
         action(R.id.home_event_widget) { addWidget(event) }
-        val widgets = EventWidgetEditor(activity, event.id)
-        if (widgets.hasWidgets()) {
-            content.findViewById<View>(R.id.home_event_edit_widgets).visibility = View.VISIBLE
-            action(R.id.home_event_edit_widgets) { widgets.show() }
-        }
         content.findViewById<View>(R.id.home_event_progress).visibility =
             if (event.countMode == com.santiagorodriguez.countaway.model.CountMode.COUNT_UP &&
                 event.eventTime == null) View.VISIBLE else View.GONE
@@ -132,6 +126,26 @@ internal class HomeEventActions(
                 onFinished = { sharing = false },
             )
         }
+        val archiveLabel = if (event.archived) R.string.org_restore else R.string.org_archive
+        content.findViewById<TextView>(R.id.archiveLabel).setText(archiveLabel)
+        content.findViewById<View>(R.id.home_event_archive).contentDescription = activity.getString(archiveLabel)
+        if (event.archived) content.findViewById<View>(R.id.home_event_widget).visibility = View.GONE
+        action(R.id.home_event_archive) {
+            val change = DateTransition(event, event.copy(archived = !event.archived), false)
+            if (event.archived) startDateChange(change)
+            else {
+                val dialog = AlertDialog.Builder(activity).setTitle(archiveLabel).setMessage(R.string.org_archive_info)
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .setPositiveButton(archiveLabel) { _, _ -> startDateChange(change) }.create()
+                confirmation = dialog
+                dialog.setOnDismissListener {
+                    if (confirmation === dialog) confirmation = null
+                    restoreFocus(anchor, event.id)
+                }
+                dialog.show()
+                DialogPresentation.polish(dialog)
+            }
+        }
         action(R.id.home_event_delete) { confirmDelete(event, anchor) }
 
         menu.setOnDismissListener {
@@ -155,7 +169,7 @@ internal class HomeEventActions(
         val maxY = (root.height - shownHeight - margin).coerceAtLeast(margin)
         val y = desiredY.coerceIn(margin, maxY)
         menu.showAtLocation(anchor, Gravity.TOP or Gravity.START, x, y)
-        val firstAction = content.findViewById<View>(R.id.home_event_widget)
+        val firstAction = content.findViewById<View>(if (event.archived) R.id.home_event_edit else R.id.home_event_widget)
         // PopupWindow attachment timing differs across Android releases.
         firstAction.post {
             if (popup === menu && menu.isShowing) firstAction.requestFocus()
@@ -224,6 +238,15 @@ internal class HomeEventActions(
         renderUndo()
     }
 
+    fun offerArchiveUndo(event: CountdownEvent) {
+        session.undoableReset = DateTransition(event.copy(archived = false), event, false)
+        renderUndo()
+    }
+
+    private fun message(change: DateTransition): String =
+        activity.getString(if (change.before.archived != change.after.archived) R.string.org_saved
+            else R.string.event_reset_undo_message, EventTransport.preview(change.after.title))
+
     private fun undoReset() {
         val last = session.undoableReset ?: return
         startDateChange(DateTransition(last.after, last.before, isUndo = true))
@@ -245,7 +268,7 @@ internal class HomeEventActions(
         bar.visibility = if (resumed && undo != null) View.VISIBLE else View.GONE
         if (undo == null || !resumed) return
         activity.findViewById<TextView>(R.id.homeResetUndoMessage).text =
-            activity.getString(R.string.event_reset_undo_message, EventTransport.preview(undo.after.title))
+            message(undo)
         val enabled = !session.dateChange.running && !session.deletion.running
         activity.findViewById<Button>(R.id.homeResetUndoButton).isEnabled = enabled
         activity.findViewById<View>(R.id.homeResetUndoDismiss).isEnabled = enabled
@@ -324,9 +347,10 @@ internal class HomeEventActions(
             CountdownMutationResult.APPLIED -> {
                 if (change.isUndo) {
                     session.undoableReset = null
-                    Toast.makeText(activity, R.string.event_reset_undone, Toast.LENGTH_SHORT).show()
+                    if (change.before.archived == change.after.archived)
+                        Toast.makeText(activity, R.string.event_reset_undone, Toast.LENGTH_SHORT).show()
                 } else {
-                    session.undoableReset = change
+                    session.undoableReset = if (change.before.archived && !change.after.archived) null else change
                 }
             }
             CountdownMutationResult.CONFLICT -> {
@@ -334,7 +358,8 @@ internal class HomeEventActions(
                 Toast.makeText(activity, R.string.event_action_stale, Toast.LENGTH_LONG).show()
             }
             null -> Toast.makeText(activity,
-                if (change.isUndo) R.string.event_reset_undo_failed else R.string.event_reset_failed,
+                if (change.before.archived != change.after.archived) R.string.org_save_error
+                else if (change.isUndo) R.string.event_reset_undo_failed else R.string.event_reset_failed,
                 Toast.LENGTH_LONG).show()
         }
         refresh(outcome == CountdownMutationResult.APPLIED)
@@ -343,8 +368,7 @@ internal class HomeEventActions(
             val bar = activity.findViewById<View>(R.id.homeResetUndoBar)
             bar.post {
                 if (bar.isShown && !activity.isDestroyed) {
-                    bar.announceForAccessibility(activity.getString(R.string.event_reset_undo_message,
-                        EventTransport.preview(change.after.title)))
+                    bar.announceForAccessibility(message(change))
                 }
             }
         }

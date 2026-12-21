@@ -2,8 +2,6 @@ package com.santiagorodriguez.countaway.widget
 
 import android.content.Context
 import com.santiagorodriguez.countaway.R
-import com.santiagorodriguez.countaway.countdown.CountdownEventOrder
-import com.santiagorodriguez.countaway.countdown.CountdownOccurrenceResolver
 import com.santiagorodriguez.countaway.countdown.CountdownStatus
 import com.santiagorodriguez.countaway.countdown.CountUpState
 import com.santiagorodriguez.countaway.countdown.EventCountResolver
@@ -59,8 +57,10 @@ internal data class WidgetEventContent(
 
 internal object WidgetEventResolver {
     fun resolveNext(events: List<CountdownEvent>, today: LocalDate): CountdownEvent? =
-        CountdownEventOrder.sortedForDisplay(events.filter { it.countMode == CountMode.COUNT_DOWN }, today)
-            .firstOrNull { event -> !CountdownOccurrenceResolver.displayDate(event, today).isBefore(today) }
+        resolveNext(events, today.atStartOfDay(java.time.ZoneOffset.UTC))
+
+    fun resolveNext(events: List<CountdownEvent>, now: java.time.ZonedDateTime): CountdownEvent? =
+        UpcomingSelection.ordered(events, now).firstOrNull()?.displayEvent()
 
     fun resolve(selection: WidgetEventSelection, eventId: String?, events: List<CountdownEvent>, today: LocalDate): CountdownEvent? =
         when (selection) {

@@ -110,14 +110,15 @@ class LanguageChooserInstrumentedTest {
     }
 
     @Test
-    fun clickLongPressAndKeyboardOpenTheSameChooserWithoutWritingOnCancel() = withLanguageState {
+    fun languageTooltipAndClickAndKeyboardChooserPreservePreferencesOnCancel() = withLanguageState {
         selectEnglish()
         val before = preferences.all.toMap()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val button = activity.findViewById<Button>(R.id.languageButton)
                 assertEquals(1, button.compoundDrawablesRelative.count { it != null })
-                assertTrue(button.performLongClick())
+                assertEquals(activity.getString(R.string.language_choose), button.tooltipText)
+                button.performClick()
             }
             onView(withText("Choose language")).inRoot(isDialog()).check(matches(isDisplayed()))
             DialogEvidenceCapture.save(instrumentation, "language-en-dark")

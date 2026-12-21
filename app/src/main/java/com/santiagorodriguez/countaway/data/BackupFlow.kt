@@ -26,6 +26,7 @@ class BackupFlow(context: Context, state: Bundle? = null) {
     private var snapshot = state?.getString("backup_snapshot")?.let {
         CountdownImportSnapshot.restore(this.context, it)
     }
+    private var baseline = state?.getString("backup_revision")
     var incomingCount = state?.getInt("backup_count") ?: 0
         private set
     var currentCount: Int? = state?.takeIf { it.containsKey("backup_current") }?.getInt("backup_current")
@@ -55,6 +56,7 @@ class BackupFlow(context: Context, state: Bundle? = null) {
     fun saveState(state: Bundle) {
         state.putString("backup_stage", stage.name)
         state.putString("backup_snapshot", snapshot?.identity)
+        state.putString("backup_revision", baseline)
         state.putInt("backup_count", incomingCount)
         currentCount?.let { state.putInt("backup_current", it) }
     }
@@ -118,14 +120,15 @@ class BackupFlow(context: Context, state: Bundle? = null) {
                         CountdownIo.submit(
                             task = {
                                 val count = repository.previewImport(payload)
-                                val current = (repository.loadResult() as? CountdownLoadResult.Success)?.events?.size
+                                val current = repository.importBaseline()
                                 owned.write(payload)
                                 count to current
                             },
                             onComplete = { result ->
                                 result.onSuccess { (count, current) ->
                                     incomingCount = count
-                                    currentCount = current
+                                    currentCount = current.count
+                                    baseline = current.revision
                                     stage = Stage.CONFIRM
                                 }.onFailure {
                                     clearSnapshot()
@@ -178,10 +181,17 @@ class BackupFlow(context: Context, state: Bundle? = null) {
     fun confirmImport() {
         if (stage != Stage.CONFIRM) return
         val owned = snapshot ?: return
+        val revision = baseline ?: run {
+            clearSnapshot()
+            stage = Stage.IDLE
+            notice = R.string.backup_import_conflict
+            changed()
+            return
+        }
         stage = Stage.APPLYING
         changed()
         val mutations = CountdownMutations(context)
-        CountdownIo.submit(task = { mutations.applyImport(owned) }, onComplete = { result ->
+        CountdownIo.submit(task = { mutations.applyImport(owned, revision) }, onComplete = { result ->
             snapshot = null
             stage = Stage.IDLE
             notice = result.fold({ R.string.backup_import_success }, ::importFailure)
@@ -209,11 +219,13 @@ class BackupFlow(context: Context, state: Bundle? = null) {
     }
 
     private fun clearSnapshot() {
+        baseline = null
         snapshot?.clear()
         snapshot = null
     }
 
     private fun importFailure(error: Throwable): Int = when {
+        error is ImportConflictException -> R.string.backup_import_conflict
         error is CountdownDataException && error.problem == CountdownDataProblem.UNSUPPORTED_SCHEMA ->
             R.string.backup_import_newer_version
         error is CountdownDataException -> R.string.backup_import_invalid

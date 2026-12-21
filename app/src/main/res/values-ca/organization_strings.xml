@@ -1,0 +1,37 @@
+<resources>
+    <string name="backup_import_conflict">Les dades han canviat des de la previsualització. Torna a triar la còpia per revisar-la.</string>
+    <string name="org_filters">Filtres</string>
+    <string name="org_all">Tots els esdeveniments</string>
+    <string name="org_untagged">Sense etiquetes</string>
+    <string name="org_tags">Etiquetes</string>
+    <string name="org_create">Etiqueta nova</string>
+    <string name="org_manage">Gestiona les etiquetes</string>
+    <string name="org_name">Nom de l’etiqueta</string>
+    <string name="org_name_error">Fes servir un nom únic de fins a 40 caràcters.</string>
+    <string name="org_color">Color</string>
+    <string name="month_jump">Ves al mes</string>
+    <string name="month_year_select">Tria l’any</string>
+    <string name="month_year_back">Any anterior</string>
+    <string name="month_year_forward">Any següent</string>
+    <string name="org_default">Color per defecte</string>
+    <string name="org_limit">Fins a 10 etiquetes per esdeveniment.</string>
+    <plurals name="org_remove">
+        <item quantity="one">Vols treure aquesta etiqueta de %1$d esdeveniment? Es conservarà l’esdeveniment.</item>
+        <item quantity="many">Vols suprimir l’etiqueta? Esdeveniments afectats: %1$d. Es conserven tots.</item>
+        <item quantity="other">Vols suprimir l’etiqueta? Esdeveniments afectats: %1$d. Es conserven tots.</item>
+    </plurals>
+    <string name="org_notes">Notes</string>
+    <string name="org_note_hint">Nota personal · s’inclou a les còpies</string>
+    <string name="org_long_note">Escriu un màxim de 1.000 caràcters.</string>
+    <string name="org_archive">Arxiva</string>
+    <string name="org_archived">Arxivats</string>
+    <string name="org_restore">Restaura</string>
+    <string name="org_archive_info">Els recordatoris es posen en pausa. Els ginys vinculats directament a aquest esdeveniment continuen visibles.</string>
+    <string name="org_empty">No hi ha esdeveniments</string>
+    <string name="org_saved">Arxivat: %1$s</string>
+    <string name="org_save_first">Desa els canvis abans de continuar.</string>
+    <string name="org_clear">Treu el filtre</string>
+    <string name="org_close">Tanca</string>
+    <string name="org_search">Cerca per títol o etiqueta</string>
+    <string name="org_save_error">No s’ha pogut desar. Comprova el límit de 5 MiB i l’espai disponible.</string>
+</resources>

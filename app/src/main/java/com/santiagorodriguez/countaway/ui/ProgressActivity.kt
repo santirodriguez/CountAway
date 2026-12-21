@@ -128,7 +128,7 @@ class ProgressActivity : BaseActivity() {
             ?.let { event.date.plusDays(it.toLong()) }?.takeIf(CountdownDateDomain::contains)
         current.text = when {
             elapsed < 0 -> getString(R.string.progress_future, dayCount(abs(elapsed)))
-            target != null && days != null -> getString(R.string.progress_toward_goal, elapsed, days)
+            target != null && days != null -> resources.getQuantityString(R.plurals.progress_toward_goal, days, elapsed, days)
             else -> getString(R.string.progress_elapsed, dayCount(elapsed))
         }
         if (target == null || days == null) {

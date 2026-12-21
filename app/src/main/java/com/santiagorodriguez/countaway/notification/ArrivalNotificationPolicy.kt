@@ -9,12 +9,27 @@ import java.time.LocalDate
 
 object ArrivalNotificationPolicy {
     fun scheduledDate(event: CountdownEvent): LocalDate? =
-        if (event.countMode == CountMode.COUNT_UP) null else
-            scheduledDate(event.date, event.reminder)
+        if (event.archived || event.countMode == CountMode.COUNT_UP) null else
+            scheduledDate(event.date, event.reminder)?.takeUnless { it == event.skippedReminderDate }
 
     fun scheduledDate(event: CountdownEvent, today: LocalDate): LocalDate? =
-        if (event.countMode == CountMode.COUNT_UP) null else
-            scheduledDate(event.date, event.repeatRule, event.reminder, today)
+        if (event.archived || event.countMode == CountMode.COUNT_UP) null else
+            scheduledDate(event.date, event.repeatRule, event.reminder, today)?.let { first ->
+                if (first == event.skippedReminderDate) {
+                    scheduledDate(event.date, event.repeatRule, event.reminder, first.plusDays(1))
+                } else first
+            }
+
+    /** Do not let normal same-day catch-up deliver an alert missed in the archive. */
+    fun restore(event: CountdownEvent, now: java.time.ZonedDateTime): CountdownEvent {
+        val active = event.copy(archived = false)
+        val today = localToday(active, now)
+        val date = scheduledDate(active, today) ?: return active
+        val zone = active.eventZone ?: now.zone
+        val time = active.eventTime ?: java.time.LocalTime.of(9, 0)
+        return if (date == today && !date.atTime(time).atZone(zone).toInstant().isAfter(now.toInstant()))
+            active.copy(skippedReminderDate = date) else active
+    }
 
     /** Timed reminders follow the event's civil date, never the phone's date abroad. */
     fun localToday(event: CountdownEvent, now: java.time.ZonedDateTime): LocalDate =

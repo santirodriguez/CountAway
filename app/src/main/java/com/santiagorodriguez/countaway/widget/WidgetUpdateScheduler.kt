@@ -56,7 +56,9 @@ object WidgetUpdateScheduler {
         val manager = AppWidgetManager.getInstance(context)
         val component = ComponentName(context, CountdownWidgetProvider::class.java)
         val timed = ComponentName(context, TimeWidgetProvider::class.java)
-        return manager.getAppWidgetIds(component).isNotEmpty() || manager.getAppWidgetIds(timed).isNotEmpty()
+        val upcoming = ComponentName(context, UpcomingProvider::class.java)
+        return manager.getAppWidgetIds(upcoming).isNotEmpty() ||
+            manager.getAppWidgetIds(component).isNotEmpty() || manager.getAppWidgetIds(timed).isNotEmpty()
     }
 
     private fun pendingIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(

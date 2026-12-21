@@ -10,8 +10,8 @@ android {
         applicationId = "com.santiagorodriguez.countaway"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.2.9"
+        versionCode = 19
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -23,6 +23,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        // Opt-in QA install. Keep normal builds and distribution variants unchanged.
+        if (providers.gradleProperty("countAwayPreview").orNull == "true") {
+            val releaseType = getByName("release")
+            create("preview") {
+                initWith(releaseType)
+                applicationIdSuffix = ".preview"
+                signingConfig = signingConfigs.getByName("debug")
+                isDebuggable = false
+            }
         }
     }
 

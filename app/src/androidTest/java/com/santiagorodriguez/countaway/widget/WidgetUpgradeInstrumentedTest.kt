@@ -15,7 +15,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
+import com.santiagorodriguez.countaway.model.CompletedInterval
 import com.santiagorodriguez.countaway.model.CountMode
+import com.santiagorodriguez.countaway.model.CountUpProgress
+import com.santiagorodriguez.countaway.model.ReminderOption
+import com.santiagorodriguez.countaway.model.RepeatRule
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
 import com.santiagorodriguez.countaway.ui.IsolatedStoreScreenshot
@@ -50,12 +54,15 @@ class WidgetUpgradeInstrumentedTest {
         val label: String,
         val width: Int = 240,
         val height: Int = 160,
+        val style: WidgetCustomization = WidgetCustomization.DEFAULT,
     ) {
         val selection = if (eventId == null) WidgetEventSelection.NEXT else WidgetEventSelection.FIXED
     }
 
     private val slots = listOf(
         Slot("fixed", "elapsed", WidgetAppearance.DARK, WidgetBackground.MONOGRAM, label = "Membership", width = 90, height = 90),
+        Slot("count-only", "trip", WidgetAppearance.DARK, WidgetBackground.HORIZON, label = "",
+            style = WidgetCustomization(solidRgb = 0, countRgb = 0x83E5DE, showTitle = false, showIcon = false)),
         Slot("next", null, WidgetAppearance.LIGHT, WidgetBackground.HORIZON, label = "Train trip", width = 180, height = 50),
         Slot("days-hours", "trip", WidgetAppearance.DARK, WidgetBackground.HORIZON, TimeWidgetFormat.DAYS_HOURS, true, "Train trip"),
         Slot("hours", "trip", WidgetAppearance.LIGHT, WidgetBackground.SUNSET, TimeWidgetFormat.HOURS, true, "Train trip"),
@@ -72,10 +79,8 @@ class WidgetUpgradeInstrumentedTest {
         val ids = if (stage == "before") {
             assertEquals("", shell("appwidget grantbind --package ${app.packageName} --user $user"))
             val today = LocalDate.now(zone)
-            repository.save(listOf(
-                event("trip", "Train trip", today.plusDays(3), CountMode.COUNT_DOWN),
-                event("elapsed", "Membership", today.minusDays(12), CountMode.COUNT_UP),
-            ))
+            assertTrue(fixture.edit().putString("anchor", today.toString()).commit())
+            repository.save(upgradeEvents(today))
             slots.map { slot ->
                 val id = host.allocateAppWidgetId()
                 val options = Bundle().apply {
@@ -85,7 +90,7 @@ class WidgetUpgradeInstrumentedTest {
                     putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, slot.height)
                 }
                 assertTrue("Binding ${slot.name}", manager.bindAppWidgetIdIfAllowed(id, provider(slot), options))
-                preferences.save(id, slot.eventId, slot.appearance, slot.background, slot.selection, slot.format)
+                preferences.save(id, slot.eventId, slot.appearance, slot.background, slot.selection, slot.format, slot.style)
                 assertTrue(fixture.edit().putInt(slot.name, id).commit())
                 id
             }
@@ -94,7 +99,10 @@ class WidgetUpgradeInstrumentedTest {
         val evidence = File(app.filesDir, "widget-upgrade/$stage").apply { mkdirs() }
         try {
             val savedEvents = (repository.loadResult() as CountdownLoadResult.Success).events
-            assertEquals(setOf("trip", "elapsed"), savedEvents.map { it.id }.toSet())
+            val anchor = LocalDate.parse(requireNotNull(fixture.getString("anchor", null)))
+            val expected = upgradeEvents(anchor)
+            assertEquals(expected.size, savedEvents.size)
+            assertEquals(expected.associateBy { it.id }, savedEvents.associateBy { it.id })
             instrumentation.runOnMainSync { host.startListening() }
             slots.zip(ids).forEach { (slot, id) ->
                 assertTrue("Widget ID for ${slot.name} survives", id != AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -105,6 +113,7 @@ class WidgetUpgradeInstrumentedTest {
                 assertEquals(slot.background, config.background)
                 assertEquals(slot.selection, config.eventSelection)
                 assertEquals(slot.format, config.timeFormat)
+                assertEquals(slot.style, config.customization)
                 val info = requireNotNull(manager.getAppWidgetInfo(id))
                 val options = manager.getAppWidgetOptions(id)
                 assertEquals(slot.width, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH))
@@ -121,7 +130,9 @@ class WidgetUpgradeInstrumentedTest {
                     if (slot.timed) TimeWidgetProvider.updateWidget(app, manager, id)
                     else CountdownWidgetProvider.updateWidget(app, manager, id)
                 }
-                awaitTitle(view, titleId, slot.label)
+                if (slot.style.countOnly) {
+                    awaitCounter(view)
+                } else awaitTitle(view, titleId, slot.label)
                 instrumentation.runOnMainSync {
                     val density = app.resources.displayMetrics.density
                     val w = (slot.width * density).roundToInt()
@@ -154,6 +165,31 @@ class WidgetUpgradeInstrumentedTest {
                 shell("appwidget revokebind --package ${app.packageName} --user $user")
             }
         }
+    }
+
+    private fun upgradeEvents(anchor: LocalDate) = listOf(
+        event("trip", "Train trip", anchor.plusDays(3), CountMode.COUNT_DOWN),
+        event("elapsed", "Membership", anchor.minusDays(12), CountMode.COUNT_UP),
+        CountdownEvent("repeat", "Anniversary", anchor.plusDays(30), EventType.EVENT,
+            createdAt = Instant.EPOCH, repeatRule = RepeatRule.YEARLY, reminder = ReminderOption.ONE_DAY),
+        CountdownEvent("goal", "Practice", anchor.minusDays(4), EventType.EVENT,
+            createdAt = Instant.EPOCH, countMode = CountMode.COUNT_UP,
+            progress = CountUpProgress(30, true, listOf(CompletedInterval(anchor.minusDays(12), anchor.minusDays(4))))),
+    )
+
+    private fun awaitCounter(view: View) {
+        val deadline = SystemClock.uptimeMillis() + 10_000L
+        do {
+            var rendered = false
+            instrumentation.runOnMainSync {
+                val count = view.findViewById<TextView>(R.id.widgetCount)
+                rendered = count != null && count.text.any { it.isDigit() } &&
+                    view.findViewById<View>(R.id.widgetTitle) == null
+            }
+            if (rendered) return
+            SystemClock.sleep(125)
+        } while (SystemClock.uptimeMillis() < deadline)
+        fail("Missing count-only widget content")
     }
 
     private fun awaitTitle(view: View, id: Int, expected: String) {

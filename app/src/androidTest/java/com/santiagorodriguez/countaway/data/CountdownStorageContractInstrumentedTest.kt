@@ -1,6 +1,9 @@
 package com.santiagorodriguez.countaway.data
 
 import com.santiagorodriguez.countaway.model.CountUpProgress
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
+import org.json.JSONObject
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -374,6 +377,80 @@ class CountdownStorageContractInstrumentedTest {
             first.clear()
             second.clear()
         }
+    }
+
+    @Test fun restoringHistoricalDocumentsReplacesTheEntireCatalog() = withIsolatedRepository { _, repository ->
+        val tagged = CountdownDocument(emptyList(), listOf(EventTag("unused", "Unused", "#000000")))
+        val schema7 = SCHEMA_7_INVALID_COUNT_UP_FIXTURE.replace("one_day", "off")
+        val item = event("up", "Since").copy(countMode = CountMode.COUNT_UP)
+        val schema8 = CountdownStorageCodec.encode(listOf(item))
+        val schema9 = CountdownStorageCodec.encode(listOf(item.copy(progress = CountUpProgress(goalDays = 30))))
+        val fixtures = listOf(SCHEMA_1_FIXTURE, SCHEMA_2_FIXTURE, SCHEMA_3_FIXTURE, SCHEMA_4_FIXTURE,
+            SCHEMA_5_FIXTURE, SCHEMA_6_FIXTURE, schema7, schema8, schema9)
+        fixtures.forEachIndexed { index, payload ->
+            assertEquals(index + 1, JSONObject(payload).getInt("schemaVersion"))
+            repository.importPayload(CountdownStorageCodec.encode(tagged))
+            val expected = CountdownStorageCodec.decodeForImport(payload)
+            repository.importPayload(payload, repository.importBaseline().revision)
+            val exported = repository.exportPayload()
+            assertEquals(if (index == 8) 9 else 8, JSONObject(exported).getInt("schemaVersion"))
+            assertEquals(CountdownDocument(expected), CountdownStorageCodec.decodeDocument(exported))
+        }
+    }
+
+    @Test fun catalogAndEventsAreAtomicAndConflictSafe() = withIsolatedRepository { _, repository ->
+        val tag = EventTag("travel", "Viajes", "#1144AA")
+        val active = event("one", "Trip").copy(tagIds = setOf(tag.id), note = "東京\n✈")
+        val archived = active.copy(id = "two", archived = true, countMode = CountMode.COUNT_UP,
+            progress = CountUpProgress(goalDays = 30, recording = true))
+        val document = CountdownDocument(listOf(active, archived), listOf(tag))
+        val payload = CountdownStorageCodec.encode(document)
+        assertEquals(10, JSONObject(payload).getInt("schemaVersion"))
+        assertEquals(2, repository.importPayload(payload))
+        assertEquals(document, CountdownStorageCodec.decodeDocument(repository.exportPayload(), true))
+        val before = repository.importBaseline()
+        val renamed = listOf(tag.copy(name = "Travel", color = null))
+        assertEquals(CountdownMutationResult.APPLIED, repository.replaceCatalog(document, renamed))
+        assertEquals(CountdownMutationResult.CONFLICT, repository.replaceCatalog(document, emptyList()))
+        assertTrue(runCatching { repository.importPayload(payload, before.revision) }
+            .exceptionOrNull() is ImportConflictException)
+        val edited = active.copy(title = "Updated")
+        assertEquals(CountdownMutationResult.APPLIED, repository.saveEvent(active, edited))
+        val current = (repository.loadResult() as CountdownLoadResult.Success).document
+        assertEquals(CountdownDocument(listOf(edited, archived), renamed), current)
+        assertEquals(CountdownMutationResult.APPLIED, repository.replaceCatalog(current, emptyList()))
+        assertEquals(CountdownMutationResult.CONFLICT, repository.saveEvent(edited, active))
+        assertEquals(CountdownMutationResult.CONFLICT, repository.saveEvent(null, active.copy(id = "new")))
+        assertEquals(listOf(edited.copy(tagIds = emptySet()), archived.copy(tagIds = emptySet())),
+            successfulEvents(repository.loadResult()))
+        val unassigned = CountdownDocument(emptyList(), renamed)
+        repository.importPayload(CountdownStorageCodec.encode(unassigned))
+        assertEquals(unassigned, CountdownStorageCodec.decodeDocument(repository.exportPayload()))
+    }
+
+    @Test fun malformedOrganizationNeverReplacesValidData() = withIsolatedRepository { _, repository ->
+        val tag = EventTag("a", "Travel", "#887766")
+        val item = event("item", "Original").copy(tagIds = setOf("a"), note = "Test")
+        val payload = CountdownStorageCodec.encode(CountdownDocument(listOf(item), listOf(tag)))
+        repository.importPayload(payload)
+        val changes = listOf<(JSONObject) -> Unit>(
+            { it.getJSONArray("events").getJSONObject(0).put("note", 123) },
+            { it.getJSONArray("events").getJSONObject(0).put("archived", "false") },
+            { it.getJSONArray("events").getJSONObject(0).getJSONArray("tagIds").put("a") },
+            { it.getJSONArray("events").getJSONObject(0).getJSONArray("tagIds").put("missing") },
+            { it.getJSONArray("tags").getJSONObject(0).put("color", "#12345678") },
+            { it.getJSONArray("tags").getJSONObject(0).put("id", false) },
+            { it.put("schemaVersion", 9) },
+            { it.remove("tags") },
+        )
+        for (change in changes) {
+            val invalid = JSONObject(payload).apply(change).toString()
+            assertTrue(runCatching { repository.importPayload(invalid) }.exceptionOrNull() is CountdownDataException)
+            assertEquals(payload, repository.exportPayload())
+        }
+        val oversized = item.copy(title = "\u0001".repeat(900_000))
+        assertTrue(runCatching { repository.saveEvent(item, oversized) }.exceptionOrNull() is CountdownDataException)
+        assertEquals(payload, repository.exportPayload())
     }
 
     private fun assertDataProblem(expected: CountdownDataProblem, payload: String) {

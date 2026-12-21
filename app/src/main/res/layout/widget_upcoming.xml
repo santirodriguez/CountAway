@@ -1,0 +1,15 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <!-- The launcher owns the slot. Only paint the area occupied by the list. -->
+    <ImageView android:id="@+id/upcomingBackground" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:contentDescription="@null"
+        android:layout_alignTop="@+id/upcomingRows" android:layout_alignBottom="@id/upcomingRows"
+        android:scaleType="fitXY" android:src="@drawable/widget_background_dark" />
+    <LinearLayout android:id="@id/upcomingRows" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="10dp" android:paddingVertical="6dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="44dp" android:gravity="center"
+            android:text="@string/upcoming_name" android:textColor="#FFFFFF" />
+    </LinearLayout>
+</RelativeLayout>

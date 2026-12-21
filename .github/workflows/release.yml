@@ -36,8 +36,8 @@ jobs:
       BUNDLETOOL_SHA256: "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
       EXPECTED_SIGNING_CERT_SHA256: "dfbf9e4ba5b71bc4f7e70ee58f514410f90fb1aee9e9ebe522af68ad93cad42a"
       PACKAGE_ID: "com.santiagorodriguez.countaway"
-      PREVIOUS_PUBLIC_VERSION: "1.2.8"
-      PREVIOUS_PUBLIC_APK_BYTES: "853434"
+      PREVIOUS_PUBLIC_VERSION: "1.2.9"
+      PREVIOUS_PUBLIC_APK_BYTES: "895122"
     outputs:
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -780,10 +780,10 @@ jobs:
       VERSION: ${{ needs.build-signed-apk.outputs.version }}
       VERSION_CODE: ${{ needs.build-signed-apk.outputs.version_code }}
       SOURCE_SHA: ${{ needs.build-signed-apk.outputs.source_sha }}
-      PREVIOUS_PUBLIC_VERSION: "1.2.8"
-      PREVIOUS_PUBLIC_VERSION_CODE: "17"
-      PREVIOUS_PUBLIC_APK_SHA256: "cd5372914cd28680b89a14b422b293b38c9fd1ae000a2958545b8125327ee832"
-      PREVIOUS_PUBLIC_APK_BYTES: "853434"
+      PREVIOUS_PUBLIC_VERSION: "1.2.9"
+      PREVIOUS_PUBLIC_VERSION_CODE: "18"
+      PREVIOUS_PUBLIC_APK_SHA256: "499648ab5a0f876229851065499351885a8859c0d66a2e342d3f31c824eaad5d"
+      PREVIOUS_PUBLIC_APK_BYTES: "895122"
 
     steps:
       - name: Checkout exact candidate source
@@ -1226,43 +1226,32 @@ jobs:
           adb shell getprop ro.build.version.release             > "acceptance-evidence/android-release-api-${API_LEVEL}.txt"
           adb shell getprop ro.build.version.sdk             > "acceptance-evidence/android-sdk-api-${API_LEVEL}.txt"
 
-          if [[ "${API_LEVEL}" == "33" ]]; then
-            PREVIOUS_APK="candidate/CountAway-v${PREVIOUS_PUBLIC_VERSION}.apk"
-            PREVIOUS_APK_URL="https://github.com/santirodriguez/CountAway/releases/download/v${PREVIOUS_PUBLIC_VERSION}/CountAway-v${PREVIOUS_PUBLIC_VERSION}.apk"
-            CANDIDATE_APK="candidate/CountAway-v${VERSION}.apk"
-            UPGRADE_PROBE_TITLE="UpgradeProbe125"
-            # Do not execute the signed upgrade with an unrevised versionCode.
-            [[ "${VERSION_CODE}" =~ ^[0-9]+$ ]] && (( VERSION_CODE > PREVIOUS_PUBLIC_VERSION_CODE )) || {
-              echo "Candidate versionCode must exceed the public predecessor" >&2
-              exit 1
-            }
-            curl --fail --location --silent --show-error --retry 2 \
-              "${PREVIOUS_APK_URL}" \
-              --output "${PREVIOUS_APK}"
-            echo "${PREVIOUS_PUBLIC_APK_SHA256}  ${PREVIOUS_APK}" | sha256sum -c -
-            test "$(stat -c%s "${PREVIOUS_APK}")" = "${PREVIOUS_PUBLIC_APK_BYTES}"
-
+          run_upgrade_case() {
+            local schema="$1" document="CountAway-upgrade-v$1.json"
+            local evidence="acceptance-evidence/schema-$1"
+            mkdir -p "$evidence"
+            echo "Checking public upgrade with schema $schema"
             adb install "${PREVIOUS_APK}"
             adb shell am start -W \
               -n "${PACKAGE_ID}/com.santiagorodriguez.countaway.ui.MainActivity" \
               > "acceptance-evidence/upgrade-${PREVIOUS_PUBLIC_VERSION}-launch-api-${API_LEVEL}.txt"
             # Retain the proven public-editor title/save contract. The following
-            # backup import replaces this probe with four schema-8 events.
+            # backup import replaces this probe with the selected predecessor dataset.
             tap_resource addCountdownButton
             replace_fixture_title "${UPGRADE_PROBE_TITLE}"
             tap_fixture_save
             wait_for_text "${UPGRADE_PROBE_TITLE}" \
               "acceptance-evidence/upgrade-created-api-${API_LEVEL}.xml"
 
-            python3 scripts/upgrade-v124-fixture.py generate candidate/CountAway-upgrade-v124.json
+            python3 scripts/upgrade-v124-fixture.py generate "candidate/${document}" --schema "$schema"
             adb shell mkdir -p /sdcard/Download
-            adb push candidate/CountAway-upgrade-v124.json /sdcard/Download/CountAway-upgrade-v124.json
+            adb push "candidate/${document}" "/sdcard/Download/${document}"
             adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
-              -d file:///sdcard/Download/CountAway-upgrade-v124.json >/dev/null || true
+              -d file:///sdcard/Download/${document} >/dev/null || true
 
             tap_resource aboutButton
             tap_resource importButton
-            tap_document_file "CountAway-upgrade-v124.json"
+            tap_document_file "${document}"
             confirm_xml="acceptance-evidence/backup-confirm-api-${API_LEVEL}.xml"
             confirm_coords=""
             for attempt in {1..15}; do
@@ -1279,7 +1268,7 @@ jobs:
             python3 scripts/upgrade-v124-fixture.py verify \
               "acceptance-evidence/upgrade-before-data-api-${API_LEVEL}.json" \
               "acceptance-evidence/upgrade-before-data-api-${API_LEVEL}.json" \
-              --predecessor "${PREVIOUS_PUBLIC_VERSION}"
+              --predecessor "${PREVIOUS_PUBLIC_VERSION}" --schema "$schema"
 
             adb shell dumpsys package "${PACKAGE_ID}" \
               > "acceptance-evidence/upgrade-before-package-api-${API_LEVEL}.txt"
@@ -1311,7 +1300,7 @@ jobs:
             python3 scripts/upgrade-v124-fixture.py verify \
               "acceptance-evidence/upgrade-before-data-api-${API_LEVEL}.json" \
               "acceptance-evidence/upgrade-after-data-api-${API_LEVEL}.json" \
-              --predecessor "${PREVIOUS_PUBLIC_VERSION}"
+              --predecessor "${PREVIOUS_PUBLIC_VERSION}" --schema "$schema"
 
             PID="$(adb shell pidof "${PACKAGE_ID}" | tr -d '\r')"
             if [[ -z "${PID}" ]]; then
@@ -1326,7 +1315,30 @@ jobs:
               "acceptance-evidence/upgrade-after-package-api-${API_LEVEL}.txt"
             grep -Eq "versionCode=${VERSION_CODE}([[:space:]]|$)" \
               "acceptance-evidence/upgrade-after-package-api-${API_LEVEL}.txt"
+            cp acceptance-evidence/upgrade-* "$evidence/"
+            cp "candidate/${document}" "$evidence/"
             adb uninstall "${PACKAGE_ID}"
+          }
+
+          if [[ "${API_LEVEL}" == "33" ]]; then
+            PREVIOUS_APK="candidate/CountAway-v${PREVIOUS_PUBLIC_VERSION}.apk"
+            PREVIOUS_APK_URL="https://github.com/santirodriguez/CountAway/releases/download/v${PREVIOUS_PUBLIC_VERSION}/CountAway-v${PREVIOUS_PUBLIC_VERSION}.apk"
+            CANDIDATE_APK="candidate/CountAway-v${VERSION}.apk"
+            UPGRADE_PROBE_TITLE="UpgradeProbe125"
+            # Do not execute the signed upgrade with an unrevised versionCode.
+            [[ "${VERSION_CODE}" =~ ^[0-9]+$ ]] && (( VERSION_CODE > PREVIOUS_PUBLIC_VERSION_CODE )) || {
+              echo "Candidate versionCode must exceed the public predecessor" >&2
+              exit 1
+            }
+            curl --fail --location --silent --show-error --retry 2 \
+              "${PREVIOUS_APK_URL}" \
+              --output "${PREVIOUS_APK}"
+            echo "${PREVIOUS_PUBLIC_APK_SHA256}  ${PREVIOUS_APK}" | sha256sum -c -
+            test "$(stat -c%s "${PREVIOUS_APK}")" = "${PREVIOUS_PUBLIC_APK_BYTES}"
+
+            # Fresh install per schema. Leave the historical schema-8 receipts at their original paths.
+            run_upgrade_case 9
+            run_upgrade_case 8
           fi
 
           APK="candidate/CountAway-v${VERSION}.apk"
@@ -1622,7 +1634,7 @@ jobs:
         with:
           tag_name: v${{ needs.build-signed-apk.outputs.version }}
           target_commitish: ${{ needs.build-signed-apk.outputs.source_sha }}
-          name: CountAway v${{ needs.build-signed-apk.outputs.version }}
+          name: CountAway ${{ needs.build-signed-apk.outputs.version }}
           draft: ${{ github.event_name == 'workflow_dispatch' }}
           prerelease: false
           fail_on_unmatched_files: true

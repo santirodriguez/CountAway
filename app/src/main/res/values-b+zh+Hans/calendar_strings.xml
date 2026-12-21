@@ -1,0 +1,10 @@
+<resources>
+    <string name="month_list">列表</string>
+    <string name="month_calendar">日历</string>
+    <string name="month_previous">上个月</string>
+    <string name="month_next">下个月</string>
+    <string name="month_today">今天</string>
+    <string name="month_empty">当天没有事件</string>
+    <string name="month_count">事件数：%1$d</string>
+    <string name="month_series">重复</string>
+</resources>

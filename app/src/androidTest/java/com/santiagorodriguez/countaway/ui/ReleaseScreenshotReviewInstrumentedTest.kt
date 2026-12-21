@@ -48,7 +48,10 @@ import com.santiagorodriguez.countaway.widget.WidgetBackground
 import com.santiagorodriguez.countaway.widget.WidgetCustomization
 import com.santiagorodriguez.countaway.widget.WidgetDefaultsPreferences
 import com.santiagorodriguez.countaway.widget.WidgetEventSelection
-import com.santiagorodriguez.countaway.widget.WidgetPinSetupActivity
+import com.santiagorodriguez.countaway.widget.UpcomingPinActivity
+import com.santiagorodriguez.countaway.widget.UpcomingProvider
+import com.santiagorodriguez.countaway.widget.UpcomingRenderer
+import com.santiagorodriguez.countaway.widget.UpcomingStyle
 import com.santiagorodriguez.countaway.widget.WidgetPreferences
 import com.santiagorodriguez.countaway.widget.WidgetStyleSelection
 import java.io.File
@@ -66,7 +69,7 @@ import org.junit.runner.RunWith
 /**
  * Full-screen, unmodified Android UI screenshots for visual review only.
  * Uses the same six review roles across the store locales. Never changes Fastlane
- * assets; the sixth in-app widget preview remains an alternative, not a launcher.
+ * assets; slot six always comes from the native launcher.
  */
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)
@@ -183,13 +186,18 @@ class ReleaseScreenshotReviewInstrumentedTest {
             // Stable historical date used for a real count-up (not a countdown).
             val born = event("launcher-born", labels.born, LocalDate.of(1969, 12, 28), EventType.BIRTHDAY)
                 .copy(countMode = CountMode.COUNT_UP, eventTime = LocalTime.NOON, eventZone = zone)
-            val timed = event("launcher-time", labels.concert, today.plusDays(12), EventType.CONCERT)
+            val concertTitle = if (screenshotLocale == "es") "Concierto" else labels.concert
+            val timed = event("launcher-time", concertTitle, today.plusDays(8), EventType.CONCERT)
                 .copy(eventTime = LocalTime.of(18, 30), eventZone = ZoneId.of("Europe/Madrid"), repeatRule = RepeatRule.WEEKLY)
-            repository.save(listOf(day, weekend, born, timed))
+            val match = event("launcher-match", labels.match, CountdownTime.snapshot().today, EventType.EVENT)
+            val birthday = event("launcher-birthday", labels.birthday, today.plusDays(5), EventType.BIRTHDAY)
+            repository.save(listOf(day, weekend, born, timed, match, birthday))
             drain()
 
             shell("input keyevent KEYCODE_HOME")
-            SystemClock.sleep(1_000)
+            // Density changes can make Launcher3 migrate its grid. A foreground
+            // window alone does not mean the launcher has finished pruning old IDs.
+            SystemClock.sleep(5_000)
             verifiedLauncherPackage = instrumentation.uiAutomation.rootInActiveWindow
                 ?.packageName?.toString()
                 ?.takeIf { it in setOf("com.google.android.apps.nexuslauncher", "com.android.launcher3") }
@@ -199,8 +207,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
             }
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
-            val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes, day,
-                WidgetAppearance.DARK, WidgetBackground.MONOGRAM, false))
+            val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes) { activity ->
+                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.MONOGRAM))
+            })
             widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM, WidgetEventSelection.FIXED)
             com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(app, manager, dayId)
             val timeProvider = ComponentName(app, TimeWidgetProvider::class.java)
@@ -209,8 +218,9 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 Triple(weekend, TimeWidgetFormat.HOURS, WidgetBackground.SUNSET),
                 Triple(born, TimeWidgetFormat.FULL_COUNTER, WidgetBackground.FOREST),
             ).map { (sample, format, background) ->
-                val id = requireNotNull(requestLauncherWidget(timeProvider, notes, sample,
-                    WidgetAppearance.DARK, background, true)) { "Launcher did not bind ${format.key}" }
+                val id = requireNotNull(requestLauncherWidget(timeProvider, notes) {
+                    manager.requestPinAppWidget(timeProvider, null, null)
+                }) { "Launcher did not bind ${format.key}" }
                 val customization = if (format == TimeWidgetFormat.HOURS) {
                     WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false)
                 } else WidgetCustomization.DEFAULT
@@ -223,9 +233,22 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 notes += "widget_id=$id format=${format.key}"
                 id
             }
-            check(dayId in manager.getAppWidgetIds(classicProvider))
-            check(timedIds.all { it in manager.getAppWidgetIds(timeProvider) })
-            notes += "native_configuration_verified=true"
+            // Use the public pin flow and wait for its callback before capturing the launcher.
+            val provider = ComponentName(app, UpcomingProvider::class.java)
+            val style = UpcomingStyle(appearance = WidgetAppearance.LIGHT)
+            val document = (repository.loadResult() as CountdownLoadResult.Success).document
+            val upcomingId = requireNotNull(requestLauncherWidget(provider, notes) { activity ->
+                val preview = UpcomingRenderer(activity, AppWidgetManager.INVALID_APPWIDGET_ID,
+                    document, CountdownTime.snapshot(), style).render(280, 210)
+                WidgetPinning.requestUpcoming(activity, style, preview)
+            })
+            val deadline = SystemClock.elapsedRealtime() + 5_000L
+            while (UpcomingProvider.style(app, upcomingId) == null && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(100)
+            }
+            drain()
+            check(upcomingId in manager.getAppWidgetIds(provider) && UpcomingProvider.style(app, upcomingId) == style)
+            notes += "widget_id=$upcomingId format=upcoming"
             shell("input keyevent KEYCODE_HOME")
             SystemClock.sleep(1_800)
             val foreground = instrumentation.uiAutomation.rootInActiveWindow
@@ -235,6 +258,18 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 notes += "status=NOT_CAPTURED; reason=launcher_not_foreground"
                 return
             }
+            val missing = buildList {
+                if (dayId !in manager.getAppWidgetIds(classicProvider)) add(dayId)
+                val liveTimes = manager.getAppWidgetIds(timeProvider)
+                addAll(timedIds.filterNot { it in liveTimes })
+                if (upcomingId !in manager.getAppWidgetIds(provider)) add(upcomingId)
+            }
+            if (missing.isNotEmpty()) {
+                notes += "launcher_lost_bound_ids=${missing.joinToString(",")}"
+                notes += "status=NOT_CAPTURED; reason=launcher_lost_bound_ids"
+                return
+            }
+            notes += "native_configuration_verified=true"
             val launcherTree = instrumentation.uiAutomation.rootInActiveWindow
             val classicVisible = launcherTree?.findAccessibilityNodeInfosByText(day.title)
                 ?.any { it.isVisibleToUser } == true
@@ -254,7 +289,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
             capture("6-home-widgets")
             notes += "status=CAPTURED_REVIEW_ONLY; native_pin_and_widget_config=true"
             notes += "accessibility_observation=classic:$classicVisible,timed:$timedVisible"
-            notes += "required=human_pixel_review_for_all_four_widgets"
+            notes += "required=human_pixel_review_for_all_five_widgets"
         } catch (failure: Exception) {
             notes += "status=NOT_CAPTURED; reason=${failure.javaClass.simpleName}"
             notes += "detail=${failure.message.orEmpty().replace('\n', ' ').take(180)}"
@@ -280,8 +315,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
     private fun requestLauncherWidget(
         provider: ComponentName, notes: MutableList<String>,
-        event: CountdownEvent, appearance: WidgetAppearance,
-        background: WidgetBackground, timed: Boolean,
+        request: (MainActivity) -> Boolean,
     ): Int? {
         val manager = AppWidgetManager.getInstance(app)
         val existing = manager.getAppWidgetIds(provider).toSet()
@@ -289,13 +323,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
             drain()
             var requested = false
             scenario.onActivity { activity ->
-                requested = if (timed) {
-                    manager.requestPinAppWidget(provider, null, null)
-                } else {
-                    WidgetPinning.request(
-                        activity, event, WidgetStyleSelection(appearance, background),
-                    )
-                }
+                requested = request(activity)
             }
             notes += "pin_requested_${provider.shortClassName}=$requested"
             if (!requested) return null
@@ -305,12 +333,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
             )
             notes += "pin_approved_${provider.shortClassName}=$approved"
             if (!approved) return null
-            if (timed) {
-                // Launcher may add a placeholder before opening configuration.
-                notes += "time_requires_real_launcher_configuration=true"
-            } else {
-                notes += "classic_uses_product_pin_callback=true"
-            }
             // Keep the requesting activity alive until the asynchronous launcher bind completes.
             repeat(40) {
                 val added = manager.getAppWidgetIds(provider).firstOrNull { it !in existing }
@@ -406,7 +428,39 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
             prefs.edit().putString("theme", "LIGHT").commit()
-            captureHome("5-home-light", Configuration.UI_MODE_NIGHT_NO)
+            // Use the same local day as Home, even when the demo concert is in another zone.
+            val clock = CountdownTime.snapshot()
+            val localDay = clock.today
+            repository.save(listOf(
+                match.copy(date = localDay.minusWeeks(4), repeatRule = RepeatRule.WEEKLY),
+                concert.copy(date = localDay, eventZone = clock.zone, repeatRule = RepeatRule.NONE),
+                birthday.copy(date = localDay.withDayOfMonth(if (localDay.dayOfMonth == 8) 9 else 8)),
+                trip.copy(date = localDay.withDayOfMonth(if (localDay.dayOfMonth == 23) 24 else 23)),
+            ))
+            drain()
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    assertEquals(Configuration.UI_MODE_NIGHT_NO,
+                        activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                    assertTrue(activity.findViewById<View>(R.id.viewCalendar).performClick())
+                }
+                // Let the view switch animation and the agenda layout finish.
+                SystemClock.sleep(500)
+                drain()
+                scenario.onActivity { activity ->
+                    val agenda = activity.findViewById<ListView>(R.id.monthAgenda)
+                    assertTrue(agenda.isShown)
+                    assertEquals(2, agenda.count - agenda.headerViewsCount)
+                    for ((index, title) in listOf(labels.match, labels.concert).withIndex()) {
+                        val row = agenda.getChildAt(agenda.headerViewsCount + index) as TextView
+                        assertEquals(title, row.text.toString().substringBefore('\n'))
+                        assertEntirelyVisible(row, "Calendar event $index")
+                    }
+                    prepare(activity.window.decorView)
+                }
+                capture("5-calendar-light")
+            }
             prefs.edit().putString("theme", "DARK").commit()
 
             // The timed-event editor uses real release-candidate data and a
@@ -477,35 +531,45 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 capture("4-about")
             }
 
-            // The v1.2.4 third capture was the REAL pin-style chooser, not the
-            // home-screen widget selection list used in the previous attempt.
-            // Give the entire chooser room while preserving native 1080x1920 pixels.
-            shell("wm density 200")
+            // Increase native display density for the compact setup screen only.
+            shell("wm density 400")
             SystemClock.sleep(500)
-            ActivityScenario.launch<WidgetPinSetupActivity>(
-                Intent(app, WidgetPinSetupActivity::class.java)
-                    .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, trip.id)
+            val start = CountdownTime.snapshot().today
+            val upcoming = listOf(
+                match.copy(date = start),
+                concert.copy(date = start.plusDays(1), eventTime = null, eventZone = null, repeatRule = RepeatRule.NONE),
+                trip.copy(date = start.plusDays(5)),
+                birthday.copy(date = start.plusDays(12)),
+            )
+            repository.save(upcoming)
+            drain()
+            ActivityScenario.launch<UpcomingPinActivity>(
+                Intent(app, UpcomingPinActivity::class.java)
             ).use { scenario ->
                 drain()
+                SystemClock.sleep(500)
                 scenario.onActivity { activity ->
                     prepare(activity.window.decorView)
-                    activity.findViewById<ScrollView>(R.id.widgetPinSetupRoot).scrollTo(0, 0)
+                    val rows = activity.findViewById<ViewGroup>(R.id.upcomingRows)
+                    // The default 220 × 156 dp preview fits a heading and three events.
+                    // Keep the fourth fixture to verify overflow and chronological ordering.
+                    val visible = upcoming.take(3)
+                    assertEquals(1 + visible.size, rows.childCount)
+                    val heading = requireNotNull(rows.getChildAt(0).findViewById<TextView>(R.id.upcomingHeading))
+                    assertEquals(activity.getString(R.string.upcoming_name), heading.text.toString())
+                    visible.forEachIndexed { index, event ->
+                        val row = rows.getChildAt(index + 1)
+                        assertEquals(R.id.upcomingRow, row.id)
+                        assertTrue(row.height > 0 && row.bottom <= rows.height - rows.paddingBottom)
+                        assertEquals(event.title, row.findViewById<TextView>(R.id.upcomingTitle).text.toString())
+                        assertTrue(row.findViewById<TextView>(R.id.upcomingCount).text.isNotBlank())
+                    }
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetPreviewContainer), "Upcoming preview")
+                    val pin = activity.findViewById<Button>(R.id.widgetSaveButton)
+                    assertTrue(pin.isEnabled)
+                    assertEntirelyVisible(pin, "Upcoming pin action")
                 }
-                instrumentation.waitForIdleSync()
-                scenario.onActivity { activity ->
-                    assertTrue(activity.findViewById<View>(R.id.widgetCustomizeStyles).isShown)
-                    assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetCustomizeOptions).visibility)
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupEventTitle),
-                        "Classic widget event title")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupPreviewFrame),
-                        "Classic widget preview")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupAddButton),
-                        "Add widget action")
-                    assertEntirelyVisible(activity.findViewById(R.id.widgetPinSetupCancelButton),
-                        "Cancel action")
-                }
-                SystemClock.sleep(1_500)
-                capture("3-classic-widget-style")
+                capture("3-upcoming-setup")
             }
 
             shell("wm density 280")
@@ -554,7 +618,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                         assertEquals(labels.reading, title.text.toString())
                         assertEquals("30", goal.text.toString())
                         assertTrue(recording.isChecked)
-                        assertEquals(activity.getString(R.string.progress_toward_goal, 12, 30), current.text.toString())
+                        assertEquals(activity.resources.getQuantityString(R.plurals.progress_toward_goal, 30, 12, 30), current.text.toString())
                         assertTrue(details.text.endsWith(activity.getString(R.string.progress_left, daysLeft)))
                         assertEquals(30, meter.max)
                         assertEquals(12, meter.progress)
@@ -582,10 +646,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             reviewFile("REVIEW_ONLY.txt").writeText(
                 "versionName=$candidateVersion\nversionCode=$candidateVersionCode\n" +
-                "source=real Android API36 UI at 1080x1920, density=280 (chooser: 200)\n" +
+                "locale=$screenshotLocale\n" +
+                "source=real Android API36 UI at 1080x1920, density=280 (Upcoming setup: 400)\n" +
                 "status=UNAPPROVED; no cropping, editing, or pixel reconstruction\n" +
-                "slots=1 dark Home; 2 unsaved timed-event copy draft; 3 classic pin-style chooser; " +
-                "4 About; 5 light Progress; 6 native launcher from the launcher capture test\n" +
+                "slots=1 dark Home; 2 unsaved timed-event copy draft; 3 Upcoming setup; " +
+                "4 About; 5 light calendar and agenda; 6 native launcher from the launcher capture test\n" +
                 "No canonical Fastlane screenshot was replaced. Human review required.\n"
             )
             val geometryReport = reviewFile("VISIBILITY_FINDINGS.txt")
@@ -683,7 +748,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
             }
             // Preserve original failing evidence before enforcing color fidelity.
-            if (name == "3-classic-widget-style" || name == "4-about") {
+            if (name == "3-upcoming-setup" || name == "4-about") {
                 val actual = bitmap.getPixel(10, 700)
                 val expected = Color.rgb(6, 17, 38)
                 reviewFile("DARK_CAPTURE_BACKDROP.txt")

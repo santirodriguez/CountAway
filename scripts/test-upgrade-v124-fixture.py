@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-Python tests for schema-8 signed-upgrade evidence comparison."""
+"""Pure-Python tests for schema-8 and schema-9 signed-upgrade evidence comparison."""
 from __future__ import annotations
 
 import copy
@@ -68,6 +68,33 @@ class UpgradeV124FixtureTest(unittest.TestCase):
                                  capture_output=True, text=True)
         self.assertEqual(0, current.returncode, current.stderr)
         self.assertIn("predecessor=1.2.5", current.stdout)
+
+    def test_progress_upgrade_and_schema_isolation(self):
+        payload = fixture.expected_payload(9)
+        self.assertEqual(8, len(payload["events"]))
+        self.assertEqual({"none", "weekly", "monthly", "yearly"},
+                         {e["repeatRule"] for e in payload["events"]})
+        self.assertTrue(any(e["reminderKey"] != "off" for e in payload["events"]))
+        self.write_pair(payload, payload)
+        fixture.verify(self.before, self.after, 9)
+        with self.assertRaisesRegex(ValueError, "schema"):
+            fixture.verify(self.before, self.after, 8)
+        for field, value in (("goalDays", 364), ("recording", 1), ("history", [])):
+            changed = copy.deepcopy(payload)
+            changed["events"][-1]["progress"][field] = value
+            self.write_pair(payload, changed)
+            with self.assertRaisesRegex(ValueError, "altered stored values"):
+                fixture.verify(self.before, self.after, 9)
+
+    def test_schema9_cli(self):
+        generated = self.root / "progress.json"
+        subprocess.run([sys.executable, str(SCRIPT), "generate", str(generated),
+                        "--schema", "9"], check=True, capture_output=True)
+        self.assertEqual(fixture.expected_payload(9), json.loads(generated.read_text()))
+        result = subprocess.run([sys.executable, str(SCRIPT), "verify", str(generated),
+                                 str(generated), "--schema", "9", "--predecessor", "1.2.9"],
+                                check=True, capture_output=True, text=True)
+        self.assertIn("predecessor=1.2.9 schema=9 events=8", result.stdout)
 
     def test_identity_changes_fail_closed(self):
         for damage in ("missing", "different", "duplicated"):

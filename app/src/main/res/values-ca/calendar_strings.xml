@@ -1,0 +1,10 @@
+<resources>
+    <string name="month_list">Llista</string>
+    <string name="month_calendar">Calendari</string>
+    <string name="month_previous">Mes anterior</string>
+    <string name="month_next">Mes següent</string>
+    <string name="month_today">Avui</string>
+    <string name="month_empty">Cap esdeveniment aquest dia</string>
+    <string name="month_count">Esdeveniments: %1$d</string>
+    <string name="month_series">Es repeteix</string>
+</resources>

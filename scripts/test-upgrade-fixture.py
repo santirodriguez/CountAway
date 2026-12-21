@@ -232,6 +232,69 @@ tap_document_file CountAway-upgrade-v124.json
         self.assertEqual(1, state.get('file_taps'))
         self.assertIn(['shell', 'input', 'keyevent', 'KEYCODE_BACK'], state['commands'])
 
+    def test_signed_upgrade_keeps_two_independent_evidence_sets(self):
+        driver = self.source.split('          run_upgrade_case() {', 1)[1].split(
+            '          if [[ "${API_LEVEL}" == "33" ]]; then', 1)[0]
+        calls = [line.strip() for line in self.source.splitlines()
+                 if line.strip().startswith('run_upgrade_case ')]
+        self.assertEqual(['run_upgrade_case 9', 'run_upgrade_case 8'], calls)
+        harness = r"""
+set -euo pipefail
+mkdir -p candidate acceptance-evidence
+API_LEVEL=33
+RUNNER_TEMP=.
+PREVIOUS_PUBLIC_VERSION=1.2.9
+PREVIOUS_PUBLIC_VERSION_CODE=18
+VERSION=1.3.0
+VERSION_CODE=19
+PACKAGE_ID=app
+PREVIOUS_APK=old.apk
+CANDIDATE_APK=new.apk
+UPGRADE_PROBE_TITLE=Probe
+echo 'print("42 42")' > countaway-ui.py
+adb() {
+    case "$1 $2" in
+        "install old.apk") test ! -e installed && echo old > installed ;;
+        "install -r") test "$(cat installed)" = old && echo new > installed ;;
+        "shell dumpsys")
+            if [[ "$(cat installed)" == old ]]; then
+                echo 'versionName=1.2.9 versionCode=18'
+            else
+                echo 'versionName=1.3.0 versionCode=19'
+            fi ;;
+        "shell pidof") echo 4242 ;;
+        "uninstall app") rm installed ;;
+    esac
+}
+for name in tap_resource replace_fixture_title tap_fixture_save wait_for_text tap_document_file dump_ui await_backup_idle tap_predecessor_about; do
+    eval "$name() { :; }"
+done
+export_upgrade_snapshot() {
+    local out="acceptance-evidence/upgrade-$1-data-api-33.json"
+    cp "candidate/$document" "$out"
+    if [[ "$1" == after && "$schema" == "$DAMAGE" ]]; then echo '{}' > "$out"; fi
+}
+run_upgrade_case() {
+""" + driver + '\n'.join(calls)
+        for damage in ('none', '9', '8'):
+            with self.subTest(damage=damage), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / 'scripts').symlink_to(ROOT / 'scripts', target_is_directory=True)
+                result = subprocess.run(['bash', '-c', harness], cwd=root, capture_output=True,
+                                        text=True, env={**os.environ, 'DAMAGE': damage})
+                if damage != 'none':
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertIn('upgrade_fixture=BLOCKED', result.stderr)
+                    if damage == '9':
+                        self.assertNotIn('Checking public upgrade with schema 8', result.stdout)
+                    continue
+                self.assertEqual(0, result.returncode, result.stderr)
+                for version in (8, 9):
+                    evidence = root / 'acceptance-evidence' / f'schema-{version}'
+                    for stage in ('before', 'after'):
+                        data = json.loads((evidence / f'upgrade-{stage}-data-api-33.json').read_text())
+                        self.assertEqual(version, data['schemaVersion'])
+
     def test_signed_upgrade_still_requires_version_and_exact_data_verification(self):
         after_install = self.source.split('            adb install -r "${CANDIDATE_APK}"', 1)[1]
         self.assertIn('tap_predecessor_about "acceptance-evidence/upgrade-created-api-${API_LEVEL}.xml"', after_install)

@@ -1,0 +1,10 @@
+<resources>
+    <string name="upcoming_name">Upcoming</string>
+    <string name="upcoming_description">Show several upcoming countdowns</string>
+    <string name="upcoming_missing">Choose another tag</string>
+    <string name="upcoming_filtered">No upcoming countdowns for this filter</string>
+    <string name="upcoming_small">Enlarge this widget</string>
+    <string name="upcoming_all">All countdowns</string>
+    <string name="upcoming_pin">Add Upcoming</string>
+    <string name="upcoming_fallback">Add Upcoming from your launcher’s widget picker.</string>
+</resources>

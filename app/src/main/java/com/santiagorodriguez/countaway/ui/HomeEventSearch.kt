@@ -10,11 +10,21 @@ internal object HomeEventSearch {
 
     fun tokens(query: String): List<String> = normalize(query).split(spaces).filter(String::isNotEmpty)
 
-    fun filter(events: List<CountdownEvent>, tokens: List<String>): List<CountdownEvent> {
-        if (tokens.isEmpty()) return events
-        return events.filter { event ->
+    const val UNTAGGED = ":untagged"
+
+    fun filter(
+        events: List<CountdownEvent>, tokens: List<String>,
+        tags: Map<String, String> = emptyMap(), selected: String? = null, archive: Boolean = false,
+    ): List<CountdownEvent> {
+        if (tokens.isEmpty() && selected == null && !archive && events.none { it.archived }) return events
+        val names = if (tokens.isEmpty()) emptyMap() else tags.mapValues { normalize(it.value) }
+        return events.filter match@{ event ->
+            if (event.archived != archive) return@match false
+            if (selected == UNTAGGED && event.tagIds.isNotEmpty()) return@match false
+            if (selected != null && selected != UNTAGGED && selected !in event.tagIds) return@match false
+            if (tokens.isEmpty()) return@match true
             val title = normalize(event.title)
-            tokens.all { title.contains(it) }
+            tokens.all { token -> title.contains(token) || event.tagIds.any { names[it]?.contains(token) == true } }
         }
     }
 

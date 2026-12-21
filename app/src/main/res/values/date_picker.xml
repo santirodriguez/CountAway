@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keep the native calendar and year list, with a surface sized to the calendar. -->
+    <style name="Theme.CountAway.EditorDate" parent="@style/Theme.CountAway.Dialog.Alert">
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:colorPrimary">@color/editor_date_header</item>
+        <item name="android:datePickerStyle">@style/Widget.CountAway.EditorDate</item>
+    </style>
+
+    <color name="editor_date_header">#0B6265</color>
+
+    <style name="Widget.CountAway.EditorDate" parent="@android:style/Widget.Material.DatePicker">
+        <item name="android:headerBackground">@drawable/editor_date_header</item>
+        <item name="android:headerMonthTextAppearance">@style/TextAppearance.CountAway.EditorDate</item>
+    </style>
+
+    <style name="TextAppearance.CountAway.EditorDate" parent="@android:style/TextAppearance.Material">
+        <item name="android:textColor">@color/editor_date_text</item>
+    </style>
+</resources>

@@ -28,11 +28,14 @@ internal sealed interface WidgetRenderData {
 
     companion object {
         fun from(loadResult: CountdownLoadResult, today: LocalDate): WidgetRenderData =
+            from(loadResult, today.atStartOfDay(java.time.ZoneOffset.UTC))
+
+        fun from(loadResult: CountdownLoadResult, now: java.time.ZonedDateTime): WidgetRenderData =
             when (loadResult) {
                 is CountdownLoadResult.Failure -> Failure(loadResult.problem)
                 is CountdownLoadResult.Success -> Ready(
                     eventsById = loadResult.events.associateBy(CountdownEvent::id),
-                    nextEvent = WidgetEventResolver.resolveNext(loadResult.events, today),
+                    nextEvent = WidgetEventResolver.resolveNext(loadResult.events, now),
                 )
             }
     }

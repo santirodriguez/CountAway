@@ -1,0 +1,13 @@
+<resources>
+    <string name="home_widgets">Widgets</string>
+    <string name="home_widget_single">Single event</string>
+    <string name="home_widget_single_hint">Choose an event and customize its counter</string>
+    <string name="home_widget_list_hint">Show a list of upcoming countdowns</string>
+    <string name="upcoming_layout">Layout</string>
+    <string name="upcoming_capsules">Capsules</string>
+    <string name="upcoming_agenda">Agenda</string>
+    <string name="upcoming_essential">Essential</string>
+    <string name="upcoming_header">Show header</string>
+    <string name="upcoming_date">Show date</string>
+    <string name="upcoming_comfortable">Comfortable spacing</string>
+</resources>

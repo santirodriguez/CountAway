@@ -1,6 +1,6 @@
 # CountAway Privacy Policy
 
-**Last updated:** December 3, 2026
+**Last updated:** December 14, 2026
 
 CountAway is developed by Santiago Rodriguez. The localized app names **Ya Estamos** (Spanish), **Ja Queda Poc** (Catalan), **光阴计** (Simplified Chinese), and **時かぞえ** (Japanese) refer to the same CountAway application and are covered by this policy.
 
@@ -21,6 +21,8 @@ Reminders and widget refreshes are scheduled and processed locally by Android.
 ### Backups and imports
 
 Manual export and import happen only when you start them. Automatic event backups are off until you opt in. If enabled, CountAway saves plain, unencrypted JSON files in Downloads/CountAway (Android 10+) or a folder you select using Android's document picker; earlier Android versions require folder selection. The files contain events and their details, not widget placement or general app settings. Anyone with access to that location may read event titles and dates.
+
+Manual exports and automatic backups are both unencrypted. They include personal notes, the tag catalog with colors and assignments, and archived events. Notes stay out of shared cards, notifications and home-screen widgets.
 
 CountAway verifies new copies, aims to retain seven distinct verified snapshots in the active destination, and requests later backups on a best-effort schedule without an exact-time guarantee. Disabling backups or changing folders leaves existing files in place. A provider may prevent safe automatic cleanup, in which case older copies remain until you remove them. A cloud or third-party document provider may sync the files independently under its own terms; CountAway itself never uploads them.
 
@@ -77,6 +79,8 @@ Los recordatorios y las actualizaciones de widgets se programan y procesan local
 
 Las exportaciones e importaciones manuales solo se realizan cuando vos las iniciás. Las copias automáticas de eventos están desactivadas hasta que las habilitás. Si las activás, CountAway guarda archivos JSON sin cifrar en Descargas/CountAway (Android 10 o superior) o en una carpeta que elijas con el selector de Android; en versiones anteriores necesitás elegir una carpeta. Contienen tus eventos y sus datos, pero no la ubicación de los widgets ni los ajustes generales. Quien tenga acceso a esos archivos puede leer títulos y fechas.
 
+Tanto las exportaciones manuales como las copias automáticas son archivos sin cifrar. Incluyen las notas personales, las etiquetas con sus colores y asignaciones, y los eventos archivados. Las notas quedan fuera de las tarjetas compartidas, las notificaciones y los widgets.
+
 CountAway verifica cada copia nueva, procura conservar siete copias distintas verificadas en el destino activo y programa nuevas copias sin garantizar una hora exacta. Desactivar las copias o cambiar de carpeta no borra los archivos anteriores. Si el proveedor impide eliminarlos de forma segura, pueden quedar copias viejas hasta que las borres manualmente. Un proveedor externo o en la nube puede sincronizar esos archivos por su cuenta; CountAway no los sube.
 
 ### Compartir
@@ -132,6 +136,8 @@ Els recordatoris i les actualitzacions dels ginys es programen i es processen lo
 
 L'exportació i la importació manuals només es fan quan tu les inicies. Les còpies automàtiques dels esdeveniments estan desactivades fins que les habilites. Si les actives, CountAway desa fitxers JSON sense xifrar a Baixades/CountAway (Android 10 o superior) o a una carpeta triada amb el selector de documents d'Android; les versions anteriors requereixen triar una carpeta. Contenen els esdeveniments i les seves dades, però no la disposició dels ginys ni els ajustos generals. Qui tingui accés als fitxers pot llegir-ne els títols i les dates.
 
+Tant les exportacions manuals com les còpies automàtiques són fitxers sense xifrar. Inclouen les notes personals, les etiquetes amb els colors i les assignacions i els esdeveniments arxivats. Les notes no es mostren a les targetes compartides, les notificacions ni els ginys.
+
 CountAway verifica les còpies noves, procura conservar set còpies diferents verificades a la destinació activa i en programa de noves sense garantir una hora exacta. Desactivar les còpies o canviar de carpeta no elimina els fitxers anteriors. Si el proveïdor n'impedeix l'eliminació segura, les còpies antigues es conserven fins que les esborris manualment. Un proveïdor extern o al núvol pot sincronitzar aquests fitxers pel seu compte; CountAway no els puja.
 
 ### Compartir
@@ -183,6 +189,8 @@ support@cajapersonal.org
 
 你可以手动导出或导入事件。自动备份默认关闭。启用后，Android 10 及以上版本默认将未加密的 JSON 文件保存在 Downloads/CountAway，也可选择其他文件夹。Android 8 和 9 需要你选择文件夹。备份包含事件、目标和已有的重置记录，不包含小组件位置或应用通用设置。能访问文件的人也能读取其中的数据。
 
+手动导出和自动备份的文件均未加密，包含个人备注、标签及其颜色、事件与标签的关联和已归档的事件。个人备注不会显示在分享卡片、通知或主屏幕小组件中。
+
 应用会验证新备份，并在能安全清理旧文件时尽量保留七份不同的已验证副本。Android 决定实际运行时间，备份不保证在固定时间完成。关闭自动备份或更改文件夹不会删除已有文件。若文件服务无法安全删除旧副本，你仍可手动清理。外部文件服务可能按自己的规则同步文件，光阴计本身不会上传。
 
 ### 分享和外部链接
@@ -214,6 +222,8 @@ support@cajapersonal.org
 ### バックアップと読み込み
 
 イベントは手動で書き出したり読み込んだりできます。自動バックアップは初期状態ではオフです。オンにすると、Android 10 以降では既定で Downloads/CountAway に、または自分で選んだフォルダに、暗号化されていない JSON ファイルを保存します。Android 8・9 ではフォルダを選ぶ必要があります。バックアップにはイベント、目標、保存済みのリセット履歴が含まれます。ウィジェットの配置やアプリ全体の設定は含まれません。ファイルにアクセスできる人は内容を読むことができます。
+
+手動で書き出したファイルも自動バックアップも暗号化されません。個人用メモ、タグの一覧と色、予定へのタグの割り当て、アーカイブした予定も含まれます。メモは共有カード、通知、ホーム画面のウィジェットには表示されません。
 
 新しいバックアップは検証され、安全に整理できる場合は、検証済みの異なるコピーを最大7件保持します。実行時刻は Android が決めます。オフにしたりフォルダを変更したりしても、既存のファイルは残ります。古いファイルを安全に自動削除できない場合は、手動で削除できます。外部のドキュメントプロバイダが独自に同期することがありますが、時かぞえがファイルをアップロードすることはありません。
 

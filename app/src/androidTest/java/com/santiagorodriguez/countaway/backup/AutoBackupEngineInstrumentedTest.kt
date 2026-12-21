@@ -15,6 +15,8 @@ import com.santiagorodriguez.countaway.data.CountdownMutationResult
 import com.santiagorodriguez.countaway.data.CountdownMutations
 import com.santiagorodriguez.countaway.data.EventRevision
 import com.santiagorodriguez.countaway.data.CountdownStorageCodec
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
 import com.santiagorodriguez.countaway.model.CountMode
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.EventType
@@ -256,7 +258,7 @@ class AutoBackupEngineInstrumentedTest {
         val snapshot = CountdownImportSnapshot.create(context)
         try {
             snapshot.write(resetPayload)
-            mutations.applyImport(snapshot)
+            mutations.applyImport(snapshot, repository.importBaseline().revision)
         } finally {
             snapshot.clear()
         }
@@ -278,9 +280,35 @@ class AutoBackupEngineInstrumentedTest {
         assertEquals(sample.createdAt, reset.createdAt)
     }
 
+    @SdkSuppress(minSdkVersion = 29)
+    @Test fun colorOnlyChangeCreatesVerifiedRestorableSnapshot() = isolated { owned ->
+        val tag = EventTag("t", "Travel", "#013BCD")
+        val item = sample.copy(tagIds = setOf(tag.id), note = "Private 🌎", archived = true)
+        val initial = CountdownDocument(listOf(item), listOf(tag))
+        repository.importPayload(CountdownStorageCodec.encode(initial))
+        val target = AutoBackupStore.Destination(AutoBackupStore.Kind.DEFAULT_DOWNLOADS)
+        assertTrue(AutoBackupEngine.enable(context, target).created)
+        owned += AutoBackupStore.read(context).owned.map { it.uri }
+        val updated = initial.copy(tags = listOf(tag.copy(color = "#DD9988")))
+        assertEquals(CountdownMutationResult.APPLIED,
+            CountdownMutations(context).replaceCatalog(initial, updated.tags))
+        val pending = AutoBackupStore.read(context)
+        assertTrue(pending.dirtyRevision > pending.savedRevision)
+        assertTrue(AutoBackupEngine.backupNow(context).created)
+        val copies = AutoBackupStore.read(context).owned
+        owned += copies.map { it.uri }
+        val copy = copies.last()
+        val uri = Uri.parse(copy.uri)
+        assertTrue(AutoBackupFiles.verify(context, uri, copy.sha256))
+        val payload = context.contentResolver.openInputStream(uri)!!.use(CountdownStorageCodec::readUtf8Payload)
+        repository.importPayload(CountdownStorageCodec.encode(emptyList()))
+        repository.importPayload(payload)
+        assertEquals(updated, (repository.loadResult() as CountdownLoadResult.Success).document)
+    }
+
     private fun isolated(test: (MutableSet<String>) -> Unit) {
         val originalState = prefs.getString("configuration_v1", null)
-        val originalEvents = (repository.loadResult() as CountdownLoadResult.Success).events
+        val originalPayload = repository.exportPayload()
         val created = mutableSetOf<String>()
         try {
             AutoBackupScheduler.cancel(context)
@@ -289,7 +317,7 @@ class AutoBackupEngineInstrumentedTest {
         } finally {
             AutoBackupScheduler.cancel(context)
             created.forEach { runCatching { context.contentResolver.delete(Uri.parse(it), null, null) } }
-            repository.save(originalEvents)
+            repository.importPayload(originalPayload)
             val edit = prefs.edit()
             if (originalState == null) edit.remove("configuration_v1")
             else edit.putString("configuration_v1", originalState)
