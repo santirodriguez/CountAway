@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-Python tests for schema-8 and schema-9 signed-upgrade evidence comparison."""
+"""Pure-Python tests for schema-8 through schema-10 signed-upgrade evidence comparison."""
 from __future__ import annotations
 
 import copy
@@ -95,6 +95,26 @@ class UpgradeV124FixtureTest(unittest.TestCase):
                                  str(generated), "--schema", "9", "--predecessor", "1.2.9"],
                                 check=True, capture_output=True, text=True)
         self.assertIn("predecessor=1.2.9 schema=9 events=8", result.stdout)
+
+    def test_schema10_catalog_and_organization_survive_both_exports(self):
+        original = fixture.expected_payload(10)
+        self.write_pair(original, original)
+        fixture.verify(self.before, self.after, 10)
+        for mutate in (
+            lambda doc: doc.pop("tags"),
+            lambda doc: doc["tags"].pop(),
+            lambda doc: doc["tags"][0].update(color="#FFFFFF"),
+            lambda doc: doc["events"][0].pop("note"),
+            lambda doc: doc["events"][0].update(tagIds=["family"]),
+            lambda doc: doc["events"][4].pop("skippedReminderDate"),
+            lambda doc: doc["events"][6].update(archived=1),
+        ):
+            changed = copy.deepcopy(original)
+            mutate(changed)
+            for pair in ((changed, original), (original, changed), (changed, changed)):
+                self.write_pair(*pair)
+                with self.assertRaises(ValueError):
+                    fixture.verify(self.before, self.after, 10)
 
     def test_identity_changes_fail_closed(self):
         for damage in ("missing", "different", "duplicated"):

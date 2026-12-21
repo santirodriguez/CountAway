@@ -181,7 +181,7 @@
     <string name="auto_backup_settings_failed">Hay un problema con la configuración. No se borraron los archivos existentes.</string>
     <string name="auto_backup_cleanup_warning">No se pudieron eliminar algunas copias antiguas de forma segura. Las verificadas siguen disponibles.</string>
     <string name="auto_backup_schedule_warning">Android no pudo programar las copias. Usá «Crear copia ahora» y volvé a intentar.</string>
-    <string name="auto_backup_privacy">Las copias son archivos JSON sin cifrar que contienen tus eventos, no widgets ni ajustes. Mantené privada la carpeta. CountAway no accede a Internet; un proveedor externo puede sincronizar archivos por su cuenta. Android decide cuándo ejecutar tareas en segundo plano, sin garantizar una hora diaria. Restaurá desde «Importar copia» en Acerca de. Desactivarlas no borra archivos.</string>
+    <string name="auto_backup_privacy">Las copias son archivos JSON sin cifrar que incluyen eventos activos y archivados, notas y etiquetas, no widgets ni ajustes. Mantené privada la carpeta. CountAway no accede a Internet; un proveedor externo puede sincronizar archivos por su cuenta. Android decide cuándo ejecutar tareas en segundo plano, sin garantizar una hora diaria. Restaurá desde «Importar copia» en Acerca de. Desactivarlas no borra archivos.</string>
     <string name="auto_backup_legacy_title">Elegí una carpeta</string>
     <string name="auto_backup_legacy_message">En Android 8 o 9, elegí o creá una carpeta CountAway, preferentemente en Descargas. Así evitamos permisos generales de almacenamiento.</string>
     <string name="auto_backup_chosen_folder">Carpeta elegida</string>

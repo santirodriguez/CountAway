@@ -8,7 +8,7 @@
     <string name="about_stop_checking">もうカレンダーを何度も見なくて大丈夫</string>
     <string name="about_stop_checking_note">そのためのアプリです。</string>
     <string name="about_widget_pin_unavailable">ホーム画面からウィジェットを追加してください。</string>
-    <string name="backup_description_compact">書き出して、必要なときに復元。これで未来の自分も安心です。</string>
+    <string name="backup_description_compact">暗号化されていない JSON にメモ、タグ、アーカイブ済みのイベントも含まれます。</string>
     <string name="backup_export_short">書き出す</string>
     <string name="backup_import_short">読み込む</string>
     <string name="about_support_project">プロジェクトを応援</string>
@@ -163,8 +163,8 @@
     <string name="external_action_unavailable">この操作に対応するアプリがありません。</string>
     <string name="backup_provider_unavailable">利用できるドキュメントプロバイダがありません。</string>
     <string name="share_unavailable">このカウントダウンを共有できるアプリがありません。</string>
-    <string name="backup_import_confirm_details">読み込むイベント：%1$d 件\n保存済みのイベント：%2$d 件\n\n現在のイベントはすべて置き換わります。ウィジェットの配置は復元されません。</string>
-    <string name="backup_import_confirm_details_unknown">読み込むイベント：%1$d 件\n現在保存されているイベントの件数を確認できませんでした。\n\n現在のイベントはすべて置き換わります。ウィジェットの配置は復元されません。</string>
+    <string name="backup_import_confirm_details">読み込むイベント：%1$d 件\n保存済みのイベント：%2$d 件\n\nアーカイブ済みを含むすべてのイベント、メモ、未使用のタグを含むすべてのタグが置き換わります。ウィジェットの配置は復元されません。</string>
+    <string name="backup_import_confirm_details_unknown">読み込むイベント：%1$d 件\n現在保存されているイベントの件数を確認できませんでした。\n\nアーカイブ済みを含むすべてのイベント、メモ、未使用のタグを含むすべてのタグが置き換わります。ウィジェットの配置は復元されません。</string>
     <string name="backup_export_current_first">先に現在のイベントを書き出す</string>
     <string name="field_repeat">繰り返し</string>
     <string name="repeat_never">繰り返さない</string>
@@ -344,7 +344,7 @@
     <string name="auto_backup_settings_failed">バックアップ設定を確認してください。既存のファイルは削除されていません。</string>
     <string name="auto_backup_cleanup_warning">一部の古いバックアップを安全に削除できませんでした。検証済みのバックアップは引き続き使えます。</string>
     <string name="auto_backup_schedule_warning">Android で自動バックアップを予約できませんでした。「今すぐバックアップ」で手動保存できます。</string>
-    <string name="auto_backup_privacy">バックアップは暗号化されていない JSON ファイルです。イベントは含まれますが、ウィジェットやアプリ設定は含まれません。フォルダは他の人から見られない場所に保管してください。時かぞえはインターネットに接続しませんが、外部プロバイダが独自に同期することがあります。バックグラウンドの実行時刻は Android が決めるため、毎日同じ時刻に動くとは限りません。復元するには「このアプリについて」で「バックアップを読み込む」を選びます。オフにしても保存済みのファイルは残ります。</string>
+    <string name="auto_backup_privacy">バックアップは暗号化されていない JSON ファイルです。イベント、メモ、タグ、アーカイブ済みのイベントが含まれますが、ウィジェットやアプリ設定は含まれません。フォルダは他の人から見られない場所に保管してください。時かぞえはインターネットに接続しませんが、外部プロバイダが独自に同期することがあります。バックグラウンドの実行時刻は Android が決めるため、毎日同じ時刻に動くとは限りません。復元するには「このアプリについて」で「バックアップを読み込む」を選びます。オフにしても保存済みのファイルは残ります。</string>
     <string name="auto_backup_legacy_title">バックアップ先を選択</string>
     <string name="auto_backup_legacy_message">Android 8 または 9 では、CountAway フォルダを選ぶか作成してください。Downloads 内がおすすめです。端末ストレージ全体へのアクセスを許可する必要はありません。</string>
     <string name="auto_backup_chosen_folder">選択したフォルダ</string>

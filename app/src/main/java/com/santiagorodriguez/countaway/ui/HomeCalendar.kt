@@ -39,8 +39,6 @@ internal class HomeCalendar(
     private val context = list.context
     private val locale = context.resources.configuration.locales[0]
     private val full = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
-    private val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-    private val originalTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale)
     private var today = CountdownTime.snapshot().today
     var date = state?.getString("calendar_day")?.let { LocalDate.parse(it) } ?: boundedToday()
         private set
@@ -304,8 +302,10 @@ internal class HomeCalendar(
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val item = getItem(position)
             val event = item.event
-            val details = listOfNotNull(item.local?.format(clock),
-                item.original?.takeIf { it.zone != zone }?.let { it.format(originalTime) + " " + it.zone.id },
+            val details = listOfNotNull(item.local?.let { EventTimeText.agendaClock(context, it) },
+                item.original?.takeIf { it.zone != zone }?.let {
+                    EventTimeText.agendaDateTime(context, it) + " " + it.zone.id
+                },
                 context.getString(EventTypePresentation.labelRes(event.type)),
                 context.getString(R.string.month_series).takeIf { event.repeatRule != RepeatRule.NONE })
             val title = EventTransport.preview(event.title)

@@ -11,7 +11,7 @@
     <string name="about_stop_checking">Stop checking the calendar</string>
     <string name="about_stop_checking_note">That\'s kind of the point.</string>
     <string name="about_widget_pin_unavailable">Add the widget from your home screen instead.</string>
-    <string name="backup_description_compact">Export. Restore. Future crisis avoided.</string>
+    <string name="backup_description_compact">Unencrypted JSON includes notes, tags and archived events.</string>
     <string name="backup_export_short">Export</string>
     <string name="backup_import_short">Import</string>
     <string name="about_support_project">Support the project</string>

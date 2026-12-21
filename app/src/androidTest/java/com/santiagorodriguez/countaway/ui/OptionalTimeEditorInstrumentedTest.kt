@@ -57,8 +57,10 @@ class OptionalTimeEditorInstrumentedTest {
             }
             var offeredTime: LocalTime? = null
             var pickerFocusBeforeConfirm = ""
+            lateinit var dialogRoot: View
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
+                dialogRoot = picker.rootView
                 offeredTime = LocalTime.of(picker.hour, picker.minute)
                 assertTrue("A new native picker must expose a valid initial time",
                     picker.validateInput())
@@ -67,8 +69,10 @@ class OptionalTimeEditorInstrumentedTest {
                     "focused=${focused?.javaClass?.simpleName}; shown=${focused?.isShown}"
             }
             val expectedTime = requireNotNull(offeredTime)
-            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(readyTap("time-confirm"))
             scenario.onActivity { activity ->
+                android.util.Log.i("CountAwayDialogTest", "time result: dialogAttached=${dialogRoot.isAttachedToWindow} " +
+                    "editorFocus=${activity.hasWindowFocus()} removeVisible=${activity.findViewById<View>(R.id.removeTimeButton).isShown}")
                 assertEditorTime(activity, expectedTime, "after dialog confirmation ($pickerFocusBeforeConfirm)")
             }
             scenario.recreate()
@@ -86,8 +90,7 @@ class OptionalTimeEditorInstrumentedTest {
 
     @Test fun midnightAndNoonRemainsConfirmableInNativeTimePicker() = isolated {
         val base = fixture().copy(eventZone = ZoneId.of("America/Argentina/Buenos_Aires"))
-        for (hour in listOf(0, 12)) {
-            val selected = LocalTime.of(hour, 20)
+        for (selected in listOf(LocalTime.of(0, 5), LocalTime.of(0, 20), LocalTime.NOON, LocalTime.of(12, 20))) {
             val event = base.copy(eventTime = selected)
             repository.save(original() + event)
             ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
@@ -98,8 +101,8 @@ class OptionalTimeEditorInstrumentedTest {
                 onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, error ->
                     if (error != null) throw error
                     val picker = view as TimePicker
-                    assertEquals("Initial native hour", hour, picker.hour)
-                    assertEquals("Initial native minute", 20, picker.minute)
+                    assertEquals("Initial native hour", selected.hour, picker.hour)
+                    assertEquals("Initial native minute", selected.minute, picker.minute)
                     assertTrue("Native time should validate when no edits were entered", picker.validateInput())
                 }
                 onView(withId(android.R.id.button1)).inRoot(isDialog()).check { view, error ->
@@ -107,7 +110,7 @@ class OptionalTimeEditorInstrumentedTest {
                     assertTrue("A valid initial time must permit confirmation", view.isEnabled)
                 }.perform(click())
                 scenario.onActivity { activity ->
-                    assertEditorTime(activity, selected, "after native confirmation at $hour:20")
+                    assertEditorTime(activity, selected, "after native confirmation at $selected")
                 }
             }
         }
@@ -213,6 +216,21 @@ class OptionalTimeEditorInstrumentedTest {
             drain()
             assertEquals(event.copy(eventTime = LocalTime.of(18, 47)),
                 events().single { it.id == event.id })
+        }
+    }
+
+    @Test fun cancellingAnIncompleteMinuteKeepsTheSavedTime() = isolated {
+        val event = fixture().copy(eventTime = LocalTime.of(18, 30), eventZone = ZoneId.of("Asia/Tokyo"))
+        repository.save(original() + event)
+        ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
+            drain()
+            scenario.onActivity { it.findViewById<Button>(R.id.timeButton).performClick() }
+            openNativeTimeFields()
+            onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
+                .perform(click(), clearText()).check(matches(withText("")))
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(readyTap("time-cancel"))
+            scenario.onActivity { assertEditorTime(it, requireNotNull(event.eventTime), "after cancel") }
+            assertEquals(event, events().single { it.id == event.id })
         }
     }
 

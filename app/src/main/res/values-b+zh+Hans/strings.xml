@@ -8,7 +8,7 @@
     <string name="about_stop_checking">不用再翻日历</string>
     <string name="about_stop_checking_note">这正是它的用处。</string>
     <string name="about_widget_pin_unavailable">请从主屏幕添加小组件。</string>
-    <string name="backup_description_compact">导出备份，需要时恢复。以后少操一份心。</string>
+    <string name="backup_description_compact">未加密的 JSON 文件包含备注、标签和已归档的事件。</string>
     <string name="backup_export_short">导出</string>
     <string name="backup_import_short">导入</string>
     <string name="about_support_project">支持项目</string>
@@ -163,8 +163,8 @@
     <string name="external_action_unavailable">没有应用能执行此操作。</string>
     <string name="backup_provider_unavailable">没有可用的文件服务。</string>
     <string name="share_unavailable">没有应用可以分享此倒计时。</string>
-    <string name="backup_import_confirm_details">将导入 %1$d 个事件\n当前保存了 %2$d 个事件\n\n当前的所有事件都会被替换，小组件的位置不会恢复。</string>
-    <string name="backup_import_confirm_details_unknown">将导入 %1$d 个事件\n无法读取当前已保存的事件数量。\n\n当前的所有事件都会被替换，小组件的位置不会恢复。</string>
+    <string name="backup_import_confirm_details">将导入 %1$d 个事件\n当前保存了 %2$d 个事件\n\n所有事件（包括已归档的事件）、备注和全部标签（包括未使用的标签）都会被替换。小组件的位置不会恢复。</string>
+    <string name="backup_import_confirm_details_unknown">将导入 %1$d 个事件\n无法读取当前已保存的事件数量。\n\n所有事件（包括已归档的事件）、备注和全部标签（包括未使用的标签）都会被替换。小组件的位置不会恢复。</string>
     <string name="backup_export_current_first">先导出当前事件</string>
     <string name="field_repeat">重复</string>
     <string name="repeat_never">不重复</string>
@@ -344,7 +344,7 @@
     <string name="auto_backup_settings_failed">请检查备份设置。已有文件未被删除。</string>
     <string name="auto_backup_cleanup_warning">有些旧备份无法安全删除。已验证的备份仍可使用。</string>
     <string name="auto_backup_schedule_warning">Android 无法安排自动备份。你可以用“立即备份”手动保存一份。</string>
-    <string name="auto_backup_privacy">备份是未加密的 JSON 文件，只包含事件，不包含小组件或应用设置。请妥善保管备份文件夹。光阴计不会访问网络，但外部文件服务可能会自行同步。后台运行时间由 Android 决定，每天的备份时间并不固定。要恢复，请在“关于”中选择“导入备份”。关闭自动备份不会删除已保存的文件。</string>
+    <string name="auto_backup_privacy">备份是未加密的 JSON 文件，包含事件、备注、标签和已归档的事件，不包含小组件或应用设置。请妥善保管备份文件夹。光阴计不会访问网络，但外部文件服务可能会自行同步。后台运行时间由 Android 决定，每天的备份时间并不固定。要恢复，请在“关于”中选择“导入备份”。关闭自动备份不会删除已保存的文件。</string>
     <string name="auto_backup_legacy_title">选择备份文件夹</string>
     <string name="auto_backup_legacy_message">在 Android 8 或 9 上，请选择或创建一个 CountAway 文件夹，建议放在 Downloads 中。这样就无需授予整个存储空间的访问权限。</string>
     <string name="auto_backup_chosen_folder">已选文件夹</string>
