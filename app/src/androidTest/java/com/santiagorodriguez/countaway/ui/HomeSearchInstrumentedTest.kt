@@ -129,6 +129,41 @@ class HomeSearchInstrumentedTest {
         }
     }
 
+    @Test fun calendarFeedbackDistinguishesAdjacentDatesAndKeepsSelection() {
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            val list = ListView(context)
+            val date = LocalDate.of(2026, 12, 15)
+            val state = android.os.Bundle().apply { putString("calendar_day", date.toString()) }
+            val calendar = HomeCalendar(list, state, {}, {})
+            var opened = false
+            val root = list.adapter.getView(0, null, list)
+            fun find(label: String, view: View = root): TextView? {
+                if (view is TextView && view.text.toString() == label) return view
+                if (view is ViewGroup) for (i in 0 until view.childCount) {
+                    find(label, view.getChildAt(i))?.let { return it }
+                }
+                return null
+            }
+            fun message(id: Int) {
+                assertNotNull(context.getString(id), find(context.getString(id)))
+                assertEquals(date, calendar.date)
+            }
+            calendar.show(emptyList(), date, true, R.string.org_empty) { opened = true }
+            message(R.string.home_search_empty)
+            val event = CountdownEvent("a", "A", LocalDate.of(2026, 11, 30), EventType.EVENT,
+                createdAt = Instant.EPOCH)
+            calendar.show(listOf(event), date)
+            message(R.string.month_search_elsewhere)
+            requireNotNull(find(context.getString(R.string.month_list))).performClick()
+            assertTrue(opened)
+            calendar.show(listOf(event.copy(date = date.plusDays(1))), date)
+            message(R.string.month_search_day)
+            calendar.show(emptyList(), date, false)
+            message(R.string.org_empty)
+        }
+    }
+
     @Test fun untaggedFilterIsCompactAndClearsInOneTap() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             drain()

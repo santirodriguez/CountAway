@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.widget
 
 import android.app.AlertDialog
+import com.santiagorodriguez.countaway.ui.tagLabel
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -66,7 +67,7 @@ open class UpcomingConfigActivity : BaseActivity() {
         findViewById<View>(R.id.widgetCountOnlyHint).visibility = View.GONE
         findViewById<Button>(R.id.widgetCreateButton).setOnClickListener {
             val tags = document?.tags ?: return@setOnClickListener
-            val labels = listOf(getString(R.string.upcoming_all), getString(R.string.org_untagged)) + tags.map { it.name }
+            val labels = listOf(getString(R.string.upcoming_all), getString(R.string.org_untagged)) + tags.map { tagLabel(listOf(it)) }
             val ids = listOf(null, UpcomingSelection.UNTAGGED) + tags.map { it.id }
             AlertDialog.Builder(this).setTitle(R.string.org_filters)
                 .setSingleChoiceItems(labels.toTypedArray(), ids.indexOf(filter)) { dialog, position ->
@@ -167,7 +168,7 @@ open class UpcomingConfigActivity : BaseActivity() {
         findViewById<Button>(R.id.widgetCreateButton).text = when (filter) {
             null -> getString(R.string.upcoming_all)
             UpcomingSelection.UNTAGGED -> getString(R.string.org_untagged)
-            else -> tag?.name ?: getString(R.string.upcoming_missing)
+            else -> tag?.let { tagLabel(listOf(it)) } ?: getString(R.string.upcoming_missing)
         }
         findViewById<Button>(R.id.widgetSaveButton).isEnabled = document != null && !missing
         findViewById<TextView>(R.id.widgetStyleSummary).text = editor.backgroundLabel(chosen.background)

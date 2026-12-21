@@ -93,10 +93,31 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private var compactHome = false
+
+    // Keep the full 206 x 120 logo box and tap targets. Only spend outer spacing.
+    private fun updateHomeSpacing(compact: Boolean) {
+        if (compact == compactHome) return
+        compactHome = compact
+        val density = resources.displayMetrics.density
+        fun top(id: Int, normal: Int, tight: Int) {
+            val view = findViewById<View>(id)
+            val params = view.layoutParams as android.widget.LinearLayout.LayoutParams
+            params.topMargin = ((if (compact) tight else normal) * density + 0.5f).toInt()
+            view.layoutParams = params
+        }
+        top(R.id.homeBrandLogo, 4, 0)
+        top(R.id.homeNavigation, 4, 0)
+        top(R.id.addCountdownButton, 12, 6)
+        findViewById<View>(R.id.mainRoot).requestApplyInsets()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        InsetUtils.applySystemBarPadding(findViewById(R.id.mainRoot))
+        InsetUtils.applySystemBarPadding(findViewById(R.id.mainRoot)) {
+            if (compactHome) (8 * resources.displayMetrics.density + 0.5f).toInt() else 0
+        }
 
         repository = CountdownRepository(this)
         eventActions = HomeEventActions(this,
@@ -146,6 +167,9 @@ class MainActivity : BaseActivity() {
         addCountdownButton.setOnClickListener {
             val create = Intent(this, EditorActivity::class.java)
             if (monthly && !archive) create.putExtra(EditorActivity.EXTRA_INITIAL_DATE, calendar.date.toString())
+            if (!archive && homeEvents != null) document.tags.firstOrNull { it.id == filterId }?.let {
+                create.putExtra(EditorActivity.EXTRA_INITIAL_TAG, it.id)
+            }
             startActivity(create)
         }
         filterId = savedInstanceState?.getString("filter_id")
@@ -161,7 +185,7 @@ class MainActivity : BaseActivity() {
         })
         filterButton.isEnabled = false
         filterButton.setOnClickListener {
-            TagDialogs(this, document) { refreshTemporalState(CountdownTime.snapshot()) }.filters(::selectScope)
+            TagDialogs(this, document) { refreshTemporalState(CountdownTime.snapshot()) }.filters(filterId, archive, ::selectScope)
         }
         findViewById<View>(R.id.themeButton).tooltipText = getString(R.string.widget_appearance_label)
         for (id in intArrayOf(R.id.homeSearchButton, R.id.aboutButton)) {
@@ -379,6 +403,8 @@ class MainActivity : BaseActivity() {
         else super.onBackPressed()
     }
 
+    private fun showFilteredList() = switchView(false)
+
     private fun switchView(showMonth: Boolean) {
         if (monthly == showMonth || archive || homeEvents == null) return
         hideSearchKeyboard()
@@ -445,6 +471,8 @@ class MainActivity : BaseActivity() {
         val today = homeDate ?: return false
         val names = document.tags.associate { it.id to it.name }
         filterId?.let { if (it != HomeEventSearch.UNTAGGED && it !in names) filterId = null }
+        updateHomeSpacing(resources.configuration.screenHeightDp < 640 &&
+            events.isNotEmpty() && !searching && !monthly && !archive)
         val onlyArchived = events.isNotEmpty() && events.all { it.archived }
         val label = when {
             archive -> getString(R.string.org_archived)
@@ -492,7 +520,11 @@ class MainActivity : BaseActivity() {
         submitHomeRows(visible, today)
         if (monthly && !archive) {
             clockHandler.removeCallbacks(clockTick)
-            calendar.show(visible, today)
+            calendar.show(visible, today, searching && searchTokens.isNotEmpty(), when {
+                label != null || onlyArchived -> R.string.org_empty
+                events.isEmpty() -> R.string.empty_title
+                else -> R.string.month_empty
+            }, ::showFilteredList)
         } else {
             listReturn?.let { restorePosition(it) }
             listReturn = null
@@ -549,6 +581,7 @@ class MainActivity : BaseActivity() {
                 setAddEnabled(true)
             }
             is CountdownLoadResult.Failure -> {
+                updateHomeSpacing(false)
                 renderViewMode(false)
                 filterButton.isEnabled = false
                 scope.visibility = View.GONE

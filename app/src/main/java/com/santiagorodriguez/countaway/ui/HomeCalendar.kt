@@ -42,6 +42,9 @@ internal class HomeCalendar(
     private var today = CountdownTime.snapshot().today
     var date = state?.getString("calendar_day")?.let { LocalDate.parse(it) } ?: boundedToday()
         private set
+    private var querying = false
+    private var emptyScope = R.string.month_empty
+    private var openList: (() -> Unit)? = null
     private var events = emptyList<CountdownEvent>()
     private var month: YearMonth? = null
     private var zone: ZoneId? = null
@@ -75,7 +78,11 @@ internal class HomeCalendar(
         out.putInt("calendar_offset", list.getChildAt(0)?.top ?: 0)
     }
 
-    fun show(filtered: List<CountdownEvent>, current: LocalDate) {
+    fun show(filtered: List<CountdownEvent>, current: LocalDate, search: Boolean = querying,
+        empty: Int = emptyScope, switchToList: (() -> Unit)? = openList) {
+        querying = search
+        emptyScope = empty
+        openList = switchToList
         today = current
         val device = CountdownTime.snapshot().zone
         val requested = YearMonth.from(date)
@@ -281,7 +288,7 @@ internal class HomeCalendar(
                         items.isNotEmpty() -> R.color.accent_text
                         else -> R.color.foreground
                     }))
-                    if (YearMonth.from(day) != requested) alpha = 0.65f
+                    if (YearMonth.from(day) != requested) setTypeface(null, Typeface.ITALIC)
                     if (isEnabled) setOnClickListener { select(day) }
                 }
             }
@@ -291,8 +298,29 @@ internal class HomeCalendar(
             minHeight = dp(40)
             gravity = Gravity.CENTER_VERTICAL
         }
-        if (agenda.isEmpty()) line().cell(context.getString(R.string.month_empty), 14f)
-            .setTextColor(color(R.color.secondary_text))
+        if (agenda.isEmpty()) {
+            val message = when {
+                !querying -> if (events.isEmpty()) emptyScope else R.string.month_empty
+                events.isEmpty() -> R.string.home_search_empty
+                entries.keys.none { YearMonth.from(it) == requested } -> R.string.month_search_elsewhere
+                else -> R.string.month_search_day
+            }
+            val feedback = line()
+            feedback.cell(context.getString(message), 14f).apply {
+                setTextColor(color(R.color.secondary_text))
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            if (querying && events.isNotEmpty()) {
+                feedback.cell(context.getString(R.string.month_list), 14f, 80).apply {
+                    minHeight = dp(48)
+                    minWidth = dp(48)
+                    setTextColor(color(R.color.accent_text))
+                    setTypeface(null, Typeface.BOLD)
+                    isFocusable = true
+                    setOnClickListener { openList?.invoke() }
+                }
+            }
+        }
     }
 
     private inner class AgendaAdapter : BaseAdapter() {

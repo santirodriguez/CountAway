@@ -1,0 +1,6 @@
+<resources>
+    <string name="month_search_elsewhere">Resultados en otros meses</string>
+    <string name="month_search_day">Resultados en otros días</string>
+    <string name="notes_expanded">Desplegadas</string>
+    <string name="notes_collapsed">Contraídas</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="month_search_elsewhere">其他月份有匹配的事件</string>
+    <string name="month_search_day">其他日期有匹配的事件</string>
+    <string name="notes_expanded">已展开</string>
+    <string name="notes_collapsed">已折叠</string>
+</resources>

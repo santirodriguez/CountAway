@@ -1,0 +1,6 @@
+<resources>
+    <string name="month_search_elsewhere">別の月に該当する予定があります</string>
+    <string name="month_search_day">別の日に該当する予定があります</string>
+    <string name="notes_expanded">展開中</string>
+    <string name="notes_collapsed">折りたたみ中</string>
+</resources>
