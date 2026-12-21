@@ -137,6 +137,49 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 prepare(activity.window.decorView)
             }
             capture(shot)
+            // Keep measured layout probes separate from unmodified store screenshots.
+            scenario.onActivity { verifyHomeSpace(it) }
+        }
+    }
+
+    private fun verifyHomeSpace(activity: MainActivity) {
+        val root = activity.findViewById<View>(R.id.mainRoot)
+        val logo = activity.findViewById<View>(R.id.homeBrandLogo)
+        val list = activity.findViewById<ListView>(R.id.countdownList)
+        val density = activity.resources.displayMetrics.density
+        fun dp(n: Int) = Math.round(n * density)
+        fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(dp(n), View.MeasureSpec.EXACTLY)
+        for ((w, h) in listOf(320 to 568, 640 to 360)) {
+            repeat(3) {
+                root.dispatchApplyWindowInsets(android.view.WindowInsets.Builder()
+                    .setInsets(android.view.WindowInsets.Type.systemBars(),
+                        android.graphics.Insets.of(0, dp(24), 0, dp(24))).build())
+                root.forceLayout()
+                root.measure(exact(w), exact(h))
+                root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            }
+            assertEquals(dp(206), logo.width)
+            assertEquals(dp(120), logo.height)
+            assertTrue(logo.bottom <= activity.findViewById<View>(R.id.homeNavigation).top)
+            val actions = activity.findViewById<View>(R.id.homeActions)
+            if (logo.top < actions.bottom) {
+                assertTrue(actions.left + activity.findViewById<View>(R.id.themeButton).right < logo.left)
+                assertTrue(actions.left + activity.findViewById<View>(R.id.homeSearchButton).left > logo.right)
+            }
+            // Original vertical budget excludes the weighted list itself.
+            val original = dp(h) - dp(48) - dp(24) - actions.height - dp(124) - dp(52) - dp(8) -
+                dp(12) - activity.findViewById<View>(R.id.addCountdownButton).height
+            assertTrue("List height ${list.height} vs $original", list.height >= original + dp(24))
+            assertTrue(list.height >= dp(48))
+            val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height,
+                android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                root.draw(android.graphics.Canvas(bitmap))
+                val output = File(app.filesDir, "layout-evidence/compact-$screenshotLocale-${w}x$h.png")
+                output.outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+            } finally {
+                bitmap.recycle()
+            }
         }
     }
 

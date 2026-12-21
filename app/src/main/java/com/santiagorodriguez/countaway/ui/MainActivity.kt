@@ -94,19 +94,29 @@ class MainActivity : BaseActivity() {
     }
 
     private var compactHome = false
+    private var wideHeader = false
 
     // Keep the full 206 x 120 logo box and tap targets. Only spend outer spacing.
-    private fun updateHomeSpacing(compact: Boolean) {
-        if (compact == compactHome) return
-        compactHome = compact
+    private fun updateHomeSpacing(populated: Boolean) {
+        val root = findViewById<View>(R.id.mainRoot)
         val density = resources.displayMetrics.density
+        val heightDp = if (root.height > 0) Math.round(root.height / density)
+            else resources.configuration.screenHeightDp
+        val contentWidthDp = (root.width - root.paddingLeft - root.paddingRight) / density
+        val compact = populated && heightDp < 640 && !searching && !monthly && !archive
+        // In shallow landscape the logo fits in the unused center between the two
+        // 104dp control groups. Keep at least 12dp of free space on each side.
+        val wide = compact && heightDp < 440 && contentWidthDp >= 438
+        if (compact == compactHome && wide == wideHeader) return
+        compactHome = compact
+        wideHeader = wide
         fun top(id: Int, normal: Int, tight: Int) {
             val view = findViewById<View>(id)
             val params = view.layoutParams as android.widget.LinearLayout.LayoutParams
-            params.topMargin = ((if (compact) tight else normal) * density + 0.5f).toInt()
+            params.topMargin = Math.round((if (compact) tight else normal) * density)
             view.layoutParams = params
         }
-        top(R.id.homeBrandLogo, 4, 0)
+        top(R.id.homeBrandLogo, 4, if (wide) -48 else 0)
         top(R.id.homeNavigation, 4, 0)
         top(R.id.addCountdownButton, 12, 6)
         findViewById<View>(R.id.mainRoot).requestApplyInsets()
@@ -157,6 +167,10 @@ class MainActivity : BaseActivity() {
         }
         findViewById<ImageButton>(R.id.viewCalendar).setOnClickListener { switchView(true) }
         findViewById<ImageButton>(R.id.viewList).setOnClickListener { switchView(false) }
+        val root = findViewById<View>(R.id.mainRoot)
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateHomeSpacing(!homeEvents.isNullOrEmpty())
+        }
         val navigation = findViewById<View>(R.id.homeNavigation)
         navigation.clipToOutline = true
         navigation.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
@@ -471,8 +485,7 @@ class MainActivity : BaseActivity() {
         val today = homeDate ?: return false
         val names = document.tags.associate { it.id to it.name }
         filterId?.let { if (it != HomeEventSearch.UNTAGGED && it !in names) filterId = null }
-        updateHomeSpacing(resources.configuration.screenHeightDp < 640 &&
-            events.isNotEmpty() && !searching && !monthly && !archive)
+        updateHomeSpacing(events.isNotEmpty())
         val onlyArchived = events.isNotEmpty() && events.all { it.archived }
         val label = when {
             archive -> getString(R.string.org_archived)
