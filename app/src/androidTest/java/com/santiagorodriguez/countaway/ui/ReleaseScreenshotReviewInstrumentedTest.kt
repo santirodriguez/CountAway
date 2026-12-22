@@ -159,7 +159,13 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 root.layout(0, 0, root.measuredWidth, root.measuredHeight)
             }
             assertEquals(dp(206), logo.width)
-            assertEquals(dp(120), logo.height)
+            assertEquals(dp(if (w > h) 64 else 120), logo.height)
+            if (w > h) {
+                val first = requireNotNull(list.getChildAt(0))
+                assertEquals(0, list.firstVisiblePosition)
+                assertTrue("First card clipped in $screenshotLocale: ${first.top}..${first.bottom} of ${list.height}",
+                    first.height > 0 && first.top >= 0 && first.bottom <= list.height)
+            }
             assertTrue(logo.bottom <= activity.findViewById<View>(R.id.homeNavigation).top)
             val actions = activity.findViewById<View>(R.id.homeActions)
             if (logo.top < actions.bottom) {

@@ -180,14 +180,21 @@ open class UpcomingConfigActivity : BaseActivity() {
         val renderer = UpcomingRenderer(this, AppWidgetManager.INVALID_APPWIDGET_ID, document,
             CountdownTime.snapshot(), chosen)
         val preview = renderer.render(dimensions.widthDp, dimensions.heightDp)
-        val fitted = dimensions.copy(heightDp = renderer.contentHeight(dimensions.widthDp, dimensions.heightDp))
+        // Measure the same RemoteViews as the host. A second line has no cost for short titles.
+        val content = preview.apply(this, frame)
+        val density = resources.displayMetrics.density
+        fun exact(dp: Int) = View.MeasureSpec.makeMeasureSpec(Math.round(dp * density), View.MeasureSpec.EXACTLY)
+        content.measure(exact(dimensions.widthDp), exact(dimensions.heightDp))
+        val rowsHeight = content.findViewById<View>(R.id.upcomingRows).measuredHeight
+        val fitted = dimensions.copy(heightDp = kotlin.math.ceil(rowsHeight / density).toInt()
+            .coerceIn(1, dimensions.heightDp))
         val container = findViewById<FrameLayout>(R.id.widgetPreviewContainer)
         val target = (fitted.heightDp.coerceIn(68, 176) * resources.displayMetrics.density).toInt()
         if (container.layoutParams.height != target) {
             container.layoutParams = container.layoutParams.apply { height = target }
         }
         frame.removeAllViews()
-        frame.addView(preview.apply(this, frame))
+        frame.addView(content)
         WidgetPreviewGeometry.fit(container, frame, fitted)
     }
 

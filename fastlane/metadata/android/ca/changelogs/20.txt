@@ -1,0 +1,1 @@
+Cerca al calendari sense perdre el dia seleccionat. Si hi ha resultats en altres dates, els pots veure a la llista. Quan crees un esdeveniment des d’una etiqueta, ja queda seleccionada i la pots treure abans de desar. Propers mostra més text del títol quan hi ha espai. L’agenda respecta el format de 12 o 24 hores. Hem aclarit els missatges de còpia i importació.

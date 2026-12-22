@@ -96,7 +96,7 @@ class MainActivity : BaseActivity() {
     private var compactHome = false
     private var wideHeader = false
 
-    // Keep the full 206 x 120 logo box and tap targets. Only spend outer spacing.
+    // Short portrait windows retain the full logo. Only wide, shallow windows share the action row.
     private fun updateHomeSpacing(populated: Boolean) {
         val root = findViewById<View>(R.id.mainRoot)
         val density = resources.displayMetrics.density
@@ -113,6 +113,7 @@ class MainActivity : BaseActivity() {
         fun top(id: Int, normal: Int, tight: Int) {
             val view = findViewById<View>(id)
             val params = view.layoutParams as android.widget.LinearLayout.LayoutParams
+            if (id == R.id.homeBrandLogo) params.height = Math.round((if (wide) 64 else 120) * density)
             params.topMargin = Math.round((if (compact) tight else normal) * density)
             view.layoutParams = params
         }

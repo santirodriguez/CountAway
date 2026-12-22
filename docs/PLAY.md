@@ -17,7 +17,7 @@ This is the **default procedure for every future CountAway version**, not a one-
 ## Distribution baseline
 
 - applicationId: `com.santiagorodriguez.countaway`
-- Public GitHub predecessor for the 1.3.0 candidate: **1.2.9 / versionCode 18** (tag `v1.2.9` at `b7767e8449f0dbc8598b59f850d60ca5a780c8f5`). Play Console is authoritative for available version codes.
+- Public GitHub predecessor for the 1.3.1 candidate (versionCode 20): **1.3.0 / versionCode 19** (tag `v1.3.0` at `2c86ac82a679d86c99ef82ee5c27fc5d70ced200`). Play Console is authoritative for available version codes.
 - First Google Play Production release: **1.2.3 / versionCode 12**, confirmed publicly available on 2026-10-30.
 - Google Play 1.2.4 / versionCode 13: the maintainer confirmed Production publication after Google's approval and Managed publishing on 2026-10-31, together with the English, Spanish and Catalan listing changes. Independent Play-delivered install/update verification was not recorded. For later changes, the live Console remains authoritative.
 - minSdk: 26

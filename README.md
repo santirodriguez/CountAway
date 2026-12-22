@@ -65,15 +65,15 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
 - **Flexible recurrence:** weekly, monthly, or yearly count-down events.
 - **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon for a count-only widget.
-- **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event.
-- **List and calendar:** search by event name or tag in either view. Tap the month heading to jump to a different month or year.
-- **Tags and notes:** group events with custom colors and keep personal notes in the editor.
+- **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event. Long titles can wrap to a second line when space allows.
+- **List and calendar:** search by event name or tag in either view. Calendar search keeps your selected day. Switch to the list to see matches on other dates. Tap the month heading to jump to a different month or year.
+- **Tags and notes:** group events with custom colors. Create an event while filtering by a named tag to start with that tag selected. You can remove it before saving. Tap Notes to expand or collapse private notes.
 - **Archive:** put events away without deleting them. This pauses reminders and removes them from Next countdown and Upcoming. Widgets linked directly to those events keep working.
 - **Three appearance modes:** System, Light, and Dark for both the app and widgets.
 - **Useful reminders:** optional local notifications for count-down events.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
 - **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
-- **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder.
+- **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder. JSON copies are unencrypted. Import replaces the event list, including archived events, notes and the tag catalog.
 - **Progress:** For a date-only count-up, set an optional day goal and enable reset recording while creating or editing it. Open **Progress** from the event menu to see your target and manage completed intervals.
 - **Languages:** English, Español, Català, 简体中文, and 日本語.
 
