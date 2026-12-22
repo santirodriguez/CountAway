@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.backup.AutoBackupScheduler
@@ -94,33 +95,58 @@ class MainActivity : BaseActivity() {
     }
 
     private var compactHome = false
-    private var wideHeader = false
+    private var wideHome = false
+    private var inlineLogo = false
 
-    // Short portrait windows retain the full logo. Only wide, shallow windows share the action row.
     private fun updateHomeSpacing(populated: Boolean) {
-        val root = findViewById<View>(R.id.mainRoot)
+        val root = findViewById<LinearLayout>(R.id.mainRoot)
         val density = resources.displayMetrics.density
-        val heightDp = if (root.height > 0) Math.round(root.height / density)
-            else resources.configuration.screenHeightDp
-        val contentWidthDp = (root.width - root.paddingLeft - root.paddingRight) / density
-        val compact = populated && heightDp < 640 && !searching && !monthly && !archive
-        // In shallow landscape the logo fits in the unused center between the two
-        // 104dp control groups. Keep at least 12dp of free space on each side.
-        val wide = compact && heightDp < 440 && contentWidthDp >= 438
-        if (compact == compactHome && wide == wideHeader) return
+        fun dp(value: Int) = Math.round(value * density)
+        val height = root.height.takeIf { it > 0 } ?: dp(resources.configuration.screenHeightDp)
+        val innerWidth = root.width - root.paddingLeft - root.paddingRight
+        // Leave room for both 104dp action groups, a 206dp wordmark and two 12dp gaps.
+        // Empty, filtered and populated lists need the same usable viewport.
+        val wide = height < dp(480) && innerWidth >= dp(438)
+        val shareActions = wide && !searching && (!monthly || archive)
+        val compact = wide || (populated && height < dp(640) && !searching && !monthly && !archive)
+        if (compact == compactHome && wide == wideHome && shareActions == inlineLogo) return
         compactHome = compact
-        wideHeader = wide
-        fun top(id: Int, normal: Int, tight: Int) {
-            val view = findViewById<View>(id)
-            val params = view.layoutParams as android.widget.LinearLayout.LayoutParams
-            if (id == R.id.homeBrandLogo) params.height = Math.round((if (wide) 64 else 120) * density)
-            params.topMargin = Math.round((if (compact) tight else normal) * density)
+        inlineLogo = shareActions
+        val row = findViewById<LinearLayout>(R.id.homeNavigationRow)
+        if (wide != wideHome) {
+            wideHome = wide
+            // Keep one creation action, including its listeners and enabled state.
+            val button = addCountdownButton
+            (button.parent as LinearLayout).removeView(button)
+            val params = LinearLayout.LayoutParams(
+                if (wide) 0 else LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                if (wide) 2f else 0f,
+            )
+            params.marginStart = if (wide) dp(12) else 0
+            button.minHeight = dp(if (wide) 48 else 52)
+            (if (wide) row else root).addView(button, params)
+            val pad = dp(if (wide) 12 else 28)
+            findViewById<View>(R.id.emptyContent).setPadding(pad, pad, pad, pad)
+        }
+        fun top(view: View, margin: Int, heightDp: Int? = null) {
+            val params = view.layoutParams as LinearLayout.LayoutParams
+            if (heightDp != null) params.height = dp(heightDp)
+            params.topMargin = dp(margin)
             view.layoutParams = params
         }
-        top(R.id.homeBrandLogo, 4, if (wide) -48 else 0)
-        top(R.id.homeNavigation, 4, 0)
-        top(R.id.addCountdownButton, 12, 6)
-        findViewById<View>(R.id.mainRoot).requestApplyInsets()
+        top(findViewById(R.id.homeBrandLogo), when {
+            shareActions -> -48
+            compact -> 0
+            else -> 4
+        }, if (shareActions) 48 else 120)
+        top(row, if (compact && !wide) 0 else 4)
+        top(addCountdownButton, when {
+            wide -> 0
+            compact -> 6
+            else -> 12
+        })
+        root.requestApplyInsets()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

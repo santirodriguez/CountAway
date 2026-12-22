@@ -142,7 +142,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
         }
     }
 
-    private fun verifyHomeSpace(activity: MainActivity) {
+    private fun verifyHomeSpace(activity: MainActivity, empty: Boolean = false) {
         val root = activity.findViewById<View>(R.id.mainRoot)
         val logo = activity.findViewById<View>(R.id.homeBrandLogo)
         val list = activity.findViewById<ListView>(R.id.countdownList)
@@ -150,7 +150,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
         fun dp(n: Int) = Math.round(n * density)
         fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(dp(n), View.MeasureSpec.EXACTLY)
         // Reuse the same Activity so a compact header cannot leak into a tall window.
-        for ((w, h) in listOf(320 to 568, 640 to 360, 393 to 800)) {
+        for ((w, h) in listOf(320 to 568, 640 to 360, 854 to 384, 393 to 800)) {
             repeat(3) {
                 root.dispatchApplyWindowInsets(android.view.WindowInsets.Builder()
                     .setInsets(android.view.WindowInsets.Type.systemBars(),
@@ -160,14 +160,31 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 root.layout(0, 0, root.measuredWidth, root.measuredHeight)
             }
             assertEquals(dp(206), logo.width)
-            assertEquals(dp(if (w > h) 64 else 120), logo.height)
+            assertEquals(dp(if (w > h) 48 else 120), logo.height)
+            val row = activity.findViewById<View>(R.id.homeNavigationRow)
+            val add = activity.findViewById<View>(R.id.addCountdownButton)
+            val pane = activity.findViewById<View>(R.id.homeListPane)
             if (w > h) {
+                assertSame(row, add.parent)
+                assertTrue(add.left >= activity.findViewById<View>(R.id.homeNavigation).right + dp(10))
+                assertTrue(add.height >= dp(48))
+                assertTrue("Only ${pane.height}px for Home at ${w}x$h", pane.height >= dp(h / 2))
+                if (empty) {
+                    val scroll = activity.findViewById<View>(R.id.emptyState)
+                    assertEquals(View.VISIBLE, scroll.visibility)
+                    assertTrue(activity.findViewById<View>(R.id.emptyDescription).bottom <= scroll.height)
+                }
+            } else {
+                assertSame(root, add.parent)
+                assertTrue(add.top >= pane.bottom)
+            }
+            if (w > h && !empty) {
                 val first = requireNotNull(list.getChildAt(0))
                 assertEquals(0, list.firstVisiblePosition)
                 assertTrue("First card clipped in $screenshotLocale: ${first.top}..${first.bottom} of ${list.height}",
                     first.height > 0 && first.top >= 0 && first.bottom <= list.height)
             }
-            assertTrue(logo.bottom <= activity.findViewById<View>(R.id.homeNavigation).top)
+            assertTrue(logo.bottom <= row.top)
             val actions = activity.findViewById<View>(R.id.homeActions)
             if (logo.top < actions.bottom) {
                 assertTrue(actions.left + activity.findViewById<View>(R.id.themeButton).right < logo.left)
@@ -176,18 +193,19 @@ class ReleaseScreenshotReviewInstrumentedTest {
             // Original vertical budget excludes the weighted list itself.
             val original = dp(h) - dp(48) - dp(24) - actions.height - dp(124) - dp(52) - dp(8) -
                 dp(12) - activity.findViewById<View>(R.id.addCountdownButton).height
-            if (h < 640) {
-                assertTrue("List height ${list.height} vs $original", list.height >= original + dp(24))
+            if (h < 640 && (!empty || w > h)) {
+                assertTrue("List height ${list.height} vs $original", pane.height >= original + dp(24))
             } else {
-                assertTrue("Unexpected spacing after landscape", kotlin.math.abs(list.height - original) <= dp(3))
+                assertTrue("Unexpected spacing after landscape", kotlin.math.abs(pane.height - original) <= dp(3))
                 assertTrue(logo.top >= actions.bottom)
             }
-            assertTrue(list.height >= dp(48))
+            assertTrue(pane.height >= dp(48))
             val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height,
                 android.graphics.Bitmap.Config.ARGB_8888)
             try {
                 root.draw(android.graphics.Canvas(bitmap))
-                val output = File(app.filesDir, "layout-evidence/compact-$screenshotLocale-${w}x$h.png")
+                val prefix = if (empty) "empty" else "compact"
+                val output = File(app.filesDir, "layout-evidence/$prefix-$screenshotLocale-${w}x$h.png")
                 output.outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
             } finally {
                 bitmap.recycle()
@@ -482,6 +500,11 @@ class ReleaseScreenshotReviewInstrumentedTest {
             drain()
 
             captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
+            repository.save(emptyList())
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
+                drain()
+                scenario.onActivity { verifyHomeSpace(it, empty = true) }
+            }
             prefs.edit().putString("theme", "LIGHT").commit()
             // Use the same local day as Home, even when the demo concert is in another zone.
             val clock = CountdownTime.snapshot()
