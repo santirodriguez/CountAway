@@ -149,7 +149,8 @@ class ReleaseScreenshotReviewInstrumentedTest {
         val density = activity.resources.displayMetrics.density
         fun dp(n: Int) = Math.round(n * density)
         fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(dp(n), View.MeasureSpec.EXACTLY)
-        for ((w, h) in listOf(320 to 568, 640 to 360)) {
+        // Reuse the same Activity so a compact header cannot leak into a tall window.
+        for ((w, h) in listOf(320 to 568, 640 to 360, 393 to 800)) {
             repeat(3) {
                 root.dispatchApplyWindowInsets(android.view.WindowInsets.Builder()
                     .setInsets(android.view.WindowInsets.Type.systemBars(),
@@ -175,7 +176,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
             // Original vertical budget excludes the weighted list itself.
             val original = dp(h) - dp(48) - dp(24) - actions.height - dp(124) - dp(52) - dp(8) -
                 dp(12) - activity.findViewById<View>(R.id.addCountdownButton).height
-            assertTrue("List height ${list.height} vs $original", list.height >= original + dp(24))
+            if (h < 640) {
+                assertTrue("List height ${list.height} vs $original", list.height >= original + dp(24))
+            } else {
+                assertTrue("Unexpected spacing after landscape", kotlin.math.abs(list.height - original) <= dp(3))
+                assertTrue(logo.top >= actions.bottom)
+            }
             assertTrue(list.height >= dp(48))
             val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height,
                 android.graphics.Bitmap.Config.ARGB_8888)
