@@ -150,7 +150,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
         fun dp(n: Int) = Math.round(n * density)
         fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(dp(n), View.MeasureSpec.EXACTLY)
         // Reuse the same Activity so a compact header cannot leak into a tall window.
-        for ((w, h) in listOf(320 to 568, 640 to 360, 854 to 384, 393 to 800)) {
+        for ((w, h) in listOf(320 to 568, 640 to 360, 854 to 384, 732 to 360, 720 to 360, 900 to 410, 393 to 800)) {
             repeat(3) {
                 root.dispatchApplyWindowInsets(android.view.WindowInsets.Builder()
                     .setInsets(android.view.WindowInsets.Type.systemBars(),
@@ -159,14 +159,44 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 root.measure(exact(w), exact(h))
                 root.layout(0, 0, root.measuredWidth, root.measuredHeight)
             }
-            assertEquals(dp(206), logo.width)
-            assertEquals(dp(if (w > h) 48 else 120), logo.height)
+            val unified = w >= 732
+            val actions = activity.findViewById<View>(R.id.homeActions)
+            assertEquals(dp(if (unified) 176 else 206), logo.width)
+            assertEquals(dp(if (unified) 66 else if (w > h) 48 else 120), logo.height)
             val row = activity.findViewById<View>(R.id.homeNavigationRow)
             val add = activity.findViewById<View>(R.id.addCountdownButton)
             val pane = activity.findViewById<View>(R.id.homeListPane)
+            if (unified) {
+                assertSame(actions, add.parent)
+                assertEquals(activity.getString(R.string.action_add_countdown), add.contentDescription)
+                val controls = listOf(R.id.languageButton, R.id.themeButton, R.id.homeBrandLogo,
+                    R.id.homeNavigationRow, R.id.homeSearchButton, R.id.aboutButton, R.id.addCountdownButton)
+                    .map { activity.findViewById<View>(it) }
+                for (control in controls) {
+                    assertSame(actions, control.parent)
+                    assertTrue(control.left >= 0 && control.right <= actions.width)
+                    assertTrue(control.top >= 0 && control.bottom <= actions.height)
+                    assertTrue(control.width >= dp(48) && control.height >= dp(48))
+                }
+                assertTrue(controls.zipWithNext().all { (left, right) -> left.right < right.left })
+                for (id in listOf(R.id.viewList, R.id.viewCalendar, R.id.homeFilter, R.id.homeWidgets)) {
+                    val target = activity.findViewById<View>(id)
+                    assertTrue("Small navigation target: $id", target.width >= dp(48) && target.height >= dp(48))
+                }
+                assertTrue("Expected more room for events", pane.height >= dp(h - 145))
+            } else {
+                assertEquals(activity.getString(R.string.action_add_countdown), (add as android.widget.Button).text.toString())
+                assertTrue(logo.bottom <= row.top)
+                if (logo.top < actions.bottom) {
+                    assertTrue(actions.left + activity.findViewById<View>(R.id.themeButton).right < logo.left)
+                    assertTrue(actions.left + activity.findViewById<View>(R.id.homeSearchButton).left > logo.right)
+                }
+            }
             if (w > h) {
-                assertSame(row, add.parent)
-                assertTrue(add.left >= activity.findViewById<View>(R.id.homeNavigation).right + dp(10))
+                if (!unified) {
+                    assertSame(row, add.parent)
+                    assertTrue(add.left >= activity.findViewById<View>(R.id.homeNavigation).right + dp(10))
+                }
                 assertTrue(add.height >= dp(48))
                 assertTrue("Only ${pane.height}px for Home at ${w}x$h", pane.height >= dp(h / 2))
                 if (empty) {
@@ -183,12 +213,6 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 assertEquals(0, list.firstVisiblePosition)
                 assertTrue("First card clipped in $screenshotLocale: ${first.top}..${first.bottom} of ${list.height}",
                     first.height > 0 && first.top >= 0 && first.bottom <= list.height)
-            }
-            assertTrue(logo.bottom <= row.top)
-            val actions = activity.findViewById<View>(R.id.homeActions)
-            if (logo.top < actions.bottom) {
-                assertTrue(actions.left + activity.findViewById<View>(R.id.themeButton).right < logo.left)
-                assertTrue(actions.left + activity.findViewById<View>(R.id.homeSearchButton).left > logo.right)
             }
             // Original vertical budget excludes the weighted list itself.
             val original = dp(h) - dp(48) - dp(24) - actions.height - dp(124) - dp(52) - dp(8) -

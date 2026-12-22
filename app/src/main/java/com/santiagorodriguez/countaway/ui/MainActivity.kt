@@ -97,6 +97,11 @@ class MainActivity : BaseActivity() {
     private var compactHome = false
     private var wideHome = false
     private var inlineLogo = false
+    private var unifiedHome = false
+    private val addLabelSize by lazy { addCountdownButton.textSize }
+    private val addPadding by lazy {
+        with(addCountdownButton) { android.graphics.Rect(paddingLeft, paddingTop, paddingRight, paddingBottom) }
+    }
 
     private fun updateHomeSpacing(populated: Boolean) {
         val root = findViewById<LinearLayout>(R.id.mainRoot)
@@ -107,25 +112,68 @@ class MainActivity : BaseActivity() {
         // Leave room for both 104dp action groups, a 206dp wordmark and two 12dp gaps.
         // Empty, filtered and populated lists need the same usable viewport.
         val wide = height < dp(480) && innerWidth >= dp(438)
-        val shareActions = wide && !searching && (!monthly || archive)
+        // 208dp tools + 176dp logo + 56dp Add + 48dp gaps + 200dp navigation.
+        val unified = wide && !searching && innerWidth >= dp(688)
+        val shareActions = wide && !unified && !searching && (!monthly || archive)
         val compact = wide || (populated && height < dp(640) && !searching && !monthly && !archive)
-        if (compact == compactHome && wide == wideHome && shareActions == inlineLogo) return
+        if (compact == compactHome && wide == wideHome && shareActions == inlineLogo && unified == unifiedHome) return
         compactHome = compact
         inlineLogo = shareActions
         val row = findViewById<LinearLayout>(R.id.homeNavigationRow)
-        if (wide != wideHome) {
-            wideHome = wide
-            // Keep one creation action, including its listeners and enabled state.
+        val logo = findViewById<View>(R.id.homeBrandLogo)
+        if (wide != wideHome || unified != unifiedHome) {
+            val actions = findViewById<LinearLayout>(R.id.homeActions)
             val button = addCountdownButton
             (button.parent as LinearLayout).removeView(button)
-            val params = LinearLayout.LayoutParams(
-                if (wide) 0 else LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                if (wide) 2f else 0f,
-            )
-            params.marginStart = if (wide) dp(12) else 0
+            if (unified != unifiedHome) {
+                // Move the existing views so focus order, listeners and the active marker
+                // use the same controls across resize, search and rotation.
+                val spacer = findViewById<View>(R.id.homeActionSpacer)
+                spacer.visibility = if (unified) View.GONE else View.INVISIBLE
+                (logo.parent as LinearLayout).removeView(logo)
+                (row.parent as LinearLayout).removeView(row)
+                if (unified) {
+                    val index = actions.indexOfChild(spacer)
+                    actions.addView(logo, index, LinearLayout.LayoutParams(dp(176), dp(66)).apply {
+                        marginStart = dp(12)
+                        marginEnd = dp(12)
+                    })
+                    actions.addView(row, index + 1, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                        marginEnd = dp(12)
+                    })
+                } else {
+                    val index = root.indexOfChild(findViewById<View>(R.id.homeSearchRow)) + 1
+                    root.addView(logo, index, LinearLayout.LayoutParams(dp(206), dp(120)).apply {
+                        gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    })
+                    root.addView(row, index + 1, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ))
+                }
+                val padding = addPadding
+                val labelSize = addLabelSize
+                val label = getString(R.string.action_add_countdown)
+                button.text = if (unified) "+" else label
+                button.contentDescription = if (unified) label else null
+                button.tooltipText = if (unified) label else null
+                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, if (unified) dp(28).toFloat() else labelSize)
+                if (unified) button.setPadding(0, 0, 0, 0)
+                else button.setPadding(padding.left, padding.top, padding.right, padding.bottom)
+            }
+            wideHome = wide
+            unifiedHome = unified
             button.minHeight = dp(if (wide) 48 else 52)
-            (if (wide) row else root).addView(button, params)
+            when {
+                unified -> actions.addView(button, LinearLayout.LayoutParams(dp(56), dp(48)).apply {
+                    marginStart = dp(12)
+                })
+                wide -> row.addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f).apply {
+                    marginStart = dp(12)
+                })
+                else -> root.addView(button, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                ))
+            }
             val pad = dp(if (wide) 12 else 28)
             findViewById<View>(R.id.emptyContent).setPadding(pad, pad, pad, pad)
         }
@@ -135,12 +183,16 @@ class MainActivity : BaseActivity() {
             params.topMargin = dp(margin)
             view.layoutParams = params
         }
-        top(findViewById(R.id.homeBrandLogo), when {
+        top(logo, when {
             shareActions -> -48
             compact -> 0
             else -> 4
-        }, if (shareActions) 48 else 120)
-        top(row, if (compact && !wide) 0 else 4)
+        }, when {
+            unified -> 66
+            shareActions -> 48
+            else -> 120
+        })
+        top(row, if (unified || (compact && !wide)) 0 else 4)
         top(addCountdownButton, when {
             wide -> 0
             compact -> 6
@@ -396,6 +448,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showSearchState() {
+        updateHomeSpacing(!homeEvents.isNullOrEmpty())
         findViewById<View>(R.id.homeActions).visibility = if (searching) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeBrandLogo).visibility = if (searching || (monthly && !archive)) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
