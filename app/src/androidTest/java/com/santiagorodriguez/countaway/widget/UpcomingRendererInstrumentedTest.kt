@@ -89,6 +89,10 @@ class UpcomingRendererInstrumentedTest {
                 } finally { bitmap.recycle() }
                 return root.findViewById(R.id.upcomingRows)
             }
+            val translucent = UpcomingStyle(custom = WidgetCustomization(opacity = 50))
+            val sample = UpcomingRenderer(context, 0, data, now, translucent).render(220, 156)
+                .apply(context, FrameLayout(context))
+            assertEquals(128, sample.findViewById<android.widget.ImageView>(R.id.upcomingBackground).imageAlpha)
             val normal = render(280, 210, UpcomingStyle(), "default")
             assertEquals(6, normal.childCount)
             assertEquals(context.getString(R.string.upcoming_name),

@@ -209,9 +209,10 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             val customization = if (event != null) configuration?.customization ?: WidgetCustomization.DEFAULT
                 else WidgetCustomization(solidRgb = configuration?.customization?.solidRgb)
             val theme = WidgetThemeResolver.resolve(context, appearance, background, customization)
-            val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(size, customization.countOnly))
+            val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(size, customization.daysCountOnly))
             applyBackground(context, views, theme, background, widthDp, heightDp, backgroundCache)
-            WidgetRemoteViewsPresentation.applyColors(views, theme, customization.countOnly)
+            views.setInt(R.id.widgetBackground, "setImageAlpha", (configuration?.customization ?: WidgetCustomization.DEFAULT).backgroundAlpha)
+            WidgetRemoteViewsPresentation.applyColors(views, theme, customization.daysCountOnly)
 
             when (renderData) {
                 is WidgetRenderData.Failure -> renderDataError(displayContext, views, appWidgetId,

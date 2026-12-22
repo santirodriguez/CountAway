@@ -64,7 +64,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Single-event widgets:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
 - **Flexible recurrence:** weekly, monthly, or yearly count-down events.
-- **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon for a count-only widget.
+- **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon for a count-only widget. Adjust background opacity from 0% to 100% without fading the text or icons. For Days, turn on **Numbers only** to show a centered number without a sign or unit.
 - **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event. Long titles can wrap to a second line when space allows.
 - **List and calendar:** search by event name or tag in either view. Calendar search keeps your selected day. Switch to the list to see matches on other dates. Tap the month heading to jump to a different month or year.
 - **Tags and notes:** group events with custom colors. Create an event while filtering by a named tag to start with that tag selected. You can remove it before saving. Tap Notes to expand or collapse private notes.

@@ -82,6 +82,7 @@ internal class UpcomingRenderer(
             result.setImageViewBitmap(R.id.upcomingBackground, WidgetBackgroundRenderer.render(
                 context.applicationContext, options.background, theme.dark, width, contentHeight(layout, height)))
         }
+        result.setInt(R.id.upcomingBackground, "setImageAlpha", options.custom.backgroundAlpha)
         result.removeAllViews(R.id.upcomingRows)
         val notice = if (layout.capacity == 0) R.string.upcoming_small else message
         if (notice != null) {

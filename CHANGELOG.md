@@ -2,6 +2,7 @@
 
 ## 1.3.1
 
+- Adjust background opacity on individual widgets. Days can also show just the number, without a sign or unit.
 - Make more room for events on short screens and improve the contrast of adjacent months in the calendar.
 - Keep the selected date during search and show when matches are on other days or in other months.
 - Respect the device’s 12/24-hour setting in the agenda, including times in the original time zone.

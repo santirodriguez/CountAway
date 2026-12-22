@@ -3,4 +3,7 @@
     <string name="month_search_day">Resultats en altres dies</string>
     <string name="notes_expanded">Desplegades</string>
     <string name="notes_collapsed">Plegades</string>
+    <string name="widget_opacity">Opacitat del fons</string>
+    <string name="widget_opacity_hint">Comprova que es llegeixi bé sobre el fons de pantalla.</string>
+    <string name="widget_numbers_only">Només números</string>
 </resources>

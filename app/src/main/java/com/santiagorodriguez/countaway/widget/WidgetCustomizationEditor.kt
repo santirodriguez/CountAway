@@ -14,6 +14,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -45,6 +46,14 @@ internal class WidgetCustomizationEditor(
     private val options = panel.findViewById<View>(R.id.widgetCustomizeOptions)
     private val showName = panel.findViewById<Switch>(R.id.widgetCustomizeShowName)
     private val showIcon = panel.findViewById<Switch>(R.id.widgetCustomizeShowIcon)
+    private val numbers = panel.findViewById<Switch>(R.id.widgetNumbersOnly)
+    private val opacity = panel.findViewById<SeekBar>(R.id.widgetOpacity)
+    private val percent = panel.findViewById<TextView>(R.id.widgetOpacityPercent)
+    private val hint = panel.findViewById<TextView>(R.id.widgetOpacityHint)
+    private val fill = panel.findViewById<ImageView>(R.id.widgetOpacityFill)
+    private val sampleCount = panel.findViewById<TextView>(R.id.widgetOpacityCount)
+    private val percentFormat = java.text.NumberFormat.getPercentInstance(activity.resources.configuration.locales[0])
+    private var daysMode = false
     private val warning = panel.findViewById<TextView>(R.id.widgetCustomizeContrast)
     private val reset = panel.findViewById<View>(R.id.widgetCustomizeReset)
     private var undo = state?.getString(STATE_UNDO)?.let { WidgetCustomization.decode(it) }
@@ -81,6 +90,35 @@ internal class WidgetCustomizationEditor(
         colorButtons.forEach { (role, button) ->
             button.isSaveEnabled = false
             button.setOnClickListener { showColorPicker(role) }
+        }
+        panel.findViewById<View>(R.id.widgetOpacitySample).background = GradientDrawable(
+            GradientDrawable.Orientation.BL_TR, intArrayOf(0xff233853.toInt(), 0xff53899a.toInt(), 0xffeab884.toInt()),
+        ).apply { cornerRadius = dp(12).toFloat() }
+        opacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            private var dragging = false
+
+            override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
+
+            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (!fromUser || !enabled || progress == value.opacity) return
+                undo = null
+                value = value.copy(opacity = progress)
+                renderOpacity()
+                // Update only the background while dragging. Do not rebuild RemoteViews or
+                // allocate another full-size bitmap for each tick of the slider.
+                for (id in intArrayOf(R.id.widgetBackground, R.id.timeWidgetBackground, R.id.upcomingBackground)) {
+                    activity.findViewById<ImageView>(id)?.imageAlpha = value.backgroundAlpha
+                }
+                if (!dragging) finishOpacityChange()
+            }
+
+            override fun onStopTrackingTouch(bar: SeekBar) {
+                dragging = false
+                finishOpacityChange()
+            }
+        })
+        numbers.setOnCheckedChangeListener { _, checked ->
+            if (!rendering && daysMode) change(value.copy(numbersOnly = checked))
         }
         showName.setOnCheckedChangeListener { _, checked ->
             if (!rendering) change(value.copy(showTitle = checked))
@@ -124,6 +162,23 @@ internal class WidgetCustomizationEditor(
         colorDialog?.dismiss()
     }
 
+    fun setDaysMode(days: Boolean) {
+        if (daysMode == days) return
+        daysMode = days
+        render()
+    }
+
+    private fun finishOpacityChange() {
+        render()
+        onChange()
+    }
+
+    private fun renderOpacity() {
+        fill.imageAlpha = value.backgroundAlpha
+        percent.text = percentFormat.format(value.opacity / 100.0)
+        hint.visibility = if (value.opacity < 100) View.VISIBLE else View.GONE
+    }
+
     fun setEnabled(enabled: Boolean) {
         this.enabled = enabled
         if (!enabled) dismissPicker()
@@ -163,6 +218,14 @@ internal class WidgetCustomizationEditor(
             WidgetBackgroundRenderer.render(activity, background, theme.dark, 48, 32)).apply {
             setBounds(0, 0, dp(48), dp(32))
         }
+        val plain = daysMode && value.numbersOnly
+        opacity.isEnabled = enabled
+        opacity.progress = value.opacity
+        fill.setImageDrawable(theme.solidColor?.let { color ->
+            GradientDrawable().apply { setColor(color); cornerRadius = dp(8).toFloat() }
+        } ?: thumbnail.constantState?.newDrawable(activity.resources)?.mutate())
+        sampleCount.setTextColor(theme.countTextColor)
+        renderOpacity()
         styles.setCompoundDrawablesRelative(optionIcon(R.drawable.ic_widget_palette), null, thumbnail, null)
         styles.compoundDrawablePadding = dp(12)
         renderBackgroundMode(styles, value.solidRgb == null)
@@ -187,16 +250,19 @@ internal class WidgetCustomizationEditor(
                 button.setCompoundDrawablesRelative(swatch(previewColor), null, null, null)
             }
             button.compoundDrawablePadding = dp(8)
-            button.isEnabled = enabled && (role != ColorRole.TITLE || value.showTitle) &&
-                (role != ColorRole.ICON || value.showIcon)
+            button.isEnabled = enabled && (role != ColorRole.TITLE || (!plain && value.showTitle)) &&
+                (role != ColorRole.ICON || (!plain && value.showIcon))
             button.alpha = if (button.isEnabled) 1f else .52f
         }
         rendering = true
-        showName.isChecked = value.showTitle
-        showIcon.isChecked = value.showIcon
+        numbers.visibility = if (daysMode) View.VISIBLE else View.GONE
+        numbers.isChecked = plain
+        numbers.isEnabled = enabled
+        showName.isChecked = !plain && value.showTitle
+        showIcon.isChecked = !plain && value.showIcon
         rendering = false
-        showName.isEnabled = enabled
-        showIcon.isEnabled = enabled
+        showName.isEnabled = enabled && !plain
+        showIcon.isEnabled = enabled && !plain
         reset.isEnabled = enabled
         reset.visibility = if (value != WidgetCustomization.DEFAULT || undo != null) View.VISIBLE else View.GONE
         reset.contentDescription = activity.getString(
@@ -219,7 +285,8 @@ internal class WidgetCustomizationEditor(
     }
 
     private fun lowContrast(): Boolean {
-        val textColors = listOfNotNull(value.countRgb, value.titleRgb.takeIf { value.showTitle },
+        if (value.opacity == 0) return false
+        val textColors = if (daysMode && value.numbersOnly) listOfNotNull(value.countRgb) else listOfNotNull(value.countRgb, value.titleRgb.takeIf { value.showTitle },
             value.iconRgb.takeIf { value.showIcon })
         if (textColors.isEmpty()) return false
         val theme = WidgetThemeResolver.resolve(activity, appearance, background, value)

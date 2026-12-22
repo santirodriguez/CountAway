@@ -15,6 +15,83 @@
             android:layout_marginTop="0dp"
             android:minHeight="52dp" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widgetOpacityLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingHorizontal="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:labelFor="@id/widgetOpacity"
+                android:text="@string/widget_opacity"
+                android:textColor="@color/foreground"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/widgetOpacityPercent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="8dp"
+                android:importantForAccessibility="no"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/accent_text"
+                android:textSize="15sp" />
+
+            <FrameLayout
+                android:id="@+id/widgetOpacitySample"
+                android:layout_width="64dp"
+                android:layout_height="40dp"
+                android:importantForAccessibility="noHideDescendants">
+
+                <ImageView
+                    android:id="@+id/widgetOpacityFill"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_margin="4dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <TextView
+                    android:id="@+id/widgetOpacityCount"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="@string/widget_preview_value"
+                    android:textStyle="bold"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="17sp" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/widgetOpacity"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="100"
+            android:progress="100"
+            android:saveEnabled="false"
+            android:progressTint="@color/accent_text"
+            android:thumbTint="@color/accent_text" />
+
+        <TextView
+            android:id="@+id/widgetOpacityHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="4dp"
+            android:text="@string/widget_opacity_hint"
+            android:textSize="13sp"
+            android:textColor="@color/secondary_text"
+            android:visibility="gone" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -61,6 +138,17 @@
         android:fontFamily="sans-serif-medium"
         android:textColor="@color/foreground"
         android:textSize="15sp" />
+
+    <Switch
+        android:id="@+id/widgetNumbersOnly"
+        android:visibility="gone"
+        android:paddingHorizontal="8dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:saveEnabled="false"
+        android:text="@string/widget_numbers_only"
+        android:textColor="@color/foreground" />
 
     <Switch
         android:id="@+id/widgetCustomizeShowName"

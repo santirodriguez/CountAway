@@ -3,4 +3,7 @@
     <string name="month_search_day">Matches on other days</string>
     <string name="notes_expanded">Expanded</string>
     <string name="notes_collapsed">Collapsed</string>
+    <string name="widget_opacity">Background opacity</string>
+    <string name="widget_opacity_hint">Check readability against your wallpaper.</string>
+    <string name="widget_numbers_only">Numbers only</string>
 </resources>
