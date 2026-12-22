@@ -304,10 +304,14 @@ class ReleaseScreenshotReviewInstrumentedTest {
             }
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
+            val digits = WidgetCustomization(countRgb = 0x10213B, opacity = 0, numbersOnly = true)
             val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes) { activity ->
-                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.MONOGRAM))
+                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.MONOGRAM, digits))
             })
-            widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM, WidgetEventSelection.FIXED)
+            widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM,
+                WidgetEventSelection.FIXED, customization = digits)
+            check(widgets.get(dayId)?.customization == digits)
+            notes += "widget_id=$dayId format=days numbers_only=true opacity=0"
             com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(app, manager, dayId)
             val timeProvider = ComponentName(app, TimeWidgetProvider::class.java)
             val timedIds = listOf(
@@ -319,7 +323,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                     manager.requestPinAppWidget(timeProvider, null, null)
                 }) { "Launcher did not bind ${format.key}" }
                 val customization = if (format == TimeWidgetFormat.HOURS) {
-                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false)
+                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false, opacity = 65)
                 } else WidgetCustomization.DEFAULT
                 widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED,
                     format, customization)
@@ -327,7 +331,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 val configured = requireNotNull(widgets.get(id))
                 check(configured.timeFormat == format && configured.eventId == sample.id &&
                     configured.customization == customization)
-                notes += "widget_id=$id format=${format.key}"
+                notes += "widget_id=$id format=${format.key} opacity=${customization.opacity}"
                 id
             }
             // Use the public pin flow and wait for its callback before capturing the launcher.
@@ -676,6 +680,31 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             shell("wm density 280")
             SystemClock.sleep(500)
+            // Keep slot 3 intact and offer an additional native customization view for review.
+            ActivityScenario.launch<UpcomingPinActivity>(
+                Intent(app, UpcomingPinActivity::class.java)
+            ).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    activity.findViewById<View>(R.id.widgetCustomizeToggle).performClick()
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val slider = activity.findViewById<android.widget.SeekBar>(R.id.widgetOpacity)
+                    val action = android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS
+                    assertTrue(slider.performAccessibilityAction(action.id, Bundle().apply {
+                        putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 70f)
+                    }))
+                    assertEquals(70, slider.progress)
+                    prepare(activity.window.decorView)
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetOpacity), "Background opacity")
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetPreviewContainer), "Upcoming preview")
+                }
+                capture("8-upcoming-opacity-review-only")
+            }
             val progressStart = CountdownTime.snapshot().today.minusDays(12)
             val reading = event("reading", labels.reading, progressStart, EventType.CUSTOM).copy(
                 countMode = CountMode.COUNT_UP,

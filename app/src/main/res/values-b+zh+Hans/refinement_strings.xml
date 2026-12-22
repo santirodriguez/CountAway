@@ -6,4 +6,5 @@
     <string name="widget_opacity">背景不透明度</string>
     <string name="widget_opacity_hint">请确认文字在壁纸上清晰可读。</string>
     <string name="widget_numbers_only">仅显示数字</string>
+    <string name="widget_numbers_only_hint">「仅显示数字」会隐藏正负号、单位、事件名称和图标。关闭后，名称和图标会恢复原来的显示设置。</string>
 </resources>

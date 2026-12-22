@@ -1,1 +1,3 @@
-Search the calendar without losing your selected day. See matches on other dates in the list. New events start with the active tag selected, and you can remove it before saving. Upcoming can show longer titles when space allows. The agenda follows your 12- or 24-hour setting. Backup and import messages are clearer.
+Adjust each widget’s background opacity or make it transparent. In Days, choose Numbers only to hide the sign, unit, name and icon.
+
+Search the calendar without losing your selected day. New events can inherit the active tag. Upcoming has more room for long titles. Agenda times follow your 12- or 24-hour setting, and backup and import messages are clearer.

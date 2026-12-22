@@ -120,6 +120,8 @@ class WidgetConfigLifecycleInstrumentedTest {
                 val slider = activity.findViewById<android.widget.SeekBar>(R.id.widgetOpacity)
                 assertEquals(android.view.View.VISIBLE, digits.visibility)
                 digits.performClick()
+                val hint = activity.findViewById<android.widget.TextView>(R.id.widgetCountOnlyHint)
+                assertEquals(activity.getString(R.string.widget_numbers_only_hint), hint.text.toString())
                 assertFalse(name.isEnabled)
                 val preview = activity.findViewById<android.view.View>(R.id.widgetPreviewFrame)
                 assertTrue(preview.findViewById<android.widget.TextView>(R.id.widgetCount)
@@ -132,6 +134,7 @@ class WidgetConfigLifecycleInstrumentedTest {
                 assertEquals(128, preview.findViewById<android.widget.ImageView>(R.id.widgetBackground).imageAlpha)
                 digits.performClick()
                 assertTrue(name.isEnabled && name.isChecked)
+                assertEquals(activity.getString(R.string.widget_customize_count_only_hint), hint.text.toString())
                 name.isChecked = false
                 activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
                 val frame = activity.findViewById<android.view.View>(R.id.widgetPreviewFrame)

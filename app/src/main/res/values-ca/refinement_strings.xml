@@ -6,4 +6,5 @@
     <string name="widget_opacity">Opacitat del fons</string>
     <string name="widget_opacity_hint">Comprova que es llegeixi bé sobre el fons de pantalla.</string>
     <string name="widget_numbers_only">Només números</string>
+    <string name="widget_numbers_only_hint">«Només números» amaga el signe, la unitat, el nom i la icona. Desactiva aquesta opció per recuperar els ajustos del nom i la icona.</string>
 </resources>

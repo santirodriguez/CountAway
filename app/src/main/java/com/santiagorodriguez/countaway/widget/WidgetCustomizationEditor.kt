@@ -46,6 +46,7 @@ internal class WidgetCustomizationEditor(
     private val options = panel.findViewById<View>(R.id.widgetCustomizeOptions)
     private val showName = panel.findViewById<Switch>(R.id.widgetCustomizeShowName)
     private val showIcon = panel.findViewById<Switch>(R.id.widgetCustomizeShowIcon)
+    private val contentHint = panel.findViewById<TextView>(R.id.widgetCountOnlyHint)
     private val numbers = panel.findViewById<Switch>(R.id.widgetNumbersOnly)
     private val opacity = panel.findViewById<SeekBar>(R.id.widgetOpacity)
     private val percent = panel.findViewById<TextView>(R.id.widgetOpacityPercent)
@@ -256,6 +257,7 @@ internal class WidgetCustomizationEditor(
         }
         rendering = true
         numbers.visibility = if (daysMode) View.VISIBLE else View.GONE
+        contentHint.setText(if (plain) R.string.widget_numbers_only_hint else R.string.widget_customize_count_only_hint)
         numbers.isChecked = plain
         numbers.isEnabled = enabled
         showName.isChecked = !plain && value.showTitle

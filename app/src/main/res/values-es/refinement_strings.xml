@@ -6,4 +6,5 @@
     <string name="widget_opacity">Opacidad del fondo</string>
     <string name="widget_opacity_hint">Verificá que se lea bien sobre tu fondo de pantalla.</string>
     <string name="widget_numbers_only">Solo números</string>
+    <string name="widget_numbers_only_hint">«Solo números» oculta el signo, la unidad, el nombre y el ícono. Desactivá la opción para recuperar tus ajustes de nombre e ícono.</string>
 </resources>
