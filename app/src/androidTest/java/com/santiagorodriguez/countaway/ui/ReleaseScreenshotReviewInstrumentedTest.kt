@@ -527,6 +527,12 @@ class ReleaseScreenshotReviewInstrumentedTest {
             repository.save(homeEvents)
             drain()
 
+            // Launcher cleanup and locale changes can leave the first window without
+            // navigation insets. Let Android finish that launch before opening Home again.
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use {
+                drain()
+                SystemClock.sleep(650)
+            }
             captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
             repository.save(emptyList())
             ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
@@ -867,27 +873,70 @@ class ReleaseScreenshotReviewInstrumentedTest {
     private fun capture(name: String) {
         instrumentation.waitForIdleSync()
         SystemClock.sleep(650)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
-            "Android screenshot unavailable: $name"
+        val deadline = SystemClock.elapsedRealtime() + 8000
+        var attempt = 0
+        while (true) {
+            val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
+                "Android screenshot unavailable: $name"
+            }
+            try {
+                assertEquals("Full 9:16 width", 1080, bitmap.width)
+                assertEquals("Full 9:16 height", 1920, bitmap.height)
+                val ready = hasVisibleContent(bitmap) && (name != "1-home-dark" ||
+                    (bitmap.getPixel(10, 700) == Color.rgb(6, 17, 38) &&
+                        hasGestureHandle(bitmap)))
+                val file = reviewFile(if (ready) "$name.png" else "$name-rejected-${++attempt}.png")
+                checkNotNull(file.parentFile).mkdirs()
+                file.outputStream().use { stream ->
+                    assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+                }
+                if (ready) {
+                    verifyBackdrop(name, bitmap)
+                    return
+                }
+                check(SystemClock.elapsedRealtime() < deadline) {
+                    "$name did not settle in $screenshotLocale. Inspect rejected native frames."
+                }
+            } finally {
+                bitmap.recycle()
+            }
+            SystemClock.sleep(350)
+            instrumentation.waitForIdleSync()
         }
-        try {
-            assertEquals("Full 9:16 width", 1080, bitmap.width)
-            assertEquals("Full 9:16 height", 1920, bitmap.height)
-            val file = reviewFile("$name.png")
-            checkNotNull(file.parentFile).mkdirs()
-            file.outputStream().use { stream ->
-                assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+    }
+
+    // This API 36 fixture uses gesture navigation. Wait for the light handle
+    // on the dark Home background, not a button drawn under a transient bar.
+    private fun hasGestureHandle(bitmap: android.graphics.Bitmap): Boolean =
+        (1870 until 1910).any { y ->
+            val pixel = bitmap.getPixel(bitmap.width / 2, y)
+            Color.red(pixel) > 180 && Color.green(pixel) > 180 && Color.blue(pixel) > 180
+        }
+
+    // Exclude system bars so a clock over a black transition frame cannot pass.
+    private fun hasVisibleContent(bitmap: android.graphics.Bitmap): Boolean {
+        var bright = 0
+        var dark = 0
+        for (y in 112 until 1824 step 16) {
+            for (x in 16 until 1080 step 16) {
+                val pixel = bitmap.getPixel(x, y)
+                val peak = maxOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel))
+                if (peak >= 175) bright++
+                if (peak < 100) dark++
+                if (bright >= 10 && dark >= 10) return true
             }
-            // Preserve original failing evidence before enforcing color fidelity.
-            if (name == "3-upcoming-setup" || name == "4-about") {
-                val actual = bitmap.getPixel(10, 700)
-                val expected = Color.rgb(6, 17, 38)
-                reviewFile("DARK_CAPTURE_BACKDROP.txt")
-                    .appendText("$name actual=${Integer.toHexString(actual)} expected=${Integer.toHexString(expected)}\n")
-                assertEquals("$name has an unexpected window tint", expected, actual)
-            }
-        } finally {
-            bitmap.recycle()
+        }
+        return false
+    }
+
+    private fun verifyBackdrop(name: String, bitmap: android.graphics.Bitmap) {
+        // Preserve original failing evidence before enforcing color fidelity.
+        if (name == "3-upcoming-setup" || name == "4-about") {
+            val actual = bitmap.getPixel(10, 700)
+            val expected = Color.rgb(6, 17, 38)
+            reviewFile("DARK_CAPTURE_BACKDROP.txt")
+                .appendText("$name actual=${Integer.toHexString(actual)} expected=${Integer.toHexString(expected)}\n")
+            assertEquals("$name has an unexpected window tint", expected, actual)
         }
     }
 }
