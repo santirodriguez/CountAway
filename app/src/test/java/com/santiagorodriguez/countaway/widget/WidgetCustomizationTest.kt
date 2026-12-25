@@ -5,6 +5,23 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class WidgetCustomizationTest {
+    @Test fun opacityAndDigitsRoundTripWithoutChangingLegacyStyles() {
+        for (opacity in 0..100) for (digits in listOf(true, false)) {
+            val style = WidgetCustomization(iconRgb = 0, opacity = opacity, numbersOnly = digits)
+            assertEquals(style, WidgetCustomization.decode(style.encode()))
+            assertEquals(digits, style.daysCountOnly)
+            assertEquals(false, style.countOnly)
+            assertEquals(opacity, (style.backgroundAlpha * 100 + 127) / 255)
+            val upcoming = UpcomingStyle(custom = style)
+            assertEquals(upcoming, UpcomingStyle.decode(upcoming.encode()))
+        }
+        assertEquals(WidgetCustomization(showTitle = false), WidgetCustomization.decode(",,,1,0"))
+        assertEquals(",,,1,1,0", WidgetCustomization(iconRgb = 0).encode())
+        for (bad in listOf("-1:0", "101:1", "1", "0:2", ":0", "4:1:0", "+2:0")) {
+            assertNull(WidgetCustomization.decode(",,,1,1:$bad"))
+        }
+    }
+
     @Test
     fun independentIconColorSurvivesPersistence() {
         val custom = WidgetCustomization(iconRgb = 0, titleRgb = 0xabcdef, showIcon = false)

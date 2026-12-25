@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.backup.AutoBackupScheduler
@@ -93,10 +94,119 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private var compactHome = false
+    private var wideHome = false
+    private var inlineLogo = false
+    private var unifiedHome = false
+    private val addLabelSize by lazy { addCountdownButton.textSize }
+    private val addPadding by lazy {
+        with(addCountdownButton) { android.graphics.Rect(paddingLeft, paddingTop, paddingRight, paddingBottom) }
+    }
+
+    private fun updateHomeSpacing(populated: Boolean) {
+        val root = findViewById<LinearLayout>(R.id.mainRoot)
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = Math.round(value * density)
+        val height = root.height.takeIf { it > 0 } ?: dp(resources.configuration.screenHeightDp)
+        val innerWidth = root.width - root.paddingLeft - root.paddingRight
+        // Leave room for both 104dp action groups, a 206dp wordmark and two 12dp gaps.
+        // Empty, filtered and populated lists need the same usable viewport.
+        val wide = height < dp(480) && innerWidth >= dp(438)
+        // 208dp tools + 176dp logo + 56dp Add + 48dp gaps + 200dp navigation.
+        val unified = wide && !searching && innerWidth >= dp(688)
+        val shareActions = wide && !unified && !searching && (!monthly || archive)
+        val compact = wide || (populated && height < dp(640) && !searching && !monthly && !archive)
+        if (compact == compactHome && wide == wideHome && shareActions == inlineLogo && unified == unifiedHome) return
+        compactHome = compact
+        inlineLogo = shareActions
+        val row = findViewById<LinearLayout>(R.id.homeNavigationRow)
+        val logo = findViewById<View>(R.id.homeBrandLogo)
+        if (wide != wideHome || unified != unifiedHome) {
+            val actions = findViewById<LinearLayout>(R.id.homeActions)
+            val button = addCountdownButton
+            (button.parent as LinearLayout).removeView(button)
+            if (unified != unifiedHome) {
+                // Move the existing views so focus order, listeners and the active marker
+                // use the same controls across resize, search and rotation.
+                val spacer = findViewById<View>(R.id.homeActionSpacer)
+                spacer.visibility = if (unified) View.GONE else View.INVISIBLE
+                (logo.parent as LinearLayout).removeView(logo)
+                (row.parent as LinearLayout).removeView(row)
+                if (unified) {
+                    val index = actions.indexOfChild(spacer)
+                    actions.addView(logo, index, LinearLayout.LayoutParams(dp(176), dp(66)).apply {
+                        marginStart = dp(12)
+                        marginEnd = dp(12)
+                    })
+                    actions.addView(row, index + 1, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                        marginEnd = dp(12)
+                    })
+                } else {
+                    val index = root.indexOfChild(findViewById<View>(R.id.homeSearchRow)) + 1
+                    root.addView(logo, index, LinearLayout.LayoutParams(dp(206), dp(120)).apply {
+                        gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    })
+                    root.addView(row, index + 1, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ))
+                }
+                val padding = addPadding
+                val labelSize = addLabelSize
+                val label = getString(R.string.action_add_countdown)
+                button.text = if (unified) "+" else label
+                button.contentDescription = if (unified) label else null
+                button.tooltipText = if (unified) label else null
+                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, if (unified) dp(28).toFloat() else labelSize)
+                if (unified) button.setPadding(0, 0, 0, 0)
+                else button.setPadding(padding.left, padding.top, padding.right, padding.bottom)
+            }
+            wideHome = wide
+            unifiedHome = unified
+            button.minHeight = dp(if (wide) 48 else 52)
+            when {
+                unified -> actions.addView(button, LinearLayout.LayoutParams(dp(56), dp(48)).apply {
+                    marginStart = dp(12)
+                })
+                wide -> row.addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f).apply {
+                    marginStart = dp(12)
+                })
+                else -> root.addView(button, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                ))
+            }
+            val pad = dp(if (wide) 12 else 28)
+            findViewById<View>(R.id.emptyContent).setPadding(pad, pad, pad, pad)
+        }
+        fun top(view: View, margin: Int, heightDp: Int? = null) {
+            val params = view.layoutParams as LinearLayout.LayoutParams
+            if (heightDp != null) params.height = dp(heightDp)
+            params.topMargin = dp(margin)
+            view.layoutParams = params
+        }
+        top(logo, when {
+            shareActions -> -48
+            compact -> 0
+            else -> 4
+        }, when {
+            unified -> 66
+            shareActions -> 48
+            else -> 120
+        })
+        top(row, if (unified || (compact && !wide)) 0 else 4)
+        top(addCountdownButton, when {
+            wide -> 0
+            compact -> 6
+            else -> 12
+        })
+        root.requestApplyInsets()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        InsetUtils.applySystemBarPadding(findViewById(R.id.mainRoot))
+        InsetUtils.applySystemBarPadding(findViewById(R.id.mainRoot)) {
+            if (compactHome) (8 * resources.displayMetrics.density + 0.5f).toInt() else 0
+        }
 
         repository = CountdownRepository(this)
         eventActions = HomeEventActions(this,
@@ -136,6 +246,10 @@ class MainActivity : BaseActivity() {
         }
         findViewById<ImageButton>(R.id.viewCalendar).setOnClickListener { switchView(true) }
         findViewById<ImageButton>(R.id.viewList).setOnClickListener { switchView(false) }
+        val root = findViewById<View>(R.id.mainRoot)
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateHomeSpacing(!homeEvents.isNullOrEmpty())
+        }
         val navigation = findViewById<View>(R.id.homeNavigation)
         navigation.clipToOutline = true
         navigation.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
@@ -146,6 +260,9 @@ class MainActivity : BaseActivity() {
         addCountdownButton.setOnClickListener {
             val create = Intent(this, EditorActivity::class.java)
             if (monthly && !archive) create.putExtra(EditorActivity.EXTRA_INITIAL_DATE, calendar.date.toString())
+            if (!archive && homeEvents != null) document.tags.firstOrNull { it.id == filterId }?.let {
+                create.putExtra(EditorActivity.EXTRA_INITIAL_TAG, it.id)
+            }
             startActivity(create)
         }
         filterId = savedInstanceState?.getString("filter_id")
@@ -161,7 +278,7 @@ class MainActivity : BaseActivity() {
         })
         filterButton.isEnabled = false
         filterButton.setOnClickListener {
-            TagDialogs(this, document) { refreshTemporalState(CountdownTime.snapshot()) }.filters(::selectScope)
+            TagDialogs(this, document) { refreshTemporalState(CountdownTime.snapshot()) }.filters(filterId, archive, ::selectScope)
         }
         findViewById<View>(R.id.themeButton).tooltipText = getString(R.string.widget_appearance_label)
         for (id in intArrayOf(R.id.homeSearchButton, R.id.aboutButton)) {
@@ -331,6 +448,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showSearchState() {
+        updateHomeSpacing(!homeEvents.isNullOrEmpty())
         findViewById<View>(R.id.homeActions).visibility = if (searching) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeBrandLogo).visibility = if (searching || (monthly && !archive)) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
@@ -378,6 +496,8 @@ class MainActivity : BaseActivity() {
         else if (archive) selectScope(null, false)
         else super.onBackPressed()
     }
+
+    private fun showFilteredList() = switchView(false)
 
     private fun switchView(showMonth: Boolean) {
         if (monthly == showMonth || archive || homeEvents == null) return
@@ -445,6 +565,7 @@ class MainActivity : BaseActivity() {
         val today = homeDate ?: return false
         val names = document.tags.associate { it.id to it.name }
         filterId?.let { if (it != HomeEventSearch.UNTAGGED && it !in names) filterId = null }
+        updateHomeSpacing(events.isNotEmpty())
         val onlyArchived = events.isNotEmpty() && events.all { it.archived }
         val label = when {
             archive -> getString(R.string.org_archived)
@@ -492,7 +613,11 @@ class MainActivity : BaseActivity() {
         submitHomeRows(visible, today)
         if (monthly && !archive) {
             clockHandler.removeCallbacks(clockTick)
-            calendar.show(visible, today)
+            calendar.show(visible, today, searching && searchTokens.isNotEmpty(), when {
+                label != null || onlyArchived -> R.string.org_empty
+                events.isEmpty() -> R.string.empty_title
+                else -> R.string.month_empty
+            }, ::showFilteredList)
         } else {
             listReturn?.let { restorePosition(it) }
             listReturn = null
@@ -549,6 +674,7 @@ class MainActivity : BaseActivity() {
                 setAddEnabled(true)
             }
             is CountdownLoadResult.Failure -> {
+                updateHomeSpacing(false)
                 renderViewMode(false)
                 filterButton.isEnabled = false
                 scope.visibility = View.GONE

@@ -232,21 +232,21 @@ tap_document_file CountAway-upgrade-v124.json
         self.assertEqual(1, state.get('file_taps'))
         self.assertIn(['shell', 'input', 'keyevent', 'KEYCODE_BACK'], state['commands'])
 
-    def test_signed_upgrade_keeps_two_independent_evidence_sets(self):
+    def test_signed_upgrade_keeps_three_independent_evidence_sets(self):
         driver = self.source.split('          run_upgrade_case() {', 1)[1].split(
             '          if [[ "${API_LEVEL}" == "33" ]]; then', 1)[0]
         calls = [line.strip() for line in self.source.splitlines()
                  if line.strip().startswith('run_upgrade_case ')]
-        self.assertEqual(['run_upgrade_case 9', 'run_upgrade_case 8'], calls)
+        self.assertEqual(['run_upgrade_case 10', 'run_upgrade_case 9', 'run_upgrade_case 8'], calls)
         harness = r"""
 set -euo pipefail
 mkdir -p candidate acceptance-evidence
 API_LEVEL=33
 RUNNER_TEMP=.
-PREVIOUS_PUBLIC_VERSION=1.2.9
-PREVIOUS_PUBLIC_VERSION_CODE=18
-VERSION=1.3.0
-VERSION_CODE=19
+PREVIOUS_PUBLIC_VERSION=1.3.0
+PREVIOUS_PUBLIC_VERSION_CODE=19
+VERSION=1.3.1
+VERSION_CODE=20
 PACKAGE_ID=app
 PREVIOUS_APK=old.apk
 CANDIDATE_APK=new.apk
@@ -258,9 +258,9 @@ adb() {
         "install -r") test "$(cat installed)" = old && echo new > installed ;;
         "shell dumpsys")
             if [[ "$(cat installed)" == old ]]; then
-                echo 'versionName=1.2.9 versionCode=18'
-            else
                 echo 'versionName=1.3.0 versionCode=19'
+            else
+                echo 'versionName=1.3.1 versionCode=20'
             fi ;;
         "shell pidof") echo 4242 ;;
         "uninstall app") rm installed ;;
@@ -276,7 +276,7 @@ export_upgrade_snapshot() {
 }
 run_upgrade_case() {
 """ + driver + '\n'.join(calls)
-        for damage in ('none', '9', '8'):
+        for damage in ('none', '10', '9', '8'):
             with self.subTest(damage=damage), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
                 (root / 'scripts').symlink_to(ROOT / 'scripts', target_is_directory=True)
@@ -289,7 +289,7 @@ run_upgrade_case() {
                         self.assertNotIn('Checking public upgrade with schema 8', result.stdout)
                     continue
                 self.assertEqual(0, result.returncode, result.stderr)
-                for version in (8, 9):
+                for version in (8, 9, 10):
                     evidence = root / 'acceptance-evidence' / f'schema-{version}'
                     for stage in ('before', 'after'):
                         data = json.loads((evidence / f'upgrade-{stage}-data-api-33.json').read_text())

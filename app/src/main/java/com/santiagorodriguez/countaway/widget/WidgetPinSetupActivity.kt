@@ -461,6 +461,7 @@ class WidgetPinSetupActivity : BaseActivity() {
 
     private fun updatePreview(snapshot: CountdownTimeSnapshot = CountdownTime.snapshot()) {
         if (!::customizationEditor.isInitialized) return
+        customizationEditor.setDaysMode(family == WidgetFamily.DAYS)
         val selection = currentSelection()
         customizationEditor.updateAppearance(selection.appearance)
         findViewById<TextView>(R.id.widgetPinSetupStyleSummary).text = getString(

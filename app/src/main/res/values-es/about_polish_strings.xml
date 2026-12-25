@@ -8,7 +8,7 @@
     <string name="about_stop_checking">Dejá de mirar el calendario</string>
     <string name="about_stop_checking_note">Era un poco la idea.</string>
     <string name="about_widget_pin_unavailable">Agregá el widget desde la pantalla de inicio.</string>
-    <string name="backup_description_compact">Exportá. Restaurá. Crisis futura evitada.</string>
+    <string name="backup_description_compact">El JSON sin cifrar incluye notas, etiquetas y eventos archivados.</string>
     <string name="backup_export_short">Exportar</string>
     <string name="backup_import_short">Importar</string>
     <string name="about_support_project">Apoyá el proyecto</string>

@@ -1,0 +1,3 @@
+Ajustá la opacidad del fondo de cada widget o dejalo transparente. En Días, elegí Solo números para ocultar el signo, la unidad, el nombre y el ícono.
+
+Buscá en el calendario sin perder el día seleccionado. Los eventos nuevos pueden heredar la etiqueta activa. Próximos muestra más de los títulos largos. La agenda respeta el formato de 12 o 24 horas. Aclaramos qué incluyen las copias y qué se reemplaza al importar.

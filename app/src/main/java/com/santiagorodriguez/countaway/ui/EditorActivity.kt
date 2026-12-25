@@ -82,6 +82,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var timeButton: Button
     private lateinit var removeTimeButton: Button
     private lateinit var modeButton: Button
+    private var tagDialogs: TagDialogs? = null
     private lateinit var dialogFocus: EditorDialogFocus
     private lateinit var saveButton: Button
     private lateinit var shareButton: Button
@@ -281,7 +282,10 @@ class EditorActivity : BaseActivity() {
         if (selectedCountMode == CountMode.COUNT_UP) selectedPreset = CountUpPreset.forStoredType(selectedType)
         if (!session.initialized) {
             session.note = (existingEvent ?: copy)?.note
-            session.tagIds = (existingEvent ?: copy)?.tagIds.orEmpty()
+            session.tagIds = (existingEvent ?: copy)?.tagIds ?: run {
+                val initial = intent.getStringExtra(EXTRA_INITIAL_TAG)
+                if (initial != null && document.tags.any { it.id == initial }) setOf(initial) else emptySet()
+            }
             session.originalRevision = existingEvent?.let(EventRevision::of)
             // An unsaved copy is already meaningful content, even before the first edit.
             session.baselineRevision = if (duplicateEventId == null) currentDraft().revision() else null
@@ -403,6 +407,7 @@ class EditorActivity : BaseActivity() {
         iconDialog = null
         dateDialog = null
         timeDialog = null
+        tagDialogs?.dismiss()
         dialogFocus.clear()
         session.operation.onChanged = null
         if (isFinishing) EditorDraftStore.delete(this, largeTitleToken)
@@ -641,13 +646,34 @@ class EditorActivity : BaseActivity() {
             tags.text = if (selected.isEmpty()) getString(R.string.org_tags)
                 else android.text.SpannableStringBuilder(getString(R.string.org_tags)).append("  ·  ").append(tagLabel(selected))
         }
+        // Catalog writes and editor loads share the serial queue. After recreation,
+        // reconcile the exact saved ID against the fresh catalog, never replay the write.
+        session.pendingTag?.let { id ->
+            if (document.tags.any { it.id == id }) {
+                session.tagIds = session.stagedTags.orEmpty() + id
+                session.stagedTags = null
+            } else {
+                Toast.makeText(this, R.string.org_save_error, Toast.LENGTH_LONG).show()
+            }
+            session.pendingTag = null
+        }
         renderTags()
-        tags.setOnClickListener {
-            TagDialogs(this, document) { document = it }.assign(session.tagIds) {
-                session.tagIds = it
-                renderTags()
+        fun assign(staged: MutableSet<String>) {
+            session.stagedTags = staged
+            val dialogs = TagDialogs(this, document) { document = it }
+            tagDialogs = dialogs
+            dialogs.assign(staged, { session.pendingTag = it }) {
+                tagDialogs = null
+                session.pendingTag = null
+                session.stagedTags = null
+                if (it != null) {
+                    session.tagIds = it
+                    renderTags()
+                }
             }
         }
+        tags.setOnClickListener { assign(session.tagIds.toMutableSet()) }
+        session.stagedTags?.let { assign(it) }
         val note = findViewById<EditText>(R.id.eventNote)
         val toggle = findViewById<Button>(R.id.toggleNotes)
         // Reject an oversized paste as a unit. Never truncate a selection or put an
@@ -666,12 +692,22 @@ class EditorActivity : BaseActivity() {
         note.visibility = if (state?.getBoolean("notes_open") == true) View.VISIBLE else View.GONE
         fun renderNote() {
             val size = session.note?.let { it.codePointCount(0, it.length) } ?: 0
-            toggle.text = getString(R.string.org_notes) + when {
+            val label = getString(R.string.org_notes) + when {
                 size >= 900 -> "  ·  $size / 1000"
                 size > 0 -> "  •"
                 else -> ""
             }
             if (size <= CountdownValidation.MAX_NOTE_LENGTH) note.error = null
+            val expanded = note.visibility == View.VISIBLE
+            if (toggle.text == label && toggle.isActivated == expanded && toggle.compoundDrawablesRelative[2] != null) return
+            toggle.text = label
+            toggle.isActivated = expanded
+            toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                if (expanded) R.drawable.editor_collapse else R.drawable.editor_expand, 0)
+            toggle.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.accent_text))
+            val description = getString(if (expanded) R.string.notes_expanded else R.string.notes_collapsed)
+            if (android.os.Build.VERSION.SDK_INT >= 30) toggle.stateDescription = description
+            else toggle.contentDescription = "${toggle.text}, $description"
         }
         renderNote()
         note.addTextChangedListener(object : TextWatcher {
@@ -684,6 +720,7 @@ class EditorActivity : BaseActivity() {
         })
         toggle.setOnClickListener {
             note.visibility = if (note.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            renderNote()
             if (note.visibility == View.VISIBLE) note.requestFocus()
         }
         val archive = findViewById<Button>(R.id.editorArchive)
@@ -1417,6 +1454,8 @@ class EditorActivity : BaseActivity() {
         var initialized = state?.getBoolean("basis_initialized") ?: false
         var note = state?.getString("draft_note")
         var tagIds = state?.getStringArrayList("draft_tags")?.toSet().orEmpty()
+        var stagedTags = state?.getStringArrayList("staged_tags")?.toMutableSet()
+        var pendingTag = state?.getString("pending_tag")
         var originalRevision = state?.getString("original_revision")
         var baselineRevision = state?.getString("baseline_revision")
         var archiving = state?.getBoolean("archiving") ?: false
@@ -1428,6 +1467,8 @@ class EditorActivity : BaseActivity() {
             state.putBoolean("basis_initialized", initialized)
             state.putString("draft_note", note)
             state.putStringArrayList("draft_tags", ArrayList(tagIds))
+            stagedTags?.let { state.putStringArrayList("staged_tags", ArrayList(it)) }
+            state.putString("pending_tag", pendingTag)
             state.putString("original_revision", originalRevision)
             state.putString("baseline_revision", baselineRevision)
             state.putBoolean("archiving", archiving)
@@ -1436,6 +1477,7 @@ class EditorActivity : BaseActivity() {
     }
 
     companion object {
+        const val EXTRA_INITIAL_TAG = "initial_tag"
         const val EXTRA_INITIAL_DATE = "initial_date"
         const val EXTRA_EVENT_ID = "event_id"
         const val EXTRA_DUPLICATE_EVENT_ID = "duplicate_event_id"

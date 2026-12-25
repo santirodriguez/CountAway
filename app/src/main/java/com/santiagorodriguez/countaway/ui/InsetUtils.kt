@@ -6,7 +6,7 @@ import android.view.WindowInsets
 import kotlin.math.max
 
 object InsetUtils {
-    fun applySystemBarPadding(view: View) {
+    fun applySystemBarPadding(view: View, verticalTrim: () -> Int = { 0 }) {
         val baseLeft = view.paddingLeft
         val baseTop = view.paddingTop
         val baseRight = view.paddingRight
@@ -24,11 +24,12 @@ object InsetUtils {
                 legacySafeInsets(insets)
             }
 
+            val trim = verticalTrim()
             target.setPadding(
                 baseLeft + safeInsets.left,
-                baseTop + safeInsets.top,
+                baseTop - trim + safeInsets.top,
                 baseRight + safeInsets.right,
-                baseBottom + safeInsets.bottom,
+                baseBottom - trim + safeInsets.bottom,
             )
             insets
         }

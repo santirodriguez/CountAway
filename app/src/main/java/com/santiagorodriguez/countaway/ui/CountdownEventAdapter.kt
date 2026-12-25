@@ -50,6 +50,7 @@ class CountdownEventAdapter(
         context.getString(sectionLabels(sectionFor(it, currentTime)).first)
     }
 
+    private var timed = false
     private var showSectionHeaders = false
     private var nextTimedBoundary: Instant? = null
 
@@ -60,7 +61,8 @@ class CountdownEventAdapter(
     ) {
         // Keep date-only ordering untouched; time-enabled records require
         // the next REAL occurrence, not merely the calendar date.
-        this.items = if (events.any { it.eventTime != null })
+        timed = events.any { it.eventTime != null }
+        this.items = if (timed)
             CountdownEventOrder.sortedForDisplay(events, today, now) else events
         this.today = today
         currentTime = now
@@ -79,7 +81,7 @@ class CountdownEventAdapter(
         notifyDataSetChanged()
     }
 
-    fun hasTimedEvents(): Boolean = items.any { it.eventTime != null }
+    fun hasTimedEvents(): Boolean = timed
 
     /** Only visible clock labels are updated; no list reload, disk writes or widget work. */
     fun tickVisible(list: ListView, now: ZonedDateTime) {
@@ -87,7 +89,7 @@ class CountdownEventAdapter(
         // not just the ticking characters. Reorder once at that boundary,
         // without performing disk I/O or re-sorting every second.
         if (nextTimedBoundary?.let { !now.toInstant().isBefore(it) } == true) {
-            submit(CountdownEventOrder.sortedForDisplay(items, today, now), today, now)
+            submit(items, today, now)
             return
         }
         currentTime = now

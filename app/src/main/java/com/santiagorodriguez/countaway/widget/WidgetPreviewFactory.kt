@@ -36,7 +36,7 @@ internal object WidgetPreviewFactory {
     ): RemoteViews {
         val content = WidgetEventContentFactory.from(event, today)
         val theme = WidgetThemeResolver.resolve(context, style.appearance, style.background, style.customization)
-        val countOnly = style.customization.countOnly
+        val countOnly = style.customization.daysCountOnly
         val views = RemoteViews(context.packageName, WidgetLayoutResolver.layoutRes(dimensions.size, countOnly))
         applyTheme(context, views, style, theme, dimensions, countOnly)
         WidgetRemoteViewsPresentation.applyEvent(
@@ -69,6 +69,7 @@ internal object WidgetPreviewFactory {
                 heightDp = dimensions.heightDp,
             ))
         }
+        views.setInt(R.id.widgetBackground, "setImageAlpha", style.customization.backgroundAlpha)
         WidgetRemoteViewsPresentation.applyColors(views, theme, countOnly)
     }
 }

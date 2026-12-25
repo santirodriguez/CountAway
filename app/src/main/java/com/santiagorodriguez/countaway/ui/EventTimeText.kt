@@ -23,10 +23,25 @@ internal object EventTimeText {
         return DateTimeFormatter.ofPattern(pattern, locale).format(value)
     }
 
-    fun dateTime(context: Context, target: ZonedDateTime): String {
+    private fun overlapSuffix(target: ZonedDateTime): String =
+        if (target.zone.rules.getValidOffsets(target.toLocalDateTime()).size > 1)
+            " (${target.offset})" else ""
+
+    fun agendaClock(context: Context, target: ZonedDateTime): String =
+        time(context, target) + overlapSuffix(target)
+
+    fun dateTime(context: Context, target: ZonedDateTime): String =
+        formatDateTime(context, target, FormatStyle.MEDIUM, time(context, target))
+
+    fun agendaDateTime(context: Context, target: ZonedDateTime): String =
+        formatDateTime(context, target, FormatStyle.SHORT, agendaClock(context, target))
+
+    private fun formatDateTime(
+        context: Context, target: ZonedDateTime, dateStyle: FormatStyle, clock: String,
+    ): String {
         val locale = context.resources.configuration.locales[0]
         val dateTime = target.format(
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            DateTimeFormatter.ofLocalizedDateTime(dateStyle, FormatStyle.SHORT)
                 .withLocale(locale),
         )
         val nativeTime = target.format(
@@ -35,9 +50,9 @@ internal object EventTimeText {
         // Preserve the locale's original date/time order and punctuation.
         // Replace only the clock portion to honor the system's 12/24-hour setting.
         if (dateTime.contains(nativeTime)) {
-            return dateTime.replaceFirst(nativeTime, time(context, target))
+            return dateTime.replaceFirst(nativeTime, clock)
         }
-        val date = target.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-        return "$date · ${time(context, target)}"
+        val date = target.format(DateTimeFormatter.ofLocalizedDate(dateStyle).withLocale(locale))
+        return "$date · $clock"
     }
 }

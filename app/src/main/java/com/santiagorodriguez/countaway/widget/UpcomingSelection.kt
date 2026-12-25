@@ -65,6 +65,15 @@ internal data class UpcomingLayout(
     val headerDp: Int,
     val date: Boolean,
 ) {
+    // The host wraps only overflowing labels. Reserve the worst case for every
+    // visible row before allowing it, without enlarging the minimum row height.
+    fun titleLines(height: Int, visible: Int, fontScale: Float, detail: Boolean): Int {
+        if (visible !in 1..capacity) return 1
+        val available = (height - 12 - headerDp) / visible
+        val needed = kotlin.math.ceil((if (detail) 68 else 48) * fontScale.coerceAtLeast(1f)).toInt()
+        return if (available >= maxOf(needed, rowDp)) 2 else 1
+    }
+
     companion object {
         fun plan(width: Int, height: Int, fontScale: Float, options: UpcomingOptions = UpcomingOptions()): UpcomingLayout {
             val scale = fontScale.coerceAtLeast(1f)

@@ -1,0 +1,10 @@
+<resources>
+    <string name="month_search_elsewhere">Matches in other months</string>
+    <string name="month_search_day">Matches on other days</string>
+    <string name="notes_expanded">Expanded</string>
+    <string name="notes_collapsed">Collapsed</string>
+    <string name="widget_opacity">Background opacity</string>
+    <string name="widget_opacity_hint">Check readability against your wallpaper.</string>
+    <string name="widget_numbers_only">Numbers only</string>
+    <string name="widget_numbers_only_hint">Numbers only hides the sign, unit, name and icon. Turn it off to restore your name and icon settings.</string>
+</resources>

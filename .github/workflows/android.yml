@@ -40,6 +40,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2
       - name: Set up JDK
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
@@ -60,6 +62,7 @@ jobs:
           mkdir -p time-picker-evidence
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          trap 'adb logcat -d -s CountAwayDialogTest:I > time-picker-evidence/transitions.txt || true' EXIT
           # Exercise the real 12-hour Android picker on API36.
           adb shell settings put system time_12_24 12
           if ! adb shell am instrument -w \
@@ -75,6 +78,25 @@ jobs:
                time-picker-evidence/instrumentation.txt; then
             echo 'Native TimePicker preflight failed; full Android contracts not started' >&2
             exit 1
+          fi
+          for clock in 12 24; do
+            adb shell settings put system time_12_24 "$clock"
+            receipt="time-picker-evidence/clock-$clock.txt"
+            adb shell am instrument -w -e class "$PACKAGE.ui.EventTimeTextInstrumentedTest" \
+              "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
+            grep -Eq '^OK \(4 tests\)$' "$receipt"
+          done
+          adb shell settings put system time_12_24 12
+          # Stress the two formerly intermittent paths when their checks change.
+          if git diff --name-only HEAD^ HEAD | grep -E '(^|/)(DialogTestActions|OptionalTimeEditorInstrumentedTest|LanguageChooserInstrumentedTest)\.kt$'; then
+            for cycle in {1..10}; do
+              receipt="time-picker-evidence/dialog-cycle-$cycle.txt"
+              adb shell am instrument -w \
+                -e class "$PACKAGE.ui.OptionalTimeEditorInstrumentedTest#timeIsOffByDefaultAndPickerSavesOnlyWhenExplicitlyChosen,$PACKAGE.ui.LanguageChooserInstrumentedTest#languageTooltipAndClickAndKeyboardChooserPreservePreferencesOnCancel" \
+                "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
+              grep -Eq '^OK \(2 tests\)$' "$receipt"
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt" || exit 1
+            done
           fi
           SCRIPT
       - name: Run focused native TimePicker checks (API 36)
@@ -137,10 +159,10 @@ jobs:
       - name: Build instrumentation tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Build the published widget-upgrade predecessor
-        if: github.ref == 'refs/heads/release/1.3.0'
+        if: github.ref == 'refs/heads/release/1.3.1'
         run: |
           set -euo pipefail
-          baseline=b7767e8449f0dbc8598b59f850d60ca5a780c8f5
+          baseline=2c86ac82a679d86c99ef82ee5c27fc5d70ced200
           git fetch --no-tags origin "$baseline"
           git worktree add --detach "$RUNNER_TEMP/countaway-predecessor" "$baseline"
           test "$(git -C "$RUNNER_TEMP/countaway-predecessor" rev-parse HEAD)" = "$baseline"
@@ -176,7 +198,7 @@ jobs:
               grep -Eq '^OK \(1 test\)' "$receipt" || return
               ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt"
             }
-            check_widget_upgrade before 18
+            check_widget_upgrade before 19
             adb exec-out run-as "$PACKAGE" tar -C files -cf - widget-upgrade/before \
               > layout-evidence/widget-upgrade/before.tar
           fi
@@ -196,7 +218,7 @@ jobs:
                 timeout 60s adb shell am wait-for-broadcast-idle >> "$receipt" 2>&1
               }
             fi
-            if ! check_widget_upgrade after 19; then
+            if ! check_widget_upgrade after 20; then
               adb logcat -d > layout-evidence/widget-upgrade/after-logcat.txt || true
               adb shell dumpsys activity broadcasts > layout-evidence/widget-upgrade/after-broadcasts.txt || true
               exit 1
@@ -206,7 +228,7 @@ jobs:
             for stage in before after; do
               tar -tf "layout-evidence/widget-upgrade/$stage.tar" \
                 > "layout-evidence/widget-upgrade/$stage-manifest.txt"
-              test "$(grep -c '\.png$' "layout-evidence/widget-upgrade/$stage-manifest.txt")" = 6
+              test "$(grep -c '\.png$' "layout-evidence/widget-upgrade/$stage-manifest.txt")" = 7
             done
           fi
           # Fail fast on the real system SAF-picker contract before the long suite.

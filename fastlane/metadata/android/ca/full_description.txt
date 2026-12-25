@@ -4,6 +4,8 @@ Crea diversos esdeveniments locals i tria si cadascun compta fins a una data fut
 
 Afegeix una hora opcional a un esdeveniment per veure hores, minuts i segons a la pantalla principal. Tria entre quatre formats de giny per a un sol esdeveniment: Dies, Dies + hores, Només hores i Comptador complet. Només hores manté el total en hores. El Comptador complet desglossa els períodes llargs en unitats de calendari.
 
+Ajusta l’opacitat del fons de cada giny, inclòs Propers, del 0 % al 100 %. El text i les icones mantenen la intensitat. A Dies, tria Només números per veure la xifra centrada, sense signe ni unitat.
+
 Consulta el calendari mensual, organitza els esdeveniments amb etiquetes de colors, afegeix notes personals i arxiva esdeveniments. Amb Propers pots veure diversos comptes enrere alhora o filtrar-los per etiqueta.
 
 Els esdeveniments de compte enrere es poden repetir cada setmana, cada mes o cada any. Les repeticions mensuals mantenen el dia original quan existeix i fan servir l’últim dia vàlid als mesos més curts. Els recordatoris locals opcionals poden avisar-te el mateix dia o 1, 3 o 7 dies abans.

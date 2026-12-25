@@ -115,13 +115,34 @@ class WidgetConfigLifecycleInstrumentedTest {
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
                 activity.findViewById<android.view.View>(R.id.widgetCustomizeToggle).performClick()
-                activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName).isChecked = false
+                val digits = activity.findViewById<android.widget.Switch>(R.id.widgetNumbersOnly)
+                val name = activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowName)
+                val slider = activity.findViewById<android.widget.SeekBar>(R.id.widgetOpacity)
+                assertEquals(android.view.View.VISIBLE, digits.visibility)
+                digits.performClick()
+                val hint = activity.findViewById<android.widget.TextView>(R.id.widgetCountOnlyHint)
+                assertEquals(activity.getString(R.string.widget_numbers_only_hint), hint.text.toString())
+                assertFalse(name.isEnabled)
+                val preview = activity.findViewById<android.view.View>(R.id.widgetPreviewFrame)
+                assertTrue(preview.findViewById<android.widget.TextView>(R.id.widgetCount)
+                    .text.toString().matches(Regex("[0-9]+")))
+                assertTrue(slider.performAccessibilityAction(
+                    android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id,
+                    Bundle().apply {
+                        putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 50f)
+                    }))
+                assertEquals(128, preview.findViewById<android.widget.ImageView>(R.id.widgetBackground).imageAlpha)
+                digits.performClick()
+                assertTrue(name.isEnabled && name.isChecked)
+                assertEquals(activity.getString(R.string.widget_customize_count_only_hint), hint.text.toString())
+                name.isChecked = false
                 activity.findViewById<android.widget.Switch>(R.id.widgetCustomizeShowIcon).isChecked = false
                 val frame = activity.findViewById<android.view.View>(R.id.widgetPreviewFrame)
                 assertNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
                 assertEquals(0xFFB8C7D2.toInt(),
                     frame.findViewById<android.widget.TextView>(R.id.widgetCount).currentTextColor)
                 activity.findViewById<android.view.View>(R.id.widgetCustomizeReset).performClick()
+                assertEquals(100, slider.progress)
                 assertNotNull(frame.findViewById<android.view.View>(R.id.widgetTitle))
                 activity.finish()
             }
