@@ -1,6 +1,7 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -69,7 +70,7 @@ class OptionalTimeEditorInstrumentedTest {
                     "focused=${focused?.javaClass?.simpleName}; shown=${focused?.isShown}"
             }
             val expectedTime = requireNotNull(offeredTime)
-            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(readyTap("time-confirm"))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(confirmTimeOnce())
             scenario.onActivity { activity ->
                 android.util.Log.i("CountAwayDialogTest", "time result: dialogAttached=${dialogRoot.isAttachedToWindow} " +
                     "editorFocus=${activity.hasWindowFocus()} removeVisible=${activity.findViewById<View>(R.id.removeTimeButton).isShown}")
@@ -305,6 +306,35 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 assertTimeControlsContained(activity, "timed")
             }
+        }
+    }
+
+    private fun confirmTimeOnce() = object : ViewAction {
+        override fun getConstraints() = isAssignableFrom(Button::class.java)
+        override fun getDescription() = "Confirm the rendered time once and wait for dismissal"
+
+        override fun perform(controller: UiController, view: View) {
+            val root = view.rootView
+            fun awaitState(description: String, ready: () -> Boolean) {
+                val deadline = SystemClock.uptimeMillis() + 3_000L
+                while (!ready()) {
+                    check(SystemClock.uptimeMillis() < deadline) {
+                        "Timeout waiting for $description: attached=${root.isAttachedToWindow} " +
+                            "focus=${root.hasWindowFocus()} enabled=${view.isEnabled} shown=${view.isShown}"
+                    }
+                    controller.loopMainThreadForAtLeast(16L)
+                }
+            }
+
+            // Window focus and layout can precede the first submitted dialog frame.
+            if (Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) {
+                val frame = CountDownLatch(1)
+                root.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
+                view.invalidate()
+                awaitState("a committed dialog frame") { frame.count == 0L }
+            }
+            readyTap("time-confirm").perform(controller, view)
+            awaitState("time dialog dismissal after one tap") { !root.isAttachedToWindow }
         }
     }
 
