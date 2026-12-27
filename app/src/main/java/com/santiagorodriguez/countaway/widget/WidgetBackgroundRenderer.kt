@@ -302,142 +302,186 @@ object WidgetBackgroundRenderer {
         }
     }
 
-    private fun drawPulse(
-        canvas: Canvas,
-        dark: Boolean,
-        width: Float,
-        height: Float,
-        density: Float,
-    ) {
-        val color = if (dark) Color.rgb(233, 197, 255) else Color.rgb(55, 42, 66)
-        val stroke = accentStroke(width, height, density)
-        val centerX = width * 0.88f
-        val centerY = height * 0.22f
-        val baseRadius = minOf(width, height) * 0.17f
+    // Scale the painted edge independently of the widget body. Tall hosts keep
+    // a shallow illustration and the central reading area stays quiet.
+    private class EdgeArt(private val canvas: Canvas, private val dark: Boolean) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path = Path()
 
-        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(centerX, centerY, baseRadius * 2.5f,
-                if (dark) 0x24CC88FF else 0x22EC75B9, 0x00CC88FF, Shader.TileMode.CLAMP)
+        fun layer(light: IntArray, night: IntArray, contour: Path.() -> Unit) {
+            val colors = if (dark) night else light
+            for (i in colors.indices) colors[i] = colors[i] or Color.BLACK
+            paint.shader = LinearGradient(0f, 0f, 100f, 0f, colors, null, Shader.TileMode.CLAMP)
+            path.rewind()
+            path.contour()
+            path.close()
+            canvas.drawPath(path, paint)
         }
-        canvas.drawCircle(centerX, centerY, baseRadius * 2.5f, glow)
-        floatArrayOf(.82f, 1.58f, 2.42f).forEachIndexed { index, multiplier ->
-            val radius = baseRadius * multiplier
-            canvas.drawArc(
-                RectF(centerX - radius, centerY - radius, centerX + radius, centerY + radius),
-                96f,
-                205f,
-                false,
-                accentPaint(
-                    color,
-                    if (dark) 37 - index * 7 else 26 - index * 5,
-                    stroke * (1.42f - .32f * index),
-                ),
-            )
-        }
-        canvas.drawCircle(
-            centerX,
-            centerY,
-            maxOf(1.7f * density, minOf(width, height) * 0.017f),
-            fillPaint(color, if (dark) 39 else 31),
-        )
     }
 
-    private fun drawBreeze(
-        canvas: Canvas,
-        dark: Boolean,
-        width: Float,
-        height: Float,
-        density: Float,
-    ) {
-        val color = if (dark) Color.rgb(169, 231, 255) else Color.rgb(7, 88, 117)
-        val stroke = accentStroke(width, height, density)
-        val starts = floatArrayOf(0.45f, 0.56f, 0.68f, 0.80f)
+    private fun paintEdge(
+        canvas: Canvas, dark: Boolean, width: Float, height: Float,
+        top: Boolean, draw: EdgeArt.() -> Unit,
+    ): Float {
+        val depth = minOf(width * .86f, height * .80f)
+        val offset = if (top) 0f else height - depth
+        canvas.save()
+        canvas.translate(0f, offset)
+        canvas.scale(width / 100f, depth / 100f)
+        EdgeArt(canvas, dark).draw()
+        canvas.restore()
+        return depth
+    }
 
-        starts.forEachIndexed { index, y ->
-            val path = Path().apply {
-                moveTo(-width * 0.04f, height * y)
-                cubicTo(
-                    width * 0.20f, height * (y - 0.18f),
-                    width * 0.42f, height * (y + 0.13f),
-                    width * 0.64f, height * (y - 0.01f),
-                )
-                cubicTo(
-                    width * 0.79f, height * (y - 0.11f),
-                    width * 0.91f, height * (y + 0.04f),
-                    width * 1.04f, height * (y - 0.08f),
-                )
+    private fun drawBreeze(canvas: Canvas, dark: Boolean, width: Float, height: Float, density: Float) {
+        val depth = paintEdge(canvas, dark, width, height, top = false) {
+            layer(intArrayOf(0xA6EADC, 0xE2FBF9, 0x9BDFE6), intArrayOf(0x105064, 0x0E394F, 0x0A555E)) {
+                moveTo(0f, 65f)
+                cubicTo(24f, 45f, 38f, 96f, 69f, 73f)
+                cubicTo(82f, 64f, 92f, 54f, 100f, 57f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
             }
-            canvas.drawPath(
-                path,
-                accentPaint(
-                    color,
-                    if (dark) 19 + index * 3 else 14 + index * 3,
-                    stroke * if (index == 1) 1.65f else 0.86f,
-                ),
-            )
+            layer(intArrayOf(0x85DAE2, 0xB7EFF0, 0x80D8CF), intArrayOf(0x0B405C, 0x15516A, 0x005B63)) {
+                moveTo(0f, 73f)
+                cubicTo(21f, 55f, 46f, 97f, 74f, 76f)
+                cubicTo(86f, 67f, 95f, 67f, 100f, 70f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
+            }
+            layer(intArrayOf(0xF6FFFF, 0xD5FFFF, 0xDFFFFC), intArrayOf(0x1C6176, 0x1B5366, 0x196269)) {
+                moveTo(0f, 72f)
+                cubicTo(24f, 57f, 42f, 95f, 73f, 76f)
+                cubicTo(86f, 68f, 93f, 65f, 100f, 69f)
+                cubicTo(92f, 66f, 87f, 68f, 74f, 77f)
+                cubicTo(44f, 98f, 22f, 59f, 0f, 74f)
+            }
+            layer(intArrayOf(0x94D7F0, 0x8BDFE3, 0xB2F4E8), intArrayOf(0x123E61, 0x09506B, 0x0C5356)) {
+                moveTo(0f, 90f)
+                cubicTo(18f, 74f, 33f, 69f, 53f, 81f)
+                cubicTo(77f, 96f, 84f, 70f, 100f, 76f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
+            }
+            layer(intArrayOf(0xD4FCFF, 0xB9F5F8, 0xA4E9E6), intArrayOf(0x185D75, 0x185F71, 0x166267)) {
+                moveTo(0f, 91f)
+                cubicTo(20f, 71f, 37f, 72f, 53f, 81f)
+                cubicTo(33f, 70f, 18f, 77f, 0f, 93f)
+            }
+            layer(intArrayOf(0x88D6EE, 0xB4F4EA, 0x7DDADF), intArrayOf(0x123352, 0x0A405C, 0x09596C)) {
+                moveTo(0f, 96f)
+                cubicTo(23f, 75f, 41f, 104f, 66f, 91f)
+                cubicTo(77f, 85f, 88f, 79f, 100f, 88f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
+            }
+        }
+        val tint = if (dark) 0x166074 else 0xFFFFFF
+        val unit = minOf(width, height, 160f * density)
+        val ripple = accentPaint(tint, 210, unit * .009f)
+        canvas.drawLine(width * .81f, height - depth * .32f, width * .89f, height - depth * .32f, ripple)
+        canvas.drawLine(width * .86f, height - depth * .36f, width * .90f, height - depth * .36f, ripple)
+    }
+
+    private fun drawEmber(canvas: Canvas, dark: Boolean, width: Float, height: Float, density: Float) {
+        val depth = paintEdge(canvas, dark, width, height, top = false) {
+            layer(intArrayOf(0xFFC698, 0xFFDEAB, 0xFFC17F), intArrayOf(0x663137, 0x562531, 0x7C3E25)) {
+                moveTo(0f, 62f)
+                cubicTo(20f, 65f, 32f, 82f, 52f, 78f)
+                cubicTo(69f, 74f, 84f, 51f, 100f, 57f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
+            }
+            layer(intArrayOf(0xFFE6AF, 0xFFF1C5, 0xFFD494), intArrayOf(0x84432B, 0x8B4929, 0x91441C)) {
+                moveTo(36f, 80f)
+                cubicTo(66f, 82f, 83f, 50f, 100f, 57f)
+                cubicTo(80f, 55f, 76f, 80f, 36f, 80f)
+            }
+            layer(intArrayOf(0xFFA88A, 0xFFCC95, 0xFFE5AE), intArrayOf(0x732D34, 0x62242C, 0x944327)) {
+                moveTo(0f, 68f)
+                cubicTo(31f, 63f, 48f, 95f, 76f, 77f)
+                quadTo(90f, 68f, 100f, 68f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
+            }
+            layer(intArrayOf(0xFFCB92, 0xFFEAB2, 0xFFBC87), intArrayOf(0x984023, 0x8B4220, 0x6F2D22)) {
+                moveTo(0f, 68f)
+                cubicTo(28f, 63f, 47f, 92f, 71f, 79f)
+                cubicTo(47f, 96f, 22f, 67f, 0f, 72f)
+            }
+            layer(intArrayOf(0xFFAE94, 0xFFC593, 0xF6A492), intArrayOf(0x4C2031, 0x712C27, 0x502233)) {
+                moveTo(0f, 92f)
+                cubicTo(35f, 95f, 49f, 68f, 74f, 81f)
+                quadTo(89f, 88f, 100f, 85f)
+                lineTo(100f, 100f)
+                lineTo(0f, 100f)
+            }
+            layer(intArrayOf(0xFFCF96, 0xFFE0A6, 0xFFB383), intArrayOf(0x79352A, 0x904321, 0x7A2C20)) {
+                moveTo(8f, 92f)
+                cubicTo(31f, 92f, 51f, 67f, 74f, 81f)
+                cubicTo(49f, 70f, 40f, 99f, 8f, 92f)
+            }
+        }
+        val tint = if (dark) 0x934322 else 0xFFC890
+        val unit = minOf(width, height, 160f * density)
+        val glow = fillPaint(tint, 240)
+        canvas.drawCircle(width * .88f, height - depth * .60f, unit * .015f, glow)
+        if (unit >= 80f * density) {
+            canvas.drawCircle(width * .93f, height - depth * .69f, unit * .008f, glow)
+            drawSpark(canvas, width * .82f, height - depth * .51f, unit * .019f, tint, 230)
         }
     }
 
-    private fun drawEmber(
-        canvas: Canvas,
-        dark: Boolean,
-        width: Float,
-        height: Float,
-        density: Float,
-    ) {
-        val color = if (dark) Color.rgb(255, 217, 160) else Color.rgb(124, 65, 0)
-        val stroke = accentStroke(width, height, density)
-
-        canvas.drawPath(
-            Path().apply {
-                moveTo(width * 0.46f, height * 1.04f)
-                cubicTo(
-                    width * 0.68f, height * 0.89f,
-                    width * 0.76f, height * 0.62f,
-                    width * 0.89f, height * 0.47f,
-                )
-                cubicTo(
-                    width * 0.97f, height * 0.38f,
-                    width * 0.96f, height * 0.23f,
-                    width * 0.90f, height * 0.06f,
-                )
-            },
-            accentPaint(color, if (dark) 32 else 24, stroke),
-        )
-        canvas.drawPath(
-            Path().apply {
-                moveTo(width * 0.57f, height * 1.03f)
-                cubicTo(
-                    width * 0.70f, height * 0.82f,
-                    width * 0.68f, height * 0.69f,
-                    width * 0.78f, height * 0.53f,
-                )
-            },
-            accentPaint(color, if (dark) 23 else 18, stroke * 0.76f),
-        )
-
-        val dots = arrayOf(
-            0.69f to 0.74f,
-            0.79f to 0.58f,
-            0.86f to 0.43f,
-            0.91f to 0.27f,
-        )
-        dots.forEachIndexed { index, (x, y) ->
-            canvas.drawCircle(
-                width * x,
-                height * y,
-                maxOf(1.2f * density, minOf(width, height) * (0.009f + index * 0.0015f)),
-                fillPaint(color, if (dark) 27 else 21),
-            )
+    private fun drawPulse(canvas: Canvas, dark: Boolean, width: Float, height: Float, density: Float) {
+        val depth = paintEdge(canvas, dark, width, height, top = true) {
+            layer(intArrayOf(0xA0D6FF, 0xE4C8FF, 0xF8B7EA), intArrayOf(0x173E73, 0x48286A, 0x762761)) {
+                moveTo(0f, 0f)
+                lineTo(100f, 0f)
+                lineTo(100f, 46f)
+                cubicTo(72f, -11f, 54f, 44f, 27f, 22f)
+                cubicTo(15f, 12f, 8f, 31f, 0f, 37f)
+            }
+            layer(intArrayOf(0xBDB1FE, 0xFFCBE9, 0xB8CFFF), intArrayOf(0x3B2474, 0x702A6A, 0x18376D)) {
+                moveTo(0f, 0f)
+                lineTo(100f, 0f)
+                lineTo(100f, 24f)
+                cubicTo(84f, 9f, 77f, 33f, 60f, 24f)
+                cubicTo(31f, 8f, 22f, 7f, 0f, 48f)
+            }
+            layer(intArrayOf(0xF4DCFF, 0xFFF4FF, 0xFFDBF4), intArrayOf(0x513B8E, 0x82346C, 0x50489A)) {
+                moveTo(0f, 48f)
+                cubicTo(22f, 7f, 31f, 8f, 60f, 24f)
+                cubicTo(30f, 10f, 25f, 11f, 0f, 52f)
+            }
+            layer(intArrayOf(0x89DDF8, 0xDDCFFF, 0xFFD9EA), intArrayOf(0x16587A, 0x342C76, 0x582459)) {
+                moveTo(0f, 0f)
+                lineTo(100f, 0f)
+                lineTo(100f, 12f)
+                cubicTo(65f, 6f, 59f, 34f, 36f, 13f)
+                quadTo(20f, 0f, 0f, 26f)
+            }
+            layer(intArrayOf(0xB3F9FD, 0xF1DAFF, 0xF3B2DF), intArrayOf(0x1C567B, 0x6341A3, 0x7D356D)) {
+                moveTo(0f, 26f)
+                quadTo(20f, 0f, 36f, 13f)
+                cubicTo(50f, 26f, 60f, 20f, 71f, 17f)
+                cubicTo(58f, 24f, 48f, 26f, 36f, 15f)
+                quadTo(20f, 4f, 0f, 30f)
+            }
+            layer(intArrayOf(0xDDDFFF, 0xF9D8F7, 0xE8C8FC), intArrayOf(0x201B51, 0x421B53, 0x442365)) {
+                moveTo(0f, 0f)
+                lineTo(100f, 0f)
+                lineTo(100f, 7f)
+                cubicTo(63f, 2f, 64f, 26f, 34f, 8f)
+                quadTo(16f, -3f, 0f, 17f)
+            }
         }
-        drawSpark(
-            canvas = canvas,
-            centerX = width * 0.86f,
-            centerY = height * 0.19f,
-            radius = minOf(width, height) * 0.037f,
-            color = color,
-            alpha = if (dark) 31 else 23,
-        )
+        val tint = if (dark) 0x683980 else 0xBCACEF
+        val unit = minOf(width, height, 160f * density)
+        drawSpark(canvas, width * .14f, depth * .45f, unit * .028f, tint, 255)
+        if (unit >= 88f * density) {
+            canvas.drawCircle(width * .19f, depth * .37f, unit * .007f, fillPaint(tint, 220))
+            drawSpark(canvas, width * .91f, depth * .35f, unit * .015f, tint, 220)
+        }
     }
 
     private fun renderRidge(
