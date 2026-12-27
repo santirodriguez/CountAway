@@ -391,7 +391,7 @@
     <string name="time_widget_name">实时计时 · 光阴计</string>
     <string name="time_widget_description">为设有时间的事件选择天数加小时、总小时数或完整计时。</string>
     <string name="time_widget_config_title">实时计时小组件</string>
-    <string name="time_widget_config_description">选择设有时间的事件。日期较近时显示总小时数；日期较远时，如果空间足够，则显示天数和实时计时。</string>
+    <string name="time_widget_config_description">选择设有时间的事件，然后自定义小组件的显示格式和外观。</string>
     <string name="time_widget_no_events">为事件设置时间后，即可在这里选择。</string>
     <string name="time_widget_create_event_with_time">创建事件并设置时间</string>
     <string name="time_widget_choose_event">选择设有时间的事件</string>

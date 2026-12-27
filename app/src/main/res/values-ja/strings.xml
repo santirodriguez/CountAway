@@ -391,7 +391,7 @@
     <string name="time_widget_name">ライブタイマー · 時かぞえ</string>
     <string name="time_widget_description">時刻を指定したイベントについて、日数と時間、合計時間、または詳細カウントを表示できます。</string>
     <string name="time_widget_config_title">ライブタイマーウィジェット</string>
-    <string name="time_widget_config_description">時刻を指定したイベントを選んでください。日付が近い場合は合計時間を表示し、遠い場合はスペースに応じて日数とライブタイマーを表示します。</string>
+    <string name="time_widget_config_description">時刻を設定したイベントを選び、ウィジェットの表示形式や外観を変更できます。</string>
     <string name="time_widget_no_events">イベントに時刻を設定すると、ここで選べるようになります。</string>
     <string name="time_widget_create_event_with_time">イベントを作成（時刻を設定）</string>
     <string name="time_widget_choose_event">時刻を指定したイベントを選択</string>

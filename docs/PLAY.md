@@ -234,18 +234,23 @@ After publishing the GitHub release, use the readiness AAB built from the exact 
 3. Select the preserved dedicated Play **upload JKS** and verify its alias certificate against the public upload PEM and the previously established Console registration baseline. Do not repeat the same Console screenshot check for each unchanged release. Recheck Console after a reset/rotation or discrepancy. The upload key is not CountAway's app-signing identity. If access to the registered upload key was lost, first make and verify an independent backup of a new upload key, request an **upload-key reset** using only its public PEM, then wait for Google's confirmed activation before signing/uploading.
 4. Sign the exact reviewed AAB with the repository helper, which uses JAR-compatible signing, verifies that the keystore alias matches the supplied public upload certificate, keeps passwords off the command line, leaves the input AAB unchanged, and can revalidate package/version with bundletool:
 
+   Run this from the repository root with the reviewed AAB in that directory. Set `VERSION` (without the leading `v`) and `VERSION_CODE` from the release receipt. Set `UPLOAD_JKS`, `UPLOAD_ALIAS`, `UPLOAD_CERT_PEM` and `BUNDLETOOL_JAR` to the local paths and alias for this release.
+
    ```bash
-   bash scripts/sign-play-bundle.sh \
-     CountAway-v<version>-play-readiness.aab \
-     CountAway-v<version>-play-upload.aab \
-     /secure/path/countaway-play-upload.jks \
-     countaway-play-upload \
-     /secure/path/countaway-play-upload-certificate.pem \
-     /path/to/bundletool.jar \
-     com.santiagorodriguez.countaway \
-     <version> \
-     <versionCode> \
-     CountAway-v<version>-play-upload.receipt.txt
+   (
+     : "${VERSION:?Set VERSION}" "${VERSION_CODE:?Set VERSION_CODE}"
+     bash scripts/sign-play-bundle.sh \
+       "CountAway-v${VERSION}-play-readiness.aab" \
+       "CountAway-v${VERSION}-play-upload.aab" \
+       "${UPLOAD_JKS:?Set UPLOAD_JKS}" \
+       "${UPLOAD_ALIAS:?Set UPLOAD_ALIAS}" \
+       "${UPLOAD_CERT_PEM:?Set UPLOAD_CERT_PEM}" \
+       "${BUNDLETOOL_JAR:?Set BUNDLETOOL_JAR}" \
+       com.santiagorodriguez.countaway \
+       "$VERSION" \
+       "$VERSION_CODE" \
+       "CountAway-v${VERSION}-play-upload.receipt.txt"
+   )
    ```
 
    The helper prompts locally for passwords when the `PLAY_UPLOAD_STORE_PASSWORD` / `PLAY_UPLOAD_KEY_PASSWORD` environment variables are absent. Do not use APK-only `apksigner` for the AAB.
