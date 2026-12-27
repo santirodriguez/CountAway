@@ -445,9 +445,10 @@ class EditorActivity : BaseActivity() {
     }
 
     private fun supportsProgress(): Boolean =
-        selectedCountMode == CountMode.COUNT_UP && selectedTime == null
+        selectedCountMode == CountMode.COUNT_UP
 
     private fun renderProgressOptions() {
+        bindTimedInfo(selectedTime != null)
         progressSection.visibility = if (supportsProgress()) View.VISIBLE else View.GONE
     }
 
@@ -1169,8 +1170,8 @@ class EditorActivity : BaseActivity() {
         val goalDays = rawGoal.toIntOrNull()
         val allowProgress = supportsProgress()
         if (allowProgress && rawGoal.isNotEmpty() && (goalDays == null ||
-                goalDays !in 1..CountUpProgress.MAX_GOAL_DAYS ||
-                !CountdownDateDomain.contains(selectedDate.plusDays(goalDays.toLong())))) {
+                !com.santiagorodriguez.countaway.countdown.TimedProgress.validGoal(
+                    selectedDate, chosenTime, chosenZone, goalDays))) {
             goalInput.error = getString(R.string.progress_invalid)
             goalInput.requestFocus()
             return

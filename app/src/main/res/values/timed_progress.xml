@@ -1,0 +1,10 @@
+<resources>
+    <string name="reset_now">Reset to now</string>
+    <string name="reset_now_confirm">Restart %1$s at the current minute?</string>
+    <string name="reset_now_done">Reset to now: %1$s</string>
+    <string name="reset_wait">Wait until at least one minute after the start.</string>
+    <string name="reset_overlap">Try again when the repeated hour ends.</string>
+    <string name="timed_info_title">Timed progress</string>
+    <string name="timed_info_body">Each day is 24 hours. Resets use the current minute. The latest 12 recorded intervals are kept. Backups with timed progress require 1.3.1 or later.</string>
+    <string name="timed_duration">%1$d h %2$02d min</string>
+</resources>

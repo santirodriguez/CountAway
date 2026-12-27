@@ -1,3 +1,5 @@
+Ara pots fixar objectius i registrar diversos reinicis al dia en comptadors amb hora.
+
 Ajusta l’opacitat del fons de cada giny o deixa’l transparent. A Dies, tria Només números per amagar el signe, la unitat, el nom i la icona.
 
 Cerca al calendari sense perdre el dia seleccionat. Els esdeveniments nous poden heretar l’etiqueta activa. Propers mostra més text dels títols llargs. L’agenda respecta el format de 12 o 24 hores. Hem aclarit els missatges de còpia i importació.

@@ -67,9 +67,11 @@ class CountdownEventAdapter(
         this.today = today
         currentTime = now
         nextTimedBoundary = items.asSequence()
-            .mapNotNull { TimedEventResolver.resolve(it, now) }
-            .filter { it.direction != TimedCountDirection.ELAPSED }
-            .map { it.target.toInstant() }
+            .mapNotNull { event ->
+                val count = TimedEventResolver.resolve(event, now) ?: return@mapNotNull null
+                if (count.direction != TimedCountDirection.ELAPSED) count.target.toInstant()
+                else event.progress.goalDays?.let { count.target.plusHours(it * 24L).toInstant() }
+            }
             .filter { it.isAfter(now.toInstant()) }
             .minOrNull()
         showSectionHeaders = items.asSequence()
@@ -209,7 +211,13 @@ class CountdownEventAdapter(
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
         val goalDate = event.progress.goalDate(event.date)
-        val details = if (goalDate == null) meta else {
+        val timedGoal = event.progress.goalDays?.let { timed?.target?.plusHours(it * 24L) }
+        val details = if (timedGoal != null) {
+            val label = if (currentTime.isBefore(timedGoal)) {
+                context.getString(R.string.progress_target_date, EventTimeText.agendaDateTime(context, timedGoal))
+            } else context.getString(R.string.progress_reached)
+            "$meta\n$label"
+        } else if (goalDate == null) meta else {
             val goalLabel = if (!today.isBefore(goalDate)) context.getString(R.string.progress_reached)
                 else context.getString(R.string.progress_target_date,
                     goalDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))

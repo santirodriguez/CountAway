@@ -12,7 +12,8 @@ object EventRevision {
         event.eventTime?.toString() ?: "", event.eventZone?.id ?: "",
         *if (event.progress.hasData) arrayOf(
             event.progress.goalDays?.toString().orEmpty(), event.progress.recording.toString(),
-            event.progress.history.joinToString(";") { "${it.start}/${it.end}" },
+            event.progress.history.joinToString(";") { it.timed?.let { span -> "${span.start}/${span.end}" }
+                ?: "${it.start}/${it.end}" },
         ) else emptyArray(),
         *if (event.skippedReminderDate != null) arrayOf("skip", event.skippedReminderDate.toString()) else emptyArray(),
         *if (event.archived || event.note != null || event.tagIds.isNotEmpty()) arrayOf(

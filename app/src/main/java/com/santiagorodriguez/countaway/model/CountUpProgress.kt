@@ -3,7 +3,19 @@ package com.santiagorodriguez.countaway.model
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-data class CompletedInterval(val start: LocalDate, val end: LocalDate)
+data class TimedInterval(val start: java.time.OffsetDateTime, val end: java.time.OffsetDateTime)
+
+data class CompletedInterval(val start: LocalDate, val end: LocalDate, val timed: TimedInterval? = null) {
+    val minutes: Long get() = timed?.let { ChronoUnit.MINUTES.between(it.start, it.end) }
+        ?: (ChronoUnit.DAYS.between(start, end) * 1440L)
+
+    fun validBounds(): Boolean {
+        val span = timed ?: return start.isBefore(end)
+        return span.start.toLocalDate() == start && span.end.toLocalDate() == end &&
+            span.start.second == 0 && span.end.second == 0 && span.start.nano == 0 && span.end.nano == 0 &&
+            minutes > 0
+    }
+}
 
 data class CountUpProgress(
     val goalDays: Int? = null,

@@ -59,7 +59,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 ## Highlights
 
 - **Count both ways:** count down to future dates or count up from a start date.
-- **Start fresh when needed:** reset eligible date-only count-up events to today from Home, with confirmation and Undo.
+- **Start fresh when needed:** reset a count-up to today or, for timed events, to the current minute from Home, with confirmation and Undo.
 - **Optional event times:** show live hours, minutes, and seconds; event clock labels follow your device's 12/24-hour setting.
 - **Single-event widgets:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
@@ -76,7 +76,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
 - **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
 - **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder. JSON copies are unencrypted. Import replaces the event list, including archived events, notes and the tag catalog.
-- **Progress:** For a date-only count-up, set an optional day goal and enable reset recording while creating or editing it. Open **Progress** from the event menu to see your target and manage completed intervals.
+- **Progress:** For any count-up, set an optional day goal and enable reset recording while creating or editing it. Open **Progress** from the event menu to see your target and manage completed intervals. Timed goals use 24-hour days. Adding or removing a time preserves the last 12 recorded intervals. Older backups still import. Backups containing timed progress require 1.3.1 or later.
 - **Languages:** English, Español, Català, 简体中文, and 日本語.
 
 The project website is also available in [English](https://countaway.cajapersonal.org/?lang=en), [Español](https://countaway.cajapersonal.org/es/), [Català](https://countaway.cajapersonal.org/ca/), [简体中文](https://countaway.cajapersonal.org/zh-hans/), and [日本語](https://countaway.cajapersonal.org/ja/). The [privacy policy](https://countaway.cajapersonal.org/privacy/) covers all five languages.

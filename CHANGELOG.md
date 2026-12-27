@@ -2,6 +2,8 @@
 
 ## 1.3.1
 
+- Reset timed count-ups to the current minute and track 24-hour goals. Keep recorded intervals when adding or removing a time.
+
 - Restore the previous Home view when pressing Back after a search with no matches.
 - Refresh Breeze, Ember and Pulse with layered waves, sunlit dunes and aurora ribbons in light and dark modes.
 - Adjust background opacity on individual widgets. Days can also show just the number, without a sign or unit.
