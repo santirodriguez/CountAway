@@ -1,20 +1,22 @@
 package com.santiagorodriguez.countaway.ui
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
-import androidx.test.espresso.Espresso
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import org.junit.After
-import org.junit.Before
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.CountdownIo
@@ -26,7 +28,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 
 class SearchBackInstrumentedTest {
@@ -45,7 +49,7 @@ class SearchBackInstrumentedTest {
     }
 
     @After fun restore() {
-        repository.save(before)
+        if (::before.isInitialized) repository.save(before)
         drain()
     }
 
@@ -53,19 +57,19 @@ class SearchBackInstrumentedTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             drain()
             assertHome(scenario)
-            repeat(11) { cycle ->
-                Espresso.onView(withId(R.id.homeSearchButton)).perform(click())
-                Espresso.onView(withId(R.id.homeSearchInput)).perform(replaceText("zzz_none"))
+            // Ten system Back cycles, then the explicit close affordance.
+            for (cycle in 0..10) {
+                openEmptySearch(hideKeyboard = cycle % 2 == 1)
                 if (cycle == 4) {
                     scenario.recreate()
                     drain()
                 }
-                if (cycle % 2 == 1) Espresso.closeSoftKeyboard()
                 await(scenario, "no matches, cycle $cycle") { activity ->
                     val title = activity.findViewById<TextView>(R.id.emptyTitle)
-                    title.isShown && title.height > 0 &&
+                    activity.hasWindowFocus() && title.isShown && title.height > 0 &&
                         title.text.toString() == activity.getString(R.string.home_search_empty)
                 }
+                if (cycle == 1) capture(scenario, "empty")
                 if (cycle == 10) {
                     Espresso.onView(withId(R.id.homeSearchClose)).perform(click())
                 } else {
@@ -73,19 +77,117 @@ class SearchBackInstrumentedTest {
                     android.util.Log.i("SearchBack", "cycle=$cycle keyboard=$keyboard")
                     instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                     instrumentation.waitForIdleSync()
-                    // Only allow an IME dismissal to consume the first Back.
+                    // Before API 33 the IME can consume Back before the Activity.
                     var stillOpen = false
                     scenario.onActivity { stillOpen = it.findViewById<View>(R.id.homeSearchRow).isShown }
-                    if (stillOpen && keyboard) {
+                    if (Build.VERSION.SDK_INT < 33 && stillOpen && keyboard) {
                         await(scenario, "IME dismissal") { !it.imeVisible() }
                         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                     }
                 }
                 assertHome(scenario)
+                if (cycle == 1) capture(scenario, "restored")
             }
         }
-        assertEquals(events.map { it.id }.toSet(),
-            (repository.loadResult() as CountdownLoadResult.Success).events.map { it.id }.toSet())
+        assertEquals(events, (repository.loadResult() as CountdownLoadResult.Success).events)
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun legacyBackAlsoClosesSearchOnModernAndroid() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            openEmptySearch()
+            // A compatibility caller can still enter the Activity method on API 33+.
+            scenario.onActivity { it.onBackPressed() }
+            assertHome(scenario)
+        }
+    }
+
+    @Test fun backPreservesScopeAndExitsArchiveOnlyOnTheNextPress() {
+        repository.save(listOf(events.first(), events.last().copy(archived = true)))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            for ((label, event) in listOf(R.string.org_untagged to events.first(),
+                    R.string.org_archived to events.last())) {
+                Espresso.onView(withId(R.id.homeFilter)).perform(click())
+                Espresso.onView(withText(label)).inRoot(isDialog()).perform(click())
+                openEmptySearch()
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                await(scenario, "scope retained") { activity ->
+                    val scope = activity.findViewById<TextView>(R.id.homeScope)
+                    val list = activity.findViewById<ListView>(R.id.countdownList)
+                    scope.isShown && scope.text.toString() == activity.getString(label) &&
+                        list.isShown && list.childCount == 1 && list.count == 1 &&
+                        (list.getItemAtPosition(0) as CountdownEvent).id == event.id &&
+                        activity.findViewById<View>(R.id.homeSearchButton).isShown
+                }
+            }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario, "archive closed") { activity ->
+                val list = activity.findViewById<ListView>(R.id.countdownList)
+                !activity.findViewById<View>(R.id.homeScope).isShown && list.count == 1 &&
+                    (list.getItemAtPosition(0) as CountdownEvent).id == events.first().id
+            }
+        }
+    }
+
+    @Test fun backRestoresSelectedCalendarDay() {
+        val today = LocalDate.now()
+        val selected = today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1)
+        repository.save(events.map { it.copy(date = selected) })
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            Espresso.onView(withId(R.id.viewCalendar)).perform(click())
+            scenario.onActivity {
+                it.findViewById<ListView>(R.id.monthAgenda)
+                    .findViewWithTag<View>(selected.toString()).performClick()
+            }
+            openEmptySearch()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario, "calendar day restored") {
+                val agenda = it.findViewById<ListView>(R.id.monthAgenda)
+                agenda.isShown && agenda.count == 3 &&
+                    agenda.findViewWithTag<View>(selected.toString())?.isSelected == true &&
+                    it.findViewById<View>(R.id.homeSearchButton).isShown
+            }
+        }
+    }
+
+    @Test fun backAfterRotationKeepsTheOriginalScrollAnchor() {
+        val rows = (0..29).map { i ->
+            events.first().copy(id = "scroll-$i", date = LocalDate.now().plusDays(1L + i))
+        }
+        repository.save(rows)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            scenario.onActivity { it.findViewById<ListView>(R.id.countdownList).setSelectionFromTop(12, 0) }
+            await(scenario, "initial scroll") {
+                it.findViewById<ListView>(R.id.countdownList).firstVisiblePosition == 12
+            }
+            openEmptySearch()
+            scenario.onActivity {
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            await(scenario, "landscape search") {
+                it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                    it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "zzz_none" &&
+                    it.findViewById<View>(R.id.emptyTitle).isShown
+            }
+            Espresso.closeSoftKeyboard()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario, "original row") {
+                val list = it.findViewById<ListView>(R.id.countdownList)
+                list.isShown && list.childCount > 0 && list.firstVisiblePosition == 12 &&
+                    (list.getItemAtPosition(12) as CountdownEvent).id == "scroll-12" &&
+                    it.findViewById<View>(R.id.homeSearchButton).isShown
+            }
+        }
+    }
+
+    private fun openEmptySearch(hideKeyboard: Boolean = true) {
+        Espresso.onView(withId(R.id.homeSearchButton)).perform(click())
+        Espresso.onView(withId(R.id.homeSearchInput)).perform(replaceText("zzz_none"))
+        if (hideKeyboard) Espresso.closeSoftKeyboard()
     }
 
     private fun MainActivity.imeVisible(): Boolean {
@@ -104,10 +206,26 @@ class SearchBackInstrumentedTest {
         return visible
     }
 
+    private fun capture(scenario: ActivityScenario<MainActivity>, name: String) {
+        scenario.onActivity { activity ->
+            val root = activity.findViewById<View>(R.id.mainRoot)
+            val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height,
+                android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                root.draw(android.graphics.Canvas(bitmap))
+                activity.openFileOutput("search-$name.png", android.content.Context.MODE_PRIVATE).use {
+                    assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
     private fun assertHome(scenario: ActivityScenario<MainActivity>) {
         await(scenario, "visible Home") { activity ->
             val list = activity.findViewById<ListView>(R.id.countdownList)
-            list.isShown && list.childCount > 0 && list.height > 0 &&
+            activity.hasWindowFocus() && list.isShown && list.childCount > 0 && list.height > 0 &&
                 list.getChildAt(0).getGlobalVisibleRect(android.graphics.Rect()) &&
                 list.count == events.size &&
                 (0 until list.count).map { (list.adapter.getItem(it) as CountdownEvent).id } == events.map { it.id } &&

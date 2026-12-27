@@ -119,14 +119,12 @@ jobs:
 
   search-back:
     name: Search navigation (API 33)
-    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 0
           persist-credentials: false
       - name: Set up JDK
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -135,42 +133,39 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
-      - name: Build Android 13 search regression fixtures
+      - name: Build search regression tests
         run: |
           set -euo pipefail
           sudo chmod 666 /dev/kvm
-          test_path=app/src/androidTest/java/com/santiagorodriguez/countaway/ui/SearchBackInstrumentedTest.kt
+          ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
           mkdir search-evidence
-          for rev in b7767e8449f0dbc8598b59f850d60ca5a780c8f5 2c86ac82a679d86c99ef82ee5c27fc5d70ced200 HEAD; do
-            dir="$RUNNER_TEMP/search-$rev"
-            git worktree add --detach "$dir" "$rev"
-            cp "$test_path" "$dir/$test_path"
-            (cd "$dir" && ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace)
-            cp "$dir/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$rev.apk"
-            cp "$dir/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$RUNNER_TEMP/$rev-test.apk"
-            git worktree remove --force "$dir"
-          done
+          git rev-parse HEAD > search-evidence/source-sha.txt
           cat > .search-back.sh <<'SCRIPT'
           #!/usr/bin/env bash
           set -euo pipefail
           package=com.santiagorodriguez.countaway
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell settings put secure show_ime_with_hard_keyboard 1
-          git rev-parse HEAD > search-evidence/source-sha.txt
-          for rev in b7767e8449f0dbc8598b59f850d60ca5a780c8f5 2c86ac82a679d86c99ef82ee5c27fc5d70ced200 HEAD; do
-            adb install -r "$RUNNER_TEMP/$rev.apk"
-            adb install -r "$RUNNER_TEMP/$rev-test.apk"
-            adb shell pm clear "$package"
-            adb logcat -c
-            receipt="search-evidence/$rev.txt"
-            adb shell am instrument -w -e class "$package.ui.SearchBackInstrumentedTest" \
-              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
-            adb logcat -d -s SearchBack:I AndroidRuntime:E > "search-evidence/$rev.log"
-            if ! grep -Eq '^OK \([1-9][0-9]* tests?\)' "$receipt"; then
-              adb exec-out screencap -p > "search-evidence/$rev.png"
-              if [[ "$rev" == HEAD ]]; then exit 1; fi
-              echo "::notice::Historical search check failed on $rev"
+          collect_search() {
+            local status=$?
+            adb logcat -d -s SearchBack:I AndroidRuntime:E ImeTracker:I > search-evidence/search.log || true
+            if (( status != 0 )); then
+              adb exec-out screencap -p > search-evidence/failure.png || true
+              adb shell dumpsys window windows | grep 'mCurrentFocus' > search-evidence/focus.txt || true
             fi
+            exit "$status"
+          }
+          trap collect_search EXIT
+          receipt=search-evidence/instrumentation.txt
+          adb shell am instrument -w -e class "$package.ui.SearchBackInstrumentedTest" \
+            "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
+          for state in empty restored; do
+            adb exec-out run-as "$package" cat "files/search-$state.png" > "search-evidence/$state.png"
+            file "search-evidence/$state.png" | grep -q "PNG image data"
           done
+          grep -Eq '^OK \(5 tests\)$' "$receipt"
+          ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt" || exit 1
           SCRIPT
       - name: Run focused search checks (API 33)
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0

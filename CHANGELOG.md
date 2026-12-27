@@ -2,6 +2,7 @@
 
 ## 1.3.1
 
+- Restore the previous Home view when pressing Back after a search with no matches.
 - Refresh Breeze, Ember and Pulse with layered waves, sunlit dunes and aurora ribbons in light and dark modes.
 - Adjust background opacity on individual widgets. Days can also show just the number, without a sign or unit.
 - Combine Home controls into one row on wide, shallow screens and improve the contrast of adjacent months in the calendar.

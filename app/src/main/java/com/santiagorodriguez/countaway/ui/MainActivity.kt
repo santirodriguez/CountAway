@@ -63,6 +63,7 @@ class MainActivity : BaseActivity() {
     private var searchTokens = emptyList<String>()
     private var homeAnchor: HomeListAnchor? = null
     private var searchBack: OnBackInvokedCallback? = null
+    private var searchBackPriority: Int? = null
     private var homeEvents: List<CountdownEvent>? = null
     private var document = com.santiagorodriguez.countaway.model.CountdownDocument(emptyList())
     private var filterId: String? = null
@@ -453,11 +454,26 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.homeBrandLogo).visibility = if (searching || (monthly && !archive)) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
         findViewById<View>(R.id.homeSearchClear).visibility = if (searchInput.text.isEmpty()) View.INVISIBLE else View.VISIBLE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (searching || archive) && searchBack == null) {
-            val callback = OnBackInvokedCallback { if (searching) closeSearch() else selectScope(null, false) }
+        updateSearchBack(noMatches = false)
+    }
+
+    private fun updateSearchBack(noMatches: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        // Back dismisses an empty search and its keyboard together, including
+        // while the IME is being restored. Keep normal editing keyboard-first.
+        val priority = when {
+            !searching && !archive -> null
+            noMatches -> OnBackInvokedDispatcher.PRIORITY_OVERLAY
+            else -> OnBackInvokedDispatcher.PRIORITY_DEFAULT
+        }
+        if (priority == searchBackPriority) return
+        unregisterSearchBack()
+        if (priority != null) {
+            val callback = OnBackInvokedCallback { handleHomeBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(priority, callback)
             searchBack = callback
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-        } else if (!searching && !archive) unregisterSearchBack()
+            searchBackPriority = priority
+        }
     }
 
     private fun hideSearchKeyboard() {
@@ -485,16 +501,24 @@ class MainActivity : BaseActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             searchBack?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
             searchBack = null
+            searchBackPriority = null
         }
     }
 
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        // Android 13+ uses the callback registered only while search is open.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && searching) closeSearch()
-        else if (archive) selectScope(null, false)
-        else super.onBackPressed()
+        if (!handleHomeBack()) super.onBackPressed()
+    }
+
+    // Dispatch by the current screen, even if a newer device delivers legacy Back.
+    private fun handleHomeBack(): Boolean {
+        when {
+            searching -> closeSearch()
+            archive -> selectScope(null, false)
+            else -> return false
+        }
+        return true
     }
 
     private fun showFilteredList() = switchView(false)
@@ -598,6 +622,7 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.homeWidgets).visibility = actionVisibility
         findViewById<View>(R.id.homeWidgetsDivider).visibility = actionVisibility
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
+        updateSearchBack(noMatches)
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyTitle.accessibilityLiveRegion = if (noMatches) View.ACCESSIBILITY_LIVE_REGION_POLITE
