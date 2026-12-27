@@ -5,6 +5,6 @@
     <string name="reset_wait">開始から1分以上経ってからお試しください。</string>
     <string name="reset_overlap">時計を戻したことで重複する時間帯が終わってからお試しください。</string>
     <string name="timed_info_title">時刻指定時の進捗</string>
-    <string name="timed_info_body">1日は24時間です。現在時刻に分単位でリセットし、直近12件の記録を保存します。時刻付きの進捗を含むバックアップの復元には1.3.1以降が必要です。</string>
+    <string name="timed_info_body">1日は24時間です。リセットは1分に1回できます。時刻を追加・削除しても履歴は残ります。時刻付きの記録を復元するには1.3.1以降が必要です。</string>
     <string name="timed_duration">%1$d時間%2$02d分</string>
 </resources>

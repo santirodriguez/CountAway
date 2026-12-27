@@ -10,7 +10,7 @@ Consulta el calendari mensual, organitza els esdeveniments amb etiquetes de colo
 
 Els esdeveniments de compte enrere es poden repetir cada setmana, cada mes o cada any. Les repeticions mensuals mantenen el dia original quan existeix i fan servir l’últim dia vàlid als mesos més curts. Els recordatoris locals opcionals poden avisar-te el mateix dia o 1, 3 o 7 dies abans.
 
-Reinicia els comptadors ascendents a la data actual o al minut actual des de la pantalla inicial, amb confirmació i opció de desfer. Comparteix esdeveniments com a imatges locals, importa o exporta còpies JSON manualment i tria entre English, Español, Català, 简体中文, 日本語 o l'idioma del sistema.
+Des de la pantalla inicial pots reiniciar un comptador ascendent i desfer el canvi. Sense hora, torna a començar avui. Amb hora, comença al minut actual i cada dia de l’objectiu equival a 24 hores. Comparteix esdeveniments com a imatges locals, importa o exporta còpies JSON manualment i tria entre English, Español, Català, 简体中文, 日本語 o l'idioma del sistema.
 
 En crear o editar un comptador de dies transcorreguts, pots fixar un objectiu en dies i activar el registre dels reinicis. Obre Progrés per veure la data objectiu i els darrers 12 períodes completats.
 

@@ -1,7 +1,5 @@
-Ahora podés fijar metas y registrar varios reinicios al día en contadores con hora.
+Fijá metas y registrá varios reinicios por día en contadores con hora. Agregar o quitar la hora conserva el historial.
 
-Ajustá la opacidad del fondo de cada widget o dejalo transparente. En Días, elegí Solo números para ocultar el signo, la unidad, el nombre y el ícono.
+Ajustá la opacidad de cada widget o mostrá solo el número en Días. Renovamos Brisa, Brasa y Pulso.
 
-Buscá en el calendario sin perder el día seleccionado. Los eventos nuevos heredan la etiqueta activa. Próximos muestra más del título.
-
-La agenda respeta el formato de 12 o 24 horas. Aclaramos qué incluyen las copias y qué se reemplaza al importar.
+En horizontal hay más espacio para tus eventos. El calendario mantiene el día elegido al buscar. Si no hay resultados, Atrás te devuelve a la vista anterior.

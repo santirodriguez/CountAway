@@ -1,5 +1,5 @@
-Ara pots fixar objectius i registrar diversos reinicis al dia en comptadors amb hora.
+Fixa objectius i registra diversos reinicis al dia en comptadors amb hora. Afegir o treure l’hora conserva l’historial.
 
-Ajusta l’opacitat del fons de cada giny o deixa’l transparent. A Dies, tria Només números per amagar el signe, la unitat, el nom i la icona.
+Ajusta l’opacitat de cada giny o mostra només el número a Dies. Hem renovat Brisa, Brasa i Pols.
 
-Cerca al calendari sense perdre el dia seleccionat. Els esdeveniments nous poden heretar l’etiqueta activa. Propers mostra més text dels títols llargs. L’agenda respecta el format de 12 o 24 hores. Hem aclarit els missatges de còpia i importació.
+En horitzontal hi ha més espai per als esdeveniments. El calendari manté el dia triat durant la cerca. Si no hi ha resultats, el botó Enrere et torna a la vista anterior.

@@ -129,7 +129,7 @@ CountAway project site:
 https://countaway.cajapersonal.org/
 ```
 
-CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.3.1, verify that local goals, reset history, notes, tags and colors, and archived events are covered in both manual and automatic unencrypted JSON exports. Check file retention and independent provider sync. The workflow checks availability and headings. Compare the disclosures themselves before submission.
+CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.3.1, verify that local goals, reset history (including timed endpoints and UTC offsets), notes, tags and colors, and archived events are covered in both manual and automatic unencrypted JSON exports. Check file retention and independent provider sync. The workflow checks availability and headings. Compare the disclosures themselves before submission.
 
 Google Play requires the submitted privacy-policy URL to be active, publicly accessible, non-geofenced, non-PDF, and non-editable. Treat the hosted URL as a release gate: if the hosting surface moves or its accessibility changes, update the hosted page, in-app resource, contract tests, release workflow, and this document coherently before release preparation.
 
@@ -146,7 +146,7 @@ Based on the current runtime, CountAway is designed so the developer does not co
 - no Internet permission;
 - count-down/count-up events and settings remain local;
 - reminders/widgets are local;
-- manual backup export/import is user-directed; optional automatic event-only JSON backups are disabled until enabled, save through Android's local or user-selected document location, and may be synced independently by that provider;
+- manual backup export/import is user-directed; optional automatic JSON backups of events, notes, tags, goals and recorded intervals are disabled until enabled, save through Android's local or user-selected document location, and may be synced independently by that provider;
 - event sharing is explicitly user-directed through Android's share sheet.
 
 This is a readiness assessment, **not a permanently valid Play Console declaration**. Google defines collection as transmitting user data off the device; local-only processing is outside that collection definition. Even when an app collects or shares no user data, a Data Safety form and privacy-policy link are still required once the app is active on closed/open/production tracks; an app exclusively on internal testing is currently exempt from the Data Safety form.

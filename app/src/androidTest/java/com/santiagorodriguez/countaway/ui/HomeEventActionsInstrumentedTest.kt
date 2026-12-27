@@ -547,6 +547,7 @@ class HomeEventActionsInstrumentedTest {
                 val ring = it.findViewById<GoalRing>(R.id.progressMeter)
                 assertEquals(1440, ring.max)
                 assertTrue(ring.progress in 90..100)
+                capture(it.findViewById(R.id.progressForm), "timed-progress-history")
                 it.findViewById<View>(R.id.timedProgressInfo).performClick()
             }
             onView(withText(R.string.timed_info_body)).inRoot(isDialog()).check(matches(isDisplayed()))
@@ -557,6 +558,7 @@ class HomeEventActionsInstrumentedTest {
             drain()
             scenario.onActivity {
                 assertEquals(View.VISIBLE, it.findViewById<View>(R.id.timedProgressInfo).visibility)
+                capture(it.findViewById(R.id.editorProgressSection), "timed-progress-editor")
                 it.findViewById<Button>(R.id.removeTimeButton).performClick()
                 assertEquals(View.GONE, it.findViewById<View>(R.id.timedProgressInfo).visibility)
                 it.findViewById<Button>(R.id.saveButton).performClick()

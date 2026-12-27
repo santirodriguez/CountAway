@@ -1,6 +1,6 @@
 # CountAway Privacy Policy
 
-**Last updated:** December 14, 2026
+**Last updated:** December 27, 2026
 
 CountAway is developed by Santiago Rodriguez. The localized app names **Ya Estamos** (Spanish), **Ja Queda Poc** (Catalan), **光阴计** (Simplified Chinese), and **時かぞえ** (Japanese) refer to the same CountAway application and are covered by this policy.
 
@@ -14,7 +14,7 @@ CountAway does not require an account and does not include advertising, analytic
 
 CountAway stores the information needed to provide its features locally on your device, including event titles, dates, optional times and time zones, count direction, icons, recurrence settings, reminder settings, app preferences, and widget configuration.
 
-Count-ups can store a day goal and, if you enable reset recording, up to 12 completed intervals. Timed intervals include start and end times with UTC offsets. Both are local and included in event backups. Disabling recording keeps existing history. Clearing it in the app does not delete existing backup files.
+Count-ups can store a day goal and, if you enable reset recording, up to 12 completed intervals. Timed intervals include start and end times with UTC offsets. Goals and recorded intervals stay on your device and are included in manual exports and automatic backups. Disabling recording keeps existing history. Clearing it in the app does not delete existing backup files.
 
 Reminders and widget refreshes are scheduled and processed locally by Android.
 
@@ -71,7 +71,7 @@ CountAway no requiere una cuenta y no incluye publicidad, analíticas, SDKs de s
 
 CountAway guarda localmente en tu dispositivo la información necesaria para sus funciones, incluidos títulos, fechas, horas y zonas horarias opcionales, dirección del conteo, íconos, configuración de repetición y recordatorios, preferencias de la aplicación y configuración de widgets.
 
-Los contadores ascendentes pueden guardar una meta en días y, si activás el registro de reinicios, hasta 12 períodos completados. Si tienen hora, incluyen las horas de inicio y fin con sus diferencias respecto de UTC. Los dos datos quedan en el dispositivo y se incluyen en las copias de eventos. Desactivar el registro conserva el historial. Borrarlo en la app no modifica las copias existentes.
+Los contadores ascendentes pueden guardar una meta en días y, si activás el registro de reinicios, hasta 12 períodos completados. Si tienen hora, incluyen las horas de inicio y fin con sus diferencias respecto de UTC. La meta y el historial se guardan en el dispositivo y se incluyen en las exportaciones manuales y las copias automáticas. Desactivar el registro conserva el historial. Borrarlo en la app no modifica las copias existentes.
 
 Los recordatorios y las actualizaciones de widgets se programan y procesan localmente mediante Android.
 
@@ -128,7 +128,7 @@ CountAway no requereix cap compte i no inclou publicitat, analítica, SDK de seg
 
 CountAway desa localment al dispositiu la informació necessària per oferir les seves funcions, inclosos els títols, les dates, les hores i zones horàries opcionals, la direcció del recompte, les icones, la configuració de recurrència i recordatoris, les preferències de l'aplicació i la configuració dels ginys.
 
-Els comptadors ascendents poden desar un objectiu en dies i, si actives el registre dels reinicis, fins a 12 períodes completats. Si tenen hora, inclouen les hores d’inici i de fi amb els desplaçaments respecte d’UTC. Totes dues dades es desen al dispositiu i s’inclouen a les còpies dels esdeveniments. Desactivar el registre conserva l’historial. Esborrar-lo a l’aplicació no modifica les còpies existents.
+Els comptadors ascendents poden desar un objectiu en dies i, si actives el registre dels reinicis, fins a 12 períodes completats. Si tenen hora, inclouen les hores d’inici i de fi amb els desplaçaments respecte d’UTC. L’objectiu i l’historial es desen al dispositiu i s’inclouen a les exportacions manuals i les còpies automàtiques. Desactivar el registre conserva l’historial. Esborrar-lo a l’aplicació no modifica les còpies existents.
 
 Els recordatoris i les actualitzacions dels ginys es programen i es processen localment mitjançant Android.
 
@@ -183,7 +183,7 @@ support@cajapersonal.org
 
 ### 设备上的数据
 
-事件标题、日期和时间、计数方向、图标、重复和提醒设置、应用偏好及小组件设置保存在设备上。启用相关功能时，应用还会保存目标天数和最多 12 条已完成的计时周期。指定时间的记录包含起止时间及其 UTC 偏移量。提醒和小组件刷新由 Android 在设备上处理。
+事件标题、日期和时间、计数方向、图标、重复和提醒设置、应用偏好及小组件设置保存在设备上。启用相关功能时，应用还会保存目标天数和最多 12 条已完成的计时周期。指定时间的记录包含起止时间及其 UTC 偏移量。手动导出和自动备份均包含目标和已保存的记录。提醒和小组件刷新由 Android 在设备上处理。
 
 ### 备份和导入
 
@@ -217,7 +217,7 @@ support@cajapersonal.org
 
 ### 端末に保存するデータ
 
-イベントのタイトル、日付と時刻、カウント方式、アイコン、繰り返しと通知の設定、アプリの設定、ウィジェットの設定は端末内に保存されます。機能を使う場合は、目標日数と完了した期間の履歴も直近の最大12件まで保存されます。時刻を指定した期間には開始・終了時刻と各時刻のUTCオフセットが含まれます。通知やウィジェットの更新は Android が端末上で処理します。
+イベントのタイトル、日付と時刻、カウント方式、アイコン、繰り返しと通知の設定、アプリの設定、ウィジェットの設定は端末内に保存されます。機能を使う場合は、目標日数と完了した期間の履歴も直近の最大12件まで保存されます。時刻を指定した期間には開始・終了時刻と各時刻のUTCオフセットが含まれます。目標と保存済みの履歴は手動エクスポートと自動バックアップの両方に含まれます。通知やウィジェットの更新は Android が端末上で処理します。
 
 ### バックアップと読み込み
 

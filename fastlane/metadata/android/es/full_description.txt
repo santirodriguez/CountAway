@@ -10,7 +10,7 @@ Consultá el calendario mensual, organizá eventos con etiquetas de colores, agr
 
 Los eventos de cuenta regresiva pueden repetirse cada semana, cada mes o cada año. Las repeticiones mensuales mantienen el día original cuando existe y usan el último día válido en los meses más cortos. Los recordatorios locales opcionales pueden avisarte el mismo día o 1, 3 o 7 días antes.
 
-Reiniciá los contadores ascendentes a hoy o al minuto actual desde Inicio, con confirmación y opción de deshacer. Compartí eventos como imágenes locales, importá o exportá copias JSON manualmente y elegí entre English, Español, Català, 简体中文, 日本語 o el idioma del sistema.
+Desde Inicio podés reiniciar un contador ascendente y deshacer el cambio. Sin hora, el contador vuelve a empezar hoy. Con hora, empieza en el minuto actual y cada día de la meta equivale a 24 horas. Compartí eventos como imágenes locales, importá o exportá copias JSON manualmente y elegí entre English, Español, Català, 简体中文, 日本語 o el idioma del sistema.
 
 Al crear o editar un contador de Días transcurridos, podés fijar una meta en días y activar el registro de reinicios. Abrí Progreso para ver la fecha objetivo y los últimos 12 períodos completados.
 

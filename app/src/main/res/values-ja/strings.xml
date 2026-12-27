@@ -118,7 +118,7 @@
     </plurals>
     <string name="progress_history_title">リセット履歴</string>
     <string name="progress_record">今後のリセットを記録</string>
-    <string name="progress_privacy">完了した期間は直近の 12 件まで端末に保存し、暗号化されていない JSON バックアップにも含めます。記録をオフにしても、保存済みの履歴は残ります。</string>
+    <string name="progress_privacy">直近12件の記録は端末と暗号化されていないJSONバックアップに保存されます。記録をオフにしても履歴は残ります。</string>
     <string name="progress_clear">履歴を消去</string>
     <string name="progress_clear_warning">保存時にリセット履歴を消去しますか？作成済みのバックアップに含まれる履歴は残ります。</string>
     <string name="progress_remove_warning">この変更を保存すると、このイベントの目標とリセット履歴が消去されます。続けますか？</string>
@@ -163,8 +163,8 @@
     <string name="external_action_unavailable">この操作に対応するアプリがありません。</string>
     <string name="backup_provider_unavailable">利用できるドキュメントプロバイダがありません。</string>
     <string name="share_unavailable">このカウントダウンを共有できるアプリがありません。</string>
-    <string name="backup_import_confirm_details">読み込むイベント：%1$d 件\n保存済みのイベント：%2$d 件\n\nアーカイブ済みを含むすべてのイベント、メモ、未使用のタグを含むすべてのタグが置き換わります。ウィジェットの配置は復元されません。</string>
-    <string name="backup_import_confirm_details_unknown">読み込むイベント：%1$d 件\n現在保存されているイベントの件数を確認できませんでした。\n\nアーカイブ済みを含むすべてのイベント、メモ、未使用のタグを含むすべてのタグが置き換わります。ウィジェットの配置は復元されません。</string>
+    <string name="backup_import_confirm_details">読み込むイベント：%1$d 件\n保存済みのイベント：%2$d 件\n\nアーカイブ済みを含む全イベント、メモ、目標、リセット履歴、未使用を含む全タグが置き換わります。ウィジェットの配置は復元されません。</string>
+    <string name="backup_import_confirm_details_unknown">読み込むイベント：%1$d 件\n現在保存されているイベントの件数を確認できませんでした。\n\nアーカイブ済みを含む全イベント、メモ、目標、リセット履歴、未使用を含む全タグが置き換わります。ウィジェットの配置は復元されません。</string>
     <string name="backup_export_current_first">先に現在のイベントを書き出す</string>
     <string name="field_repeat">繰り返し</string>
     <string name="repeat_never">繰り返さない</string>
@@ -344,7 +344,7 @@
     <string name="auto_backup_settings_failed">バックアップ設定を確認してください。既存のファイルは削除されていません。</string>
     <string name="auto_backup_cleanup_warning">一部の古いバックアップを安全に削除できませんでした。検証済みのバックアップは引き続き使えます。</string>
     <string name="auto_backup_schedule_warning">Android で自動バックアップを予約できませんでした。「今すぐバックアップ」で手動保存できます。</string>
-    <string name="auto_backup_privacy">バックアップは暗号化されていない JSON ファイルです。イベント、メモ、タグ、アーカイブ済みのイベントが含まれますが、ウィジェットやアプリ設定は含まれません。フォルダは他の人から見られない場所に保管してください。時かぞえはインターネットに接続しませんが、外部プロバイダが独自に同期することがあります。バックグラウンドの実行時刻は Android が決めるため、毎日同じ時刻に動くとは限りません。復元するには「このアプリについて」で「バックアップを読み込む」を選びます。オフにしても保存済みのファイルは残ります。</string>
+    <string name="auto_backup_privacy">暗号化されていないJSONバックアップにはアーカイブ済みを含むイベント、メモ、タグ、目標、リセット履歴が含まれます。ウィジェットやアプリ設定は含まれません。フォルダは他の人から見られない場所に保管してください。時かぞえはインターネットに接続しませんが、外部プロバイダが独自に同期することがあります。バックグラウンドの実行時刻は Android が決めるため、毎日同じ時刻に動くとは限りません。復元するには「このアプリについて」で「バックアップを読み込む」を選びます。オフにしても保存済みのファイルは残ります。</string>
     <string name="auto_backup_legacy_title">バックアップ先を選択</string>
     <string name="auto_backup_legacy_message">Android 8 または 9 では、CountAway フォルダを選ぶか作成してください。Downloads 内がおすすめです。端末ストレージ全体へのアクセスを許可する必要はありません。</string>
     <string name="auto_backup_chosen_folder">選択したフォルダ</string>

@@ -1,5 +1,5 @@
-Timed count-ups now support goals, reset history and multiple resets a day.
+Set goals and record multiple resets a day for timed count-ups. Adding or removing a time keeps your history.
 
-Adjust each widget’s background opacity or make it transparent. In Days, choose Numbers only to hide the sign, unit, name and icon.
+Adjust widget opacity or show just the number in Days. Breeze, Ember and Pulse have new designs.
 
-Search the calendar without losing your selected day. New events can inherit the active tag. Upcoming has more room for long titles. Agenda times follow your 12- or 24-hour setting, and backup and import messages are clearer.
+See more events in landscape. Calendar search keeps the selected day. Pressing Back after a search with no results now returns you to your previous view.

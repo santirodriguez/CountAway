@@ -10,7 +10,7 @@
     </plurals>
     <string name="progress_history_title">Reset history</string>
     <string name="progress_record">Record future resets</string>
-    <string name="progress_privacy">Keep the latest 12 completed intervals on this device and in plain JSON backups. Turning recording off keeps existing intervals.</string>
+    <string name="progress_privacy">CountAway keeps the last 12 recorded intervals on this device and in unencrypted JSON backups. Turning recording off keeps your history.</string>
     <string name="progress_clear">Clear history</string>
     <string name="progress_clear_warning">Clear these intervals when you save? Existing backup files keep their copies.</string>
     <string name="progress_remove_warning">Saving this change removes the goal and reset history from this event. Continue?</string>

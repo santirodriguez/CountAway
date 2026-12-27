@@ -2,8 +2,8 @@
 
 ## 1.3.1
 
-- Reset timed count-ups to the current minute and track 24-hour goals. Keep recorded intervals when adding or removing a time.
-
+- Reset timed count-ups to the current minute. Goals count 24 hours per day when a time is set and calendar days otherwise. Adding or removing a time preserves reset history.
+- Import older backups as before. Restoring timed progress or timed history requires 1.3.1 or later.
 - Restore the previous Home view when pressing Back after a search with no matches.
 - Refresh Breeze, Ember and Pulse with layered waves, sunlit dunes and aurora ribbons in light and dark modes.
 - Adjust background opacity on individual widgets. Days can also show just the number, without a sign or unit.

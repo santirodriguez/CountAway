@@ -110,6 +110,17 @@ The API 33 auxiliary creation probe focuses the title field, clears existing inp
 
 Normal CI runs `scripts/test-upgrade-fixture.py` (mocked title/save input and failure cases) and `scripts/test-upgrade-v124-fixture.py` (schemas 8 through 10, including event identities, progress, tag metadata, missing data and negative tests). The historical fixture is reused for the current predecessor, while the signed-upgrade workflow supplies the actual public version in its verification receipt. These deterministic tests do not replace the real public DocumentsUI import/export or separately authorized signed upgrade.
 
+### Timed progress and backup compatibility
+
+Keep the public 1.3.0 upgrade fixtures at schemas 8, 9 and 10. That version cannot create schema 11. Test the new format on 1.3.1 with a separate data set.
+
+1. Start a timed count-up in the past. Set a goal, enable recording, reset twice at least one minute apart and undo the second reset. Verify the start, goal and first interval.
+2. Remove the time, set the start to yesterday and reset to today. Add a time again. Verify that both intervals retain their original precision.
+3. Export and reimport on a disposable installation. Check the event ID, zone, goal, recording flag and ordered history, including both UTC offsets for each timed interval. Verify malformed intervals fail without changing saved data.
+4. Check the smallest applicable schema. Timed progress or a retained timed interval requires 11. Otherwise use 10 for organization data, 9 for date-only progress or 8 for basic events. Removing an event time alone does not downgrade a backup containing timed intervals.
+
+The debug instrumentation tests exercise mixed history, validation, revision checks, time removal and Undo. Record signed UI coverage separately.
+
 ## Independent rebuild comparison
 
 Every release workflow run performs a second `assembleRelease` in a separate GitHub-hosted runner using the same exact source SHA, JDK, Gradle setup, and repository configuration. The SHA-256 of the independently rebuilt unsigned APK must match the primary job's unsigned APK SHA-256.
