@@ -535,7 +535,7 @@ class HomeEventActionsInstrumentedTest {
     @Test fun timedProgressExplainsLimitsAndRemovingTimeKeepsRecordedIntervals() = isolated {
         val start = CountdownTime.snapshot().now.withZoneSameInstant(ZoneId.of("UTC")).minusHours(3)
             .withSecond(0).withNano(0)
-        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = start.toLocalDate(),
+        val source = fixture().copy(title = "Reading 📚", countMode = CountMode.COUNT_UP, date = start.toLocalDate(),
             eventTime = start.toLocalTime(), eventZone = start.zone, progress = CountUpProgress(1, true))
         val item = requireNotNull(com.santiagorodriguez.countaway.countdown.TimedProgress.reset(
             source, start.plusMinutes(90)))

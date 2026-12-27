@@ -138,18 +138,26 @@ class SearchBackInstrumentedTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             drain()
             Espresso.onView(withId(R.id.viewCalendar)).perform(click())
-            scenario.onActivity {
-                it.findViewById<ListView>(R.id.monthAgenda)
-                    .findViewWithTag<View>(selected.toString()).performClick()
+            // The agenda header can attach after the calendar tab click returns.
+            await(scenario, "calendar cell $selected ready") { activity ->
+                val agenda = activity.findViewById<ListView>(R.id.monthAgenda)
+                val cell = agenda.findViewWithTag<View>(selected.toString())
+                if (!activity.hasWindowFocus() || cell == null || !cell.isShown || !cell.isEnabled ||
+                    !cell.isClickable || !cell.isLaidOut || !cell.getGlobalVisibleRect(android.graphics.Rect())
+                ) return@await false
+                assertTrue("Select $selected", cell.performClick())
+                true
             }
+            fun selectedDayVisible(activity: MainActivity): Boolean {
+                val agenda = activity.findViewById<ListView>(R.id.monthAgenda)
+                return agenda.isShown && agenda.count == events.size + 1 &&
+                    agenda.findViewWithTag<View>(selected.toString())?.isSelected == true &&
+                    activity.findViewById<View>(R.id.homeSearchButton).isShown
+            }
+            await(scenario, "calendar day $selected selected", ::selectedDayVisible)
             openEmptySearch()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario, "calendar day restored") {
-                val agenda = it.findViewById<ListView>(R.id.monthAgenda)
-                agenda.isShown && agenda.count == 3 &&
-                    agenda.findViewWithTag<View>(selected.toString())?.isSelected == true &&
-                    it.findViewById<View>(R.id.homeSearchButton).isShown
-            }
+            await(scenario, "calendar day $selected restored", ::selectedDayVisible)
         }
     }
 
@@ -245,7 +253,9 @@ class SearchBackInstrumentedTest {
         } while (SystemClock.uptimeMillis() < deadline)
         scenario.onActivity {
             val list = it.findViewById<ListView>(R.id.countdownList)
-            fail("$label: count=${list.count} children=${list.childCount} shown=${list.isShown} " +
+            val agenda = it.findViewById<ListView>(R.id.monthAgenda)
+            fail("$label: agenda=${agenda.count} children=${agenda.childCount} visible=${agenda.isShown} " +
+                "list: count=${list.count} children=${list.childCount} shown=${list.isShown} " +
                 "search=${it.findViewById<View>(R.id.homeSearchRow).isShown} ime=${it.imeVisible()}")
         }
     }
