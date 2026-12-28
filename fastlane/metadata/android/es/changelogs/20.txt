@@ -1,5 +1,5 @@
 Fijá metas y registrá varios reinicios por día en contadores con hora. Agregar o quitar la hora conserva el historial.
 
-Ajustá la opacidad de cada widget o mostrá solo el número en Días. Renovamos Brisa, Brasa y Pulso.
+Ajustá la opacidad del fondo de cada widget o mostrá solo el número en Días. Renovamos Brisa, Brasa y Pulso.
 
 En horizontal hay más espacio para tus eventos. El calendario mantiene el día elegido al buscar. Si no hay resultados, Atrás te devuelve a la vista anterior.
