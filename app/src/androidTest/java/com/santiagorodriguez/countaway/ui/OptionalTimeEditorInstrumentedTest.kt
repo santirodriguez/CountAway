@@ -109,7 +109,7 @@ class OptionalTimeEditorInstrumentedTest {
                 onView(withId(android.R.id.button1)).inRoot(isDialog()).check { view, error ->
                     if (error != null) throw error
                     assertTrue("A valid initial time must permit confirmation", view.isEnabled)
-                }.perform(click())
+                }.perform(confirmTimeOnce())
                 scenario.onActivity { activity ->
                     assertEditorTime(activity, selected, "after native confirmation at $selected")
                 }
@@ -131,7 +131,7 @@ class OptionalTimeEditorInstrumentedTest {
                 assertEquals(18, picker.hour)
                 assertEquals(30, picker.minute)
             }
-            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(confirmTimeOnce())
             scenario.onActivity { activity ->
                 assertEditorTime(activity, LocalTime.of(18, 30), "existing time after OK")
             }
@@ -173,7 +173,7 @@ class OptionalTimeEditorInstrumentedTest {
                 assertEquals(21, picker.hour)
                 assertEquals(45, picker.minute)
             }
-            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(confirmTimeOnce())
             scenario.onActivity { activity ->
                 assertEditorTime(activity, LocalTime.of(21, 45), "changed time after OK")
             }
@@ -202,7 +202,7 @@ class OptionalTimeEditorInstrumentedTest {
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
                 .perform(click(), clearText(), typeText("47"))
                 .check(matches(withText("47")))
-            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(confirmTimeOnce())
             scenario.onActivity { activity ->
                 assertEditorTime(activity, LocalTime.of(18, 47),
                     "typed minute after native confirmation")

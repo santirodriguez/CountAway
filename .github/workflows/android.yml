@@ -87,14 +87,14 @@ jobs:
             grep -Eq '^OK \(4 tests\)$' "$receipt"
           done
           adb shell settings put system time_12_24 12
-          # Stress the two formerly intermittent paths when their checks change.
+          # Stress the intermittent dialog paths when their checks change.
           if git diff --name-only HEAD^ HEAD | grep -E '(^|/)(DialogTestActions|OptionalTimeEditorInstrumentedTest|LanguageChooserInstrumentedTest)\.kt$'; then
             for cycle in {1..10}; do
               receipt="time-picker-evidence/dialog-cycle-$cycle.txt"
               adb shell am instrument -w \
-                -e class "$PACKAGE.ui.OptionalTimeEditorInstrumentedTest#timeIsOffByDefaultAndPickerSavesOnlyWhenExplicitlyChosen,$PACKAGE.ui.LanguageChooserInstrumentedTest#languageTooltipAndClickAndKeyboardChooserPreservePreferencesOnCancel" \
+                -e class "$PACKAGE.ui.OptionalTimeEditorInstrumentedTest#timeIsOffByDefaultAndPickerSavesOnlyWhenExplicitlyChosen,$PACKAGE.ui.OptionalTimeEditorInstrumentedTest#changingExistingEveningTimePersistsAfterRecreation,$PACKAGE.ui.LanguageChooserInstrumentedTest#languageTooltipAndClickAndKeyboardChooserPreservePreferencesOnCancel" \
                 "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
-              grep -Eq '^OK \(2 tests\)$' "$receipt"
+              grep -Eq '^OK \(3 tests\)$' "$receipt"
               ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt" || exit 1
             done
           fi
@@ -149,7 +149,7 @@ jobs:
           adb shell settings put secure show_ime_with_hard_keyboard 1
           collect_search() {
             local status=$?
-            adb logcat -d -s SearchBack:I AndroidRuntime:E ImeTracker:I > search-evidence/search.log || true
+            adb logcat -d -s SearchBack:I CountAwayDialogTest:I AndroidRuntime:E ImeTracker:I > search-evidence/search.log || true
             if (( status != 0 )); then
               adb exec-out screencap -p > search-evidence/failure.png || true
               adb shell dumpsys window windows | grep 'mCurrentFocus' > search-evidence/focus.txt || true
