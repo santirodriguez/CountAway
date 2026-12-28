@@ -1,7 +1,6 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.content.Intent
-import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -109,7 +108,7 @@ class OptionalTimeEditorInstrumentedTest {
                 onView(withId(android.R.id.button1)).inRoot(isDialog()).check { view, error ->
                     if (error != null) throw error
                     assertTrue("A valid initial time must permit confirmation", view.isEnabled)
-                }.perform(confirmTimeOnce())
+                }.perform(confirmTimeOnce("initial $selected"))
                 scenario.onActivity { activity ->
                     assertEditorTime(activity, selected, "after native confirmation at $selected")
                 }
@@ -309,7 +308,7 @@ class OptionalTimeEditorInstrumentedTest {
         }
     }
 
-    private fun confirmTimeOnce() = object : ViewAction {
+    private fun confirmTimeOnce(case: String = "picker") = object : ViewAction {
         override fun getConstraints() = isAssignableFrom(Button::class.java)
         override fun getDescription() = "Confirm the rendered time once and wait for dismissal"
 
@@ -326,14 +325,7 @@ class OptionalTimeEditorInstrumentedTest {
                 }
             }
 
-            // Window focus and layout can precede the first submitted dialog frame.
-            if (Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) {
-                val frame = CountDownLatch(1)
-                root.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
-                view.invalidate()
-                awaitState("a committed dialog frame") { frame.count == 0L }
-            }
-            readyTap("time-confirm").perform(controller, view)
+            readyTap("time-confirm $case", traceTouch = true).perform(controller, view)
             awaitState("time dialog dismissal after one tap") { !root.isAttachedToWindow }
         }
     }

@@ -1,33 +1,77 @@
 package com.santiagorodriguez.countaway.ui
 
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.view.MotionEvent
 import android.view.View
 import androidx.test.espresso.UiController
 import androidx.test.espresso.ViewAction
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
+import java.util.concurrent.CountDownLatch
 
 /** Observe the real window transition, then inject exactly one Espresso click. */
-internal fun readyTap(label: String) = object : ViewAction {
+internal fun readyTap(label: String, traceTouch: Boolean = false) = object : ViewAction {
     override fun getConstraints() = isAssignableFrom(View::class.java)
     override fun getDescription() = "Tap $label once in a focused, laid-out window"
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun perform(controller: UiController, view: View) {
         val visible = isDisplayingAtLeast(90)
         val root = view.rootView
         fun state() = "$label root=${System.identityHashCode(root)} attached=${view.isAttachedToWindow} " +
             "windowFocus=${view.hasWindowFocus()} focus=${view.hasFocus()} shown=${view.isShown} " +
             "enabled=${view.isEnabled} pendingLayout=${view.isLayoutRequested}"
+        // The tab can be enabled before the new window has submitted its first frame.
+        if (traceTouch && Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) {
+            val frame = CountDownLatch(1)
+            root.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
+            view.invalidate()
+            val frameDeadline = SystemClock.uptimeMillis() + 3000L
+            while (frame.count != 0L) {
+                check(SystemClock.uptimeMillis() < frameDeadline) { "No committed frame: " + state() }
+                controller.loopMainThreadForAtLeast(16L)
+            }
+        }
         val deadline = SystemClock.uptimeMillis() + 3000L
         while (!view.hasWindowFocus() || !view.isEnabled || !view.isLaidOut ||
-            view.isLayoutRequested || !visible.matches(view)) {
+            (traceTouch && root.isLayoutRequested) || view.isLayoutRequested || !visible.matches(view)) {
             check(view.isAttachedToWindow && SystemClock.uptimeMillis() < deadline) { state() }
             controller.loopMainThreadForAtLeast(16L)
         }
         Log.i("CountAwayDialogTest", "Before " + state())
-        click().perform(controller, view)
-        Log.i("CountAwayDialogTest", "After " + state())
+        // Only opt in on buttons with no app touch listener. Never consume or replay input.
+        if (!traceTouch) {
+            click().perform(controller, view)
+            Log.i("CountAwayDialogTest", "After " + state())
+            return
+        }
+        var downs = 0
+        var ups = 0
+        var cancels = 0
+        var duration = -1L
+        view.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> downs++
+                MotionEvent.ACTION_UP -> {
+                    ups++
+                    duration = event.eventTime - event.downTime
+                }
+                MotionEvent.ACTION_CANCEL -> cancels++
+            }
+            false
+        }
+        try {
+            click().perform(controller, view)
+        } finally {
+            view.setOnTouchListener(null)
+            Log.i("CountAwayDialogTest", "After " + state() +
+                " down=$downs up=$ups cancel=$cancels durationMs=$duration selected=${view.isSelected}")
+        }
+        check(downs == 1 && ups == 1 && cancels == 0) {
+            "$label incomplete tap: down=$downs up=$ups cancel=$cancels"
+        }
     }
 }

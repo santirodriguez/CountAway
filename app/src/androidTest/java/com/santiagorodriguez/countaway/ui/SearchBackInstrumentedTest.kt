@@ -143,7 +143,7 @@ class SearchBackInstrumentedTest {
                 activity.hasWindowFocus() && list.isShown && list.count == events.size &&
                     activity.findViewById<View>(R.id.viewCalendar).isEnabled
             }
-            Espresso.onView(withId(R.id.viewCalendar)).perform(readyTap("calendar-tab"))
+            Espresso.onView(withId(R.id.viewCalendar)).perform(readyTap("calendar-tab", traceTouch = true))
             // The agenda header can attach after the calendar tab click returns.
             await(scenario, "calendar cell $selected ready") { activity ->
                 val agenda = activity.findViewById<ListView>(R.id.monthAgenda)
