@@ -59,7 +59,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 ## Highlights
 
 - **Count both ways:** count down to future dates or count up from a start date.
-- **Start fresh when needed:** open the event menu on Home and choose **Reset to today** for a date-only count-up or **Reset to now** for a timed one. After confirming, use **Undo** to restore the previous start and history.
+- **Start fresh when needed:** open the event menu on Home and choose **Reset to today** for a date-only count-up that started on a different day or **Reset to now** for a timed one. After confirming, use **Undo** to restore the previous start and history.
 - **Optional event times:** show live hours, minutes, and seconds; event clock labels follow your device's 12/24-hour setting.
 - **Single-event widgets:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
@@ -75,7 +75,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Useful reminders:** optional local notifications for count-down events.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
 - **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
-- **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder. JSON copies are unencrypted. Import replaces all events, notes, goals, reset history and tags, including archived events and unused tags. Export your current data first if you want to keep a copy.
+- **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder. JSON copies are unencrypted. Import replaces all events, notes, goals, reset history and tags, including archived events and unused tags.
 - **Progress:** set a goal in days and turn on **Record future resets** when creating or editing a count-up. Open **Progress** from the event menu to review the last 12 recorded intervals.
 - **Languages:** English, Español, Català, 简体中文, and 日本語.
 
@@ -88,6 +88,12 @@ Without a time, the counter advances at midnight. With a time, a goal of one day
 **Reset to now** uses the current minute in the event’s time zone. You can reset several times a day, starting one minute after the previous start. If the clock moves back, wait until the repeated hour ends to reset. Adding or removing a time keeps recorded intervals at their original precision.
 
 Older backups still import. To restore a backup with timed progress or timed history, use CountAway 1.3.1 or later. This also applies after you remove the time if recorded intervals still contain times.
+
+### Restore a backup
+
+Open **About → Import** and choose the JSON file. Review the import summary before confirming. Import replaces your library, so export a copy first. Widget placement and app settings are outside the backup.
+
+Automatic backups aim to keep seven distinct verified copies. If the storage provider prevents safe cleanup, older files may remain. Turning backups off or changing folders leaves previous files in place.
 
 ## Screenshots
 
@@ -123,6 +129,8 @@ CountAway does not send your events online. Manual and automatic JSON backups in
 Found a confusing translation, a bug, or an idea worth sharing? See [how to contribute](CONTRIBUTING.md). You don't need Android experience to help with translations and feedback.
 
 ## Build
+
+CountAway runs on Android 8.0 (API 26) or later.
 
 Requires **JDK 17** and **Android SDK 36**.
 

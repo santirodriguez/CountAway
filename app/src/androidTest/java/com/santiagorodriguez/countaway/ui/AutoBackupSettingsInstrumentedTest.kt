@@ -40,22 +40,26 @@ class AutoBackupSettingsInstrumentedTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun backupSummaryExplainsRetentionAndFlexibleTimingInAllLanguages() {
-        for (language in listOf("en", "es", "ca")) {
+        for (language in listOf("en", "es", "ca", "ja", "zh-Hans")) {
             val configuration = Configuration(context.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(language))
             }
             val localized = context.createConfigurationContext(configuration)
             val summary = localized.getString(R.string.auto_backup_description)
-            assertTrue("$language: verified copy limit missing", summary.contains("7"))
+            val help = localized.getString(R.string.auto_backup_privacy)
+            for (label in listOf(R.string.action_about, R.string.backup_import_short)) {
+                assertTrue("$language: restore instructions must match the UI", help.contains(localized.getString(label)))
+            }
+            assertTrue("$language: verified copy target missing", summary.contains("7"))
             assertTrue("$language: Android scheduling caveat missing", summary.contains("Android"))
         }
     }
 
-    @Test fun settingsRemainScrollableWithLargeTextInAllThreeLanguagesAndThemes() {
+    @Test fun settingsRemainScrollableWithLargeTextInAllLanguagesAndThemes() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
             val scales = listOf(1.3f, 2f)
-            for (language in listOf("en", "es", "ca")) for (dark in listOf(false, true)) {
+            for (language in listOf("en", "es", "ca", "ja", "zh-Hans")) for (dark in listOf(false, true)) {
                 for (scale in scales) for (widthDp in listOf(320, 390)) {
                     val config = Configuration(context.resources.configuration).apply {
                         setLocale(Locale.forLanguageTag(language))

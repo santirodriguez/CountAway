@@ -16,4 +16,6 @@ Set a day goal and optionally enable reset recording when creating or editing a 
 
 Automatic event backups are optional and off until you enable them. Verified JSON copies go to Downloads/CountAway by default on Android 10+, or to a folder you choose. Android 8–9 asks you to select a folder. CountAway aims to keep seven distinct verified copies when safe cleanup is available; restore events with Import.
 
+Manual and automatic JSON backups are unencrypted. Anyone with access can read your notes and reset history.
+
 CountAway works without accounts, ads, analytics, or an Internet permission. Event data stays local unless you choose to save a backup through a document provider, which may sync that file independently.

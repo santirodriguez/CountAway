@@ -162,7 +162,7 @@
     <string name="auto_backup_on">On</string>
     <string name="auto_backup_off">Off</string>
     <string name="auto_backup_back">Back to About</string>
-    <string name="auto_backup_description">Up to 7 verified copies. Tries to back up after changes and checks daily; Android decides when.</string>
+    <string name="auto_backup_description">CountAway aims to keep 7 verified copies. It tries to back up after changes and checks daily. Android decides when.</string>
     <string name="auto_backup_destination_title">Where to save</string>
     <string name="auto_backup_default">Use Downloads/CountAway</string>
     <string name="auto_backup_default_note">The recommended local folder. On Android 8–9, choose a CountAway folder with the system picker.</string>
@@ -186,7 +186,7 @@
     <string name="auto_backup_settings_failed">Backup settings need attention. Existing files have not been deleted.</string>
     <string name="auto_backup_cleanup_warning">Some older copies could not be safely removed. Your verified backups remain available.</string>
     <string name="auto_backup_schedule_warning">Android could not schedule automatic backups. Use Back up now and try again.</string>
-    <string name="auto_backup_privacy">Backups include events, notes, tags, goals, reset history and archived events in unencrypted JSON. Widgets and app settings are excluded. Keep the folder private. CountAway has no Internet access; an external provider may sync files independently. Android controls background timing, so daily runs are approximate. Restore through Import backup in About. Turning off backups does not delete saved files.</string>
+    <string name="auto_backup_privacy">Backups include events, notes, tags, goals, reset history and archived events in unencrypted JSON. Widgets and app settings are excluded. Keep the folder private. CountAway has no Internet access; an external provider may sync files independently. Older files may remain if cleanup fails. To restore, open About and tap Import. Turning backups off keeps existing files.</string>
     <string name="auto_backup_legacy_title">Choose a backup folder</string>
     <string name="auto_backup_legacy_message">On Android 8 or 9, choose or create a CountAway folder, ideally in Downloads. This avoids asking for broad storage permissions.</string>
     <string name="auto_backup_chosen_folder">Selected folder</string>

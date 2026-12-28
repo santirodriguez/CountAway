@@ -16,4 +16,6 @@ Al crear o editar un contador de Días transcurridos, podés fijar una meta en d
 
 Las copias automáticas de eventos son opcionales y están desactivadas hasta que las habilitás. Los archivos JSON verificados se guardan en Descargas/CountAway en Android 10 o superior, o en una carpeta que elijas. En Android 8–9 tenés que seleccionar una carpeta. Ya Estamos procura conservar siete copias distintas verificadas cuando es seguro borrar las anteriores; restaurá los eventos con Importar.
 
+Las copias JSON manuales y automáticas no están cifradas. Quien tenga acceso puede leer tus notas y el historial de reinicios.
+
 Ya Estamos funciona sin cuentas, publicidad, analíticas ni permiso de Internet. Tus eventos quedan en el dispositivo salvo que elijas guardar una copia mediante un proveedor externo, que puede sincronizar ese archivo por su cuenta.

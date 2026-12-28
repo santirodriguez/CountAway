@@ -16,4 +16,6 @@ En crear o editar un comptador de dies transcorreguts, pots fixar un objectiu en
 
 Les còpies automàtiques dels esdeveniments són opcionals i estan desactivades fins que les habilites. Els fitxers JSON verificats es desen a Descàrregues/CountAway a Android 10 o superior, o a una carpeta que triïs. A Android 8–9 has de seleccionar una carpeta. Ja Queda Poc procura conservar set còpies diferents verificades quan és segur eliminar les anteriors; restaura els esdeveniments amb Importa.
 
+Les còpies JSON manuals i automàtiques no estan xifrades. Qui hi tingui accés pot llegir les notes i l’historial de reinicis.
+
 Ja Queda Poc funciona sense comptes, publicitat, analítica ni permís d'Internet. Els esdeveniments es desen al dispositiu tret que triïs desar una còpia amb un proveïdor extern, que pot sincronitzar el fitxer pel seu compte.

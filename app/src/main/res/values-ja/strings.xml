@@ -320,7 +320,7 @@
     <string name="auto_backup_on">オン</string>
     <string name="auto_backup_off">オフ</string>
     <string name="auto_backup_back">「このアプリについて」に戻る</string>
-    <string name="auto_backup_description">検証済みのバックアップを最大 7 件保存します。変更後にバックアップを試み、毎日確認します。実行時刻は Android が決めます。</string>
+    <string name="auto_backup_description">検証済みのバックアップを7件残すようにします。変更後に保存を試み、毎日確認します。実行時刻は Android が決めます。</string>
     <string name="auto_backup_destination_title">保存先</string>
     <string name="auto_backup_default">Downloads/CountAway を使用</string>
     <string name="auto_backup_default_note">推奨のローカルフォルダです。Android 8～9 では、システムのフォルダ選択画面で CountAway フォルダを選んでください。</string>
@@ -344,7 +344,7 @@
     <string name="auto_backup_settings_failed">バックアップ設定を確認してください。既存のファイルは削除されていません。</string>
     <string name="auto_backup_cleanup_warning">一部の古いバックアップを安全に削除できませんでした。検証済みのバックアップは引き続き使えます。</string>
     <string name="auto_backup_schedule_warning">Android で自動バックアップを予約できませんでした。「今すぐバックアップ」で手動保存できます。</string>
-    <string name="auto_backup_privacy">暗号化されていないJSONバックアップにはアーカイブ済みを含むイベント、メモ、タグ、目標、リセット履歴が含まれます。ウィジェットやアプリ設定は含まれません。フォルダは他の人から見られない場所に保管してください。時かぞえはインターネットに接続しませんが、外部プロバイダが独自に同期することがあります。バックグラウンドの実行時刻は Android が決めるため、毎日同じ時刻に動くとは限りません。復元するには「このアプリについて」で「バックアップを読み込む」を選びます。オフにしても保存済みのファイルは残ります。</string>
+    <string name="auto_backup_privacy">暗号化されていないJSONバックアップにはアーカイブ済みを含むイベント、メモ、タグ、目標、リセット履歴が含まれます。ウィジェットやアプリ設定は含まれません。フォルダは他の人から見られない場所に保管してください。時かぞえはインターネットに接続しませんが、外部プロバイダが独自に同期することがあります。削除できなかった古いファイルは残ります。復元するには「このアプリについて」で「読み込む」をタップします。自動バックアップをオフにしても保存済みのファイルは残ります。</string>
     <string name="auto_backup_legacy_title">バックアップ先を選択</string>
     <string name="auto_backup_legacy_message">Android 8 または 9 では、CountAway フォルダを選ぶか作成してください。Downloads 内がおすすめです。端末ストレージ全体へのアクセスを許可する必要はありません。</string>
     <string name="auto_backup_chosen_folder">選択したフォルダ</string>
