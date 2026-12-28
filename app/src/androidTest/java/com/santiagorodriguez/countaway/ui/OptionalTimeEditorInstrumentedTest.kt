@@ -163,7 +163,7 @@ class OptionalTimeEditorInstrumentedTest {
             // Type into the focused field as in the minute-only case. Dismissing
             // the IME here can transfer focus before the confirmation check.
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(readyTap("time-minute"), clearText())
+                .perform(focusMinuteField(), clearText())
                 .check(matches(hasFocus()))
                 .perform(typeTextIntoFocusedView("45"))
                 .check(matches(withText("45")))
@@ -202,7 +202,7 @@ class OptionalTimeEditorInstrumentedTest {
             }
             openNativeTimeFields()
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(readyTap("time-minute"), clearText())
+                .perform(focusMinuteField(), clearText())
                 .check(matches(hasFocus()))
                 .perform(typeTextIntoFocusedView("47"))
                 .check(matches(withText("47")))
@@ -232,7 +232,7 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { it.findViewById<Button>(R.id.timeButton).performClick() }
             openNativeTimeFields()
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(readyTap("time-minute"), clearText()).check(matches(withText("")))
+                .perform(focusMinuteField(), clearText()).check(matches(withText("")))
             onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(readyTap("time-cancel"))
             scenario.onActivity { assertEditorTime(it, requireNotNull(event.eventTime), "after cancel") }
             assertEquals(event, events().single { it.id == event.id })
@@ -343,6 +343,31 @@ class OptionalTimeEditorInstrumentedTest {
     }
 
     private fun timeFieldId(name: String) = context.resources.getIdentifier(name, "id", "android")
+
+    // Establish keyboard focus through the native EditText instead of aiming
+    // at coordinates while the hour field is opening the IME. Digits are still
+    // injected as key events and confirmation still requires one touchscreen tap.
+    private fun focusMinuteField() = object : ViewAction {
+        override fun getConstraints() = isAssignableFrom(EditText::class.java)
+        override fun getDescription() = "Focus the visible minute input before typing"
+
+        override fun perform(controller: UiController, view: View) {
+            check(view.isEnabled && view.isShown && view.requestFocus()) {
+                "Native minute input cannot accept focus"
+            }
+            val deadline = SystemClock.uptimeMillis() + 3000L
+            val visible = isDisplayingAtLeast(90)
+            while (!view.hasWindowFocus() || !view.hasFocus() || view.isLayoutRequested ||
+                !visible.matches(view)) {
+                check(view.isAttachedToWindow && SystemClock.uptimeMillis() < deadline) {
+                    "Native minute input did not retain focus"
+                }
+                controller.loopMainThreadForAtLeast(16L)
+            }
+            controller.loopMainThreadUntilIdle()
+            check(view.hasFocus() && view.hasWindowFocus()) { "Lost native minute focus" }
+        }
+    }
 
     private fun openNativeTimeFields() {
         onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
