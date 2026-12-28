@@ -15,8 +15,9 @@ import androidx.test.espresso.ViewAction
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
 import androidx.test.espresso.action.ViewActions.clearText
 import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.action.ViewActions.typeTextIntoFocusedView
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.hasFocus
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.RootMatchers.isDialog
@@ -158,11 +159,13 @@ class OptionalTimeEditorInstrumentedTest {
             openNativeTimeFields()
             val hourText = if (android.text.format.DateFormat.is24HourFormat(context)) "21" else "9"
             onView(withId(timeFieldId("input_hour"))).inRoot(isDialog())
-                .perform(click(), replaceText(hourText))
+                .perform(readyTap("time-hour"), replaceText(hourText))
             // Type into the focused field as in the minute-only case. Dismissing
             // the IME here can transfer focus before the confirmation check.
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(click(), clearText(), typeText("45"))
+                .perform(readyTap("time-minute"), clearText())
+                .check(matches(hasFocus()))
+                .perform(typeTextIntoFocusedView("45"))
                 .check(matches(withText("45")))
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
@@ -199,7 +202,9 @@ class OptionalTimeEditorInstrumentedTest {
             }
             openNativeTimeFields()
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(click(), clearText(), typeText("47"))
+                .perform(readyTap("time-minute"), clearText())
+                .check(matches(hasFocus()))
+                .perform(typeTextIntoFocusedView("47"))
                 .check(matches(withText("47")))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(confirmTimeOnce())
             scenario.onActivity { activity ->
@@ -227,7 +232,7 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { it.findViewById<Button>(R.id.timeButton).performClick() }
             openNativeTimeFields()
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
-                .perform(click(), clearText()).check(matches(withText("")))
+                .perform(readyTap("time-minute"), clearText()).check(matches(withText("")))
             onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(readyTap("time-cancel"))
             scenario.onActivity { assertEditorTime(it, requireNotNull(event.eventTime), "after cancel") }
             assertEquals(event, events().single { it.id == event.id })

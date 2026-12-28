@@ -44,12 +44,6 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             controller.loopMainThreadForAtLeast(16L)
         }
         Log.i("CountAwayDialogTest", "Before " + state())
-        // Only opt in on buttons with no app touch listener. Never consume or replay input.
-        if (!traceTouch) {
-            click().perform(controller, view)
-            Log.i("CountAwayDialogTest", "After " + state())
-            return
-        }
         // Native dialogs can still move as the keyboard and window insets settle.
         fun bounds(): Rect {
             val location = IntArray(2)
@@ -57,15 +51,27 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
         }
         var target = bounds()
+        // An IME transition can leave the button stationary for several frames
+        // before the window moves. Require a continuous quiet interval before DOWN.
+        var stableSince = SystemClock.uptimeMillis()
+        val quietMillis = if (label.startsWith("time-")) 500L else 48L
         while (true) {
             controller.loopMainThreadForAtLeast(16L)
             val current = bounds()
-            if (current == target && !current.isEmpty && view.isEnabled && view.hasWindowFocus() &&
-                !root.isLayoutRequested && !view.isLayoutRequested && visible.matches(view)) break
+            val stable = current == target && !current.isEmpty && view.isEnabled && view.hasWindowFocus() &&
+                !root.isLayoutRequested && !view.isLayoutRequested && visible.matches(view)
+            if (!stable) stableSince = SystemClock.uptimeMillis()
+            if (stable && SystemClock.uptimeMillis() - stableSince >= quietMillis) break
             check(view.isAttachedToWindow && SystemClock.uptimeMillis() < deadline) {
                 "Unstable target $current: " + state()
             }
             target = current
+        }
+        // Only opt in on buttons with no app touch listener. Never consume or replay input.
+        if (!traceTouch) {
+            click().perform(controller, view)
+            Log.i("CountAwayDialogTest", "After " + state())
+            return
         }
         var downs = 0
         var ups = 0
