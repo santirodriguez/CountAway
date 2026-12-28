@@ -73,6 +73,12 @@ class SearchBackInstrumentedTest {
                 if (cycle == 10) {
                     Espresso.onView(withId(R.id.homeSearchClose)).perform(click())
                 } else {
+                    // An IME can consume Back before the first resize is visible on older Android.
+                    // Synchronize with window events, not just the app's main queue.
+                    if (Build.VERSION.SDK_INT < 33) {
+                        instrumentation.uiAutomation.waitForIdle(250L, 5_000L)
+                        instrumentation.waitForIdleSync()
+                    }
                     val keyboard = imeVisible(scenario)
                     android.util.Log.i("SearchBack", "cycle=$cycle keyboard=$keyboard")
                     instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -216,7 +222,9 @@ class SearchBackInstrumentedTest {
         }
         val frame = android.graphics.Rect()
         root.getWindowVisibleDisplayFrame(frame)
-        return root.height - frame.bottom > root.height / 5
+        // With adjustResize the decor itself may already be shorter than the display.
+        val height = if (isInMultiWindowMode) root.height else resources.displayMetrics.heightPixels
+        return height - frame.bottom > height / 5
     }
 
     private fun imeVisible(scenario: ActivityScenario<MainActivity>): Boolean {

@@ -103,7 +103,8 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             up.recycle()
             view.setOnTouchListener(null)
             Log.i("CountAwayDialogTest", "After " + state() +
-                " bounds=$target down=$downs up=$ups cancel=$cancels durationMs=$duration selected=${view.isSelected}")
+                " bounds=$target afterBounds=${if (view.isAttachedToWindow) bounds() else null}" +
+                " down=$downs up=$ups cancel=$cancels durationMs=$duration selected=${view.isSelected}")
         }
         check(downs == 1 && ups == 1 && cancels == 0) {
             "$label incomplete tap: down=$downs up=$ups cancel=$cancels"

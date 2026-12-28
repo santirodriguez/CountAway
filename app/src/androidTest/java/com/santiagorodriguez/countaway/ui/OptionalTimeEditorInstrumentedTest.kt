@@ -308,7 +308,14 @@ class OptionalTimeEditorInstrumentedTest {
         }
     }
 
-    private fun confirmTimeOnce(case: String = "picker") = object : ViewAction {
+    private fun confirmTimeOnce(case: String = "picker"): ViewAction {
+        // This runs on the instrumentation thread before Espresso enters the main thread.
+        // A laid-out button can still belong to a moving native dialog.
+        instrumentation.uiAutomation.waitForIdle(250L, 5_000L)
+        return confirmRenderedTime(case)
+    }
+
+    private fun confirmRenderedTime(case: String) = object : ViewAction {
         override fun getConstraints() = isAssignableFrom(Button::class.java)
         override fun getDescription() = "Confirm the rendered time once and wait for dismissal"
 
