@@ -1,8 +1,10 @@
 package com.santiagorodriguez.countaway.ui
 
+import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import androidx.test.espresso.UiController
@@ -12,7 +14,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
 import java.util.concurrent.CountDownLatch
 
-/** Observe the real window transition, then inject exactly one Espresso click. */
+/** Observe the real window transition, then inject one touchscreen gesture through Espresso. */
 internal fun readyTap(label: String, traceTouch: Boolean = false) = object : ViewAction {
     override fun getConstraints() = isAssignableFrom(View::class.java)
     override fun getDescription() = "Tap $label once in a focused, laid-out window"
@@ -48,6 +50,23 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             Log.i("CountAwayDialogTest", "After " + state())
             return
         }
+        // Native dialogs can still move as the keyboard and window insets settle.
+        fun bounds(): Rect {
+            val location = IntArray(2)
+            view.getLocationOnScreen(location)
+            return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
+        }
+        var target = bounds()
+        while (true) {
+            controller.loopMainThreadForAtLeast(16L)
+            val current = bounds()
+            if (current == target && !current.isEmpty && view.isEnabled && view.hasWindowFocus() &&
+                !root.isLayoutRequested && !view.isLayoutRequested && visible.matches(view)) break
+            check(view.isAttachedToWindow && SystemClock.uptimeMillis() < deadline) {
+                "Unstable target $current: " + state()
+            }
+            target = current
+        }
         var downs = 0
         var ups = 0
         var cancels = 0
@@ -63,12 +82,28 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             }
             false
         }
+        // Submit DOWN and UP together with one short gesture timeline.
+        val end = SystemClock.uptimeMillis()
+        val start = end - 40L
+        fun event(at: Long, action: Int) = MotionEvent.obtain(start, at, action,
+            target.exactCenterX(), target.exactCenterY(), 0).apply {
+            source = InputDevice.SOURCE_TOUCHSCREEN
+        }
+        val down = event(start, MotionEvent.ACTION_DOWN)
+        val up = event(end, MotionEvent.ACTION_UP)
         try {
-            click().perform(controller, view)
+            check(controller.injectMotionEventSequence(listOf(down, up))) { "Injection failed: " + state() }
+            val deliveryDeadline = SystemClock.uptimeMillis() + 3000L
+            while (ups == 0 && cancels == 0 && SystemClock.uptimeMillis() < deliveryDeadline) {
+                controller.loopMainThreadForAtLeast(16L)
+            }
+            controller.loopMainThreadUntilIdle()
         } finally {
+            down.recycle()
+            up.recycle()
             view.setOnTouchListener(null)
             Log.i("CountAwayDialogTest", "After " + state() +
-                " down=$downs up=$ups cancel=$cancels durationMs=$duration selected=${view.isSelected}")
+                " bounds=$target down=$downs up=$ups cancel=$cancels durationMs=$duration selected=${view.isSelected}")
         }
         check(downs == 1 && ups == 1 && cancels == 0) {
             "$label incomplete tap: down=$downs up=$ups cancel=$cancels"

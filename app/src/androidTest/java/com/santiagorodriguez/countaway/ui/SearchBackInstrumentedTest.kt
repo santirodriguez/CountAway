@@ -59,7 +59,7 @@ class SearchBackInstrumentedTest {
             assertHome(scenario)
             // Ten system Back cycles, then the explicit close affordance.
             for (cycle in 0..10) {
-                openEmptySearch(hideKeyboard = cycle % 2 == 1)
+                openEmptySearch(scenario, hideKeyboard = cycle % 2 == 1)
                 if (cycle == 4) {
                     scenario.recreate()
                     drain()
@@ -96,7 +96,7 @@ class SearchBackInstrumentedTest {
     @Test fun legacyBackAlsoClosesSearchOnModernAndroid() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             drain()
-            openEmptySearch()
+            openEmptySearch(scenario)
             // A compatibility caller can still enter the Activity method on API 33+.
             scenario.onActivity { it.onBackPressed() }
             assertHome(scenario)
@@ -111,7 +111,7 @@ class SearchBackInstrumentedTest {
                     R.string.org_archived to events.last())) {
                 Espresso.onView(withId(R.id.homeFilter)).perform(click())
                 Espresso.onView(withText(label)).inRoot(isDialog()).perform(click())
-                openEmptySearch()
+                openEmptySearch(scenario)
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 await(scenario, "scope retained") { activity ->
                     val scope = activity.findViewById<TextView>(R.id.homeScope)
@@ -161,7 +161,7 @@ class SearchBackInstrumentedTest {
                     activity.findViewById<View>(R.id.homeSearchButton).isShown
             }
             await(scenario, "calendar day $selected selected", ::selectedDayVisible)
-            openEmptySearch()
+            openEmptySearch(scenario)
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "calendar day $selected restored", ::selectedDayVisible)
         }
@@ -178,7 +178,7 @@ class SearchBackInstrumentedTest {
             await(scenario, "initial scroll") {
                 it.findViewById<ListView>(R.id.countdownList).firstVisiblePosition == 12
             }
-            openEmptySearch()
+            openEmptySearch(scenario)
             scenario.onActivity {
                 it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
@@ -198,8 +198,13 @@ class SearchBackInstrumentedTest {
         }
     }
 
-    private fun openEmptySearch(hideKeyboard: Boolean = true) {
-        Espresso.onView(withId(R.id.homeSearchButton)).perform(click())
+    private fun openEmptySearch(scenario: ActivityScenario<MainActivity>, hideKeyboard: Boolean = true) {
+        Espresso.onView(withId(R.id.homeSearchButton)).perform(readyTap("open-search", traceTouch = true))
+        await(scenario, "search input laid out") {
+            val input = it.findViewById<EditText>(R.id.homeSearchInput)
+            input.isShown && input.isEnabled && input.isLaidOut && !input.isLayoutRequested &&
+                input.getGlobalVisibleRect(android.graphics.Rect())
+        }
         Espresso.onView(withId(R.id.homeSearchInput)).perform(replaceText("zzz_none"))
         if (hideKeyboard) Espresso.closeSoftKeyboard()
     }
