@@ -2,6 +2,7 @@ package com.santiagorodriguez.countaway.widget
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Button
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -106,7 +107,12 @@ class WidgetPinFreshnessInstrumentedTest {
                 scenario.moveToState(Lifecycle.State.CREATED)
                 repository.save(original + event.copy(archived = true))
                 scenario.moveToState(Lifecycle.State.RESUMED)
-                drain()
+                // An idle IO queue does not mean Android has finished the window transition.
+                // Observe destruction before use{} closes the scenario on our behalf.
+                val deadline = SystemClock.uptimeMillis() + 5_000L
+                while (scenario.state != Lifecycle.State.DESTROYED && SystemClock.uptimeMillis() < deadline) {
+                    SystemClock.sleep(25L)
+                }
                 assertEquals(Lifecycle.State.DESTROYED, scenario.state)
             }
         } finally {
