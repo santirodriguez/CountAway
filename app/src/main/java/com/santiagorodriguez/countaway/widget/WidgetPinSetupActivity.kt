@@ -232,7 +232,7 @@ class WidgetPinSetupActivity : BaseActivity() {
                 if (generation != loadGeneration || isFinishing || isDestroyed) return@submit
                 availableEvents = (result.getOrNull() as? CountdownLoadResult.Success)?.events.orEmpty()
                 val loaded = EventTransport.resolve(availableEvents, eventId)
-                if (loaded == null) {
+                if (loaded == null || loaded.archived) {
                     Toast.makeText(
                         this,
                         R.string.widget_pin_event_unavailable,

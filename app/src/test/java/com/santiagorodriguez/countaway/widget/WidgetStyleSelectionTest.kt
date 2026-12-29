@@ -5,9 +5,9 @@ import org.junit.Test
 
 class WidgetStyleSelectionTest {
     @Test
-    fun factoryStyleIsClassicSystem() {
+    fun factoryStyleIsRidgeSystem() {
         assertEquals(WidgetAppearance.SYSTEM, WidgetStyleSelection.FACTORY.appearance)
-        assertEquals(WidgetBackground.CLASSIC, WidgetStyleSelection.FACTORY.background)
+        assertEquals(WidgetBackground.MONOGRAM, WidgetStyleSelection.FACTORY.background)
     }
 
     @Test
@@ -17,21 +17,17 @@ class WidgetStyleSelectionTest {
             background = WidgetBackground.MONOGRAM,
         )
 
-        assertEquals(defaults, WidgetStyleSelectionResolver.initial(existing = null, defaults = defaults))
+        assertEquals(defaults, WidgetStyleSelectionResolver.initial(null) { defaults })
     }
 
     @Test
     fun existingConfigurationWinsOverCurrentDefaults() {
-        val existing = WidgetStyleSelection(
-            appearance = WidgetAppearance.DARK,
-            background = WidgetBackground.FOREST,
-        )
-        val defaults = WidgetStyleSelection(
-            appearance = WidgetAppearance.LIGHT,
-            background = WidgetBackground.MONOGRAM,
-        )
+        val custom = WidgetCustomization(solidRgb = 0, opacity = 50, numbersOnly = true)
+        val existing = WidgetConfiguration("event", WidgetAppearance.DARK,
+            WidgetBackground.CLASSIC, customization = custom)
 
-        assertEquals(existing, WidgetStyleSelectionResolver.initial(existing, defaults))
+        assertEquals(WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.CLASSIC, custom),
+            WidgetStyleSelectionResolver.initial(existing) { error("Existing widgets must not read defaults") })
     }
 
     @Test

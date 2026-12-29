@@ -26,18 +26,20 @@ object ThemeManager {
         return context.createConfigurationContext(configuration)
     }
 
-    fun currentTheme(context: Context): AppTheme {
+    fun currentTheme(context: Context): AppTheme = savedTheme(context) ?: AppTheme.DARK
+
+    internal fun savedTheme(context: Context): AppTheme? {
         val stored = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_THEME, null)
-        return AppTheme.entries.firstOrNull { it.name == stored } ?: AppTheme.DARK
+        return AppTheme.entries.firstOrNull { it.name == stored }
     }
 
     fun setTheme(activity: Activity, theme: AppTheme) {
-        if (currentTheme(activity) == theme) return
+        val changed = currentTheme(activity) != theme
         activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_THEME, theme.name)
             .apply()
-        activity.recreate()
+        if (changed) activity.recreate()
     }
 }

@@ -92,11 +92,7 @@ class TimeWidgetConfigActivity : BaseActivity() {
         formatSpinner.useWidgetOptions(formats.map { getString(it.label) })
         formatSpinner.setSelection(formats.indexOf(initialFormat))
         formatSpinner.onItemSelectedListener = SimpleItemSelectedListener { refreshPreview() }
-        val defaults = WidgetDefaultsPreferences(applicationContext).get()
-        // The distinct time widget starts in its editorial Horizon treatment;
-        // existing instances always restore their exact saved appearance/background.
-        val style = saved?.let { WidgetStyleSelection(it.appearance, it.background, it.customization) }
-            ?: WidgetStyleSelection(defaults.appearance, WidgetBackground.HORIZON)
+        val style = saved.styleOrDefaults(applicationContext)
         customizationEditor = WidgetCustomizationEditor(this, footer.findViewById(R.id.widgetCustomization),
             style.copy(
                 background = savedInstanceState?.getInt(STATE_BACKGROUND)

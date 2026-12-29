@@ -28,6 +28,11 @@ internal data class UpcomingStyle(
         layout.date.toString(), layout.comfortable.toString()).joinToString("|")
 
     companion object {
+        fun forNewWidget(context: Context): UpcomingStyle {
+            val defaults = WidgetDefaultsPreferences(context.applicationContext).get()
+            return UpcomingStyle(appearance = defaults.appearance, background = defaults.background)
+        }
+
         fun decode(value: String?): UpcomingStyle? {
             val parts = value?.split('|') ?: return null
             if (parts.size != 4 && parts.size != 8) return null
@@ -51,7 +56,7 @@ internal class UpcomingRenderer(
     private val snapshot: CountdownTimeSnapshot,
     style: UpcomingStyle?,
 ) {
-    private val options = style ?: UpcomingStyle()
+    private val options = style ?: UpcomingStyle.forNewWidget(context)
     private val theme = WidgetThemeResolver.resolve(context, options.appearance, options.background, options.custom)
     private val missing = options.filter != null && options.filter != UpcomingSelection.UNTAGGED &&
         document?.tags?.none { it.id == options.filter } == true

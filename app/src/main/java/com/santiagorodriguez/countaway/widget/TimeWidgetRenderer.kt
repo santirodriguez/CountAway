@@ -68,9 +68,9 @@ internal object TimeWidgetRenderer {
             else -> R.layout.widget_time_live
         }
         val views = RemoteViews(context.packageName, layoutRes)
-        val background = configuration?.background ?: WidgetBackground.HORIZON
-        val theme = WidgetThemeResolver.resolve(context, configuration?.appearance ?: WidgetAppearance.SYSTEM,
-            background, customization)
+        val style = configuration.styleOrDefaults(context)
+        val background = style.background
+        val theme = WidgetThemeResolver.resolve(context, style.appearance, background, customization)
         applyBackground(context, views, theme, background, widthDp, heightDp, cache)
         views.setInt(R.id.timeWidgetBackground, "setImageAlpha", requested.backgroundAlpha)
         if (customization.countOnly && timed != null && count != null) {
