@@ -13,7 +13,8 @@ class CountdownStorageSchemaTest {
         assertEquals(7, CountdownStorageSchema.COUNT_MODE_VERSION)
         assertEquals(8, CountdownStorageSchema.OPTIONAL_TIME_VERSION)
         assertEquals(9, CountdownStorageSchema.PROGRESS_VERSION)
-        assertEquals(10, CountdownStorageSchema.CURRENT_VERSION)
+        assertEquals(10, CountdownStorageSchema.ORGANIZATION_VERSION)
+        assertEquals(11, CountdownStorageSchema.CURRENT_VERSION)
     }
 
     @Test
@@ -25,7 +26,7 @@ class CountdownStorageSchemaTest {
         assertTrue(CountdownStorageSchema.isSupported(CountdownStorageSchema.REPEAT_RULE_VERSION))
         assertTrue(CountdownStorageSchema.isSupported(CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION))
         assertTrue(CountdownStorageSchema.isSupported(CountdownStorageSchema.COUNT_MODE_VERSION))
-        for (version in 8..10) assertTrue(CountdownStorageSchema.isSupported(version))
+        for (version in 8..11) assertTrue(CountdownStorageSchema.isSupported(version))
     }
 
     @Test

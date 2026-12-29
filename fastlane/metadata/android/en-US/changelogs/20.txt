@@ -1,0 +1,5 @@
+Set goals and record multiple resets a day for timed count-ups. Adding or removing a time keeps your history.
+
+Adjust the background opacity of each widget or show just the number in Days. Breeze, Ember and Pulse have new designs.
+
+See more events in landscape. Calendar search keeps the selected day. Pressing Back after a search with no results now returns you to your previous view.

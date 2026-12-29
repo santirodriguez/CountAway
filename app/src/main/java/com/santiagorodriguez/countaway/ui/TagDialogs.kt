@@ -63,13 +63,21 @@ internal class TagDialogs(
     private val document: CountdownDocument,
     private val updated: (CountdownDocument) -> Unit,
 ) {
+    private var assignment: AlertDialog? = null
+    private var editor: AlertDialog? = null
+
+    fun dismiss() {
+        editor?.dismiss()
+        assignment?.dismiss()
+    }
+
     private val tags = document.tags
     private fun dp(n: Int) = (n * host.resources.displayMetrics.density).toInt()
     private fun text(id: Int) = host.getString(id)
     private fun builder(title: Int) = AlertDialog.Builder(host).setTitle(title)
         .setNegativeButton(R.string.action_cancel, null)
 
-    private fun rows(labels: List<CharSequence>, counts: Map<Int, Int> = emptyMap()) =
+    private fun rows(labels: List<CharSequence>, counts: Map<Int, Int> = emptyMap(), checked: Int = -1) =
         object : ArrayAdapter<CharSequence>(host, android.R.layout.simple_list_item_1, labels) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = convertView as? LinearLayout ?: LinearLayout(parent.context).apply {
@@ -94,21 +102,35 @@ internal class TagDialogs(
                     visibility = if (total == null) View.GONE else View.VISIBLE
                     text = total?.toString()
                 }
+                val label = row.getChildAt(0) as TextView
+                val selected = checked == position
+                label.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                    if (selected) R.drawable.ic_backup_check_circle else 0, 0)
+                label.compoundDrawablePadding = dp(8)
+                label.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(host.getColor(R.color.accent_text))
+                row.contentDescription = listOfNotNull(label.text, total?.toString(),
+                    text(R.string.widget_customize_selected).takeIf { selected }).joinToString(", ")
                 return row
             }
         }
 
-    fun filters(select: (String?, Boolean) -> Unit) {
-        val counts = document.events.filterNot { it.archived }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
+    fun filters(filter: String?, archive: Boolean, select: (String?, Boolean) -> Unit) {
+        val active = document.events.filterNot { it.archived }
+        val counts = active.asSequence().flatMap { it.tagIds.asSequence() }.groupingBy { it }.eachCount()
         val labels = mutableListOf<CharSequence>(text(R.string.org_all), text(R.string.org_untagged))
-        val totals = mutableMapOf<Int, Int>()
+        val totals = mutableMapOf(0 to active.size, 1 to active.count { it.tagIds.isEmpty() })
         tags.forEach { tag ->
             totals[labels.size] = counts[tag.id] ?: 0
             labels.add(tagLabel(listOf(tag)))
         }
-        totals[labels.size] = document.events.count { it.archived }
+        totals[labels.size] = document.events.size - active.size
         labels.add(text(R.string.org_archived))
-        builder(R.string.org_filters).setAdapter(rows(labels, totals)) { _, i ->
+        val checked = when {
+            archive -> labels.lastIndex
+            filter == HomeEventSearch.UNTAGGED -> 1
+            else -> tags.indexOfFirst { it.id == filter }.takeIf { it >= 0 }?.plus(2) ?: 0
+        }
+        builder(R.string.org_filters).setAdapter(rows(labels, totals, checked)) { _, i ->
             when (i) {
                 0 -> select(null, false)
                 1 -> select(HomeEventSearch.UNTAGGED, false)
@@ -127,8 +149,7 @@ internal class TagDialogs(
         dialog.show()
     }
 
-    fun assign(ids: Set<String>, commit: (Set<String>) -> Unit) {
-        val selected = ids.toMutableSet()
+    fun assign(selected: MutableSet<String>, pending: (String?) -> Unit, commit: (Set<String>?) -> Unit) {
         val dialog = builder(R.string.org_tags)
             .setMultiChoiceItems(tags.map { tagLabel(listOf(it)) }.toTypedArray(),
                 BooleanArray(tags.size) { tags[it].id in selected }) { d, i, checked ->
@@ -139,18 +160,26 @@ internal class TagDialogs(
                     Toast.makeText(host, R.string.org_limit, Toast.LENGTH_SHORT).show()
                 }
             }.setPositiveButton(android.R.string.ok) { _, _ -> commit(selected.toSet()) }
+        dialog.setNegativeButton(R.string.action_cancel) { _, _ -> commit(null) }
+            .setOnCancelListener { commit(null) }
         if (tags.size < CountdownValidation.MAX_TAGS)
-            dialog.setNeutralButton(R.string.org_create) { _, _ ->
-                commit(selected.toSet())
-                edit(null) { tag ->
-                    if (selected.size < CountdownValidation.MAX_TAGS_PER_EVENT) commit(selected + tag.id)
-                    else Toast.makeText(host, R.string.org_limit, Toast.LENGTH_SHORT).show()
+            dialog.setNeutralButton(R.string.org_create, null)
+        val picker = dialog.show()
+        assignment = picker
+        // Keep the picker underneath the form so Back and Cancel preserve staged choices.
+        picker.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
+            if (selected.size >= CountdownValidation.MAX_TAGS_PER_EVENT) {
+                Toast.makeText(host, R.string.org_limit, Toast.LENGTH_SHORT).show()
+            } else {
+                edit(null, pending) { tag ->
+                    picker.dismiss()
+                    commit(selected + tag.id)
                 }
             }
-        dialog.show()
+        }
     }
 
-    private fun edit(old: EventTag?, created: (EventTag) -> Unit = {}) {
+    private fun edit(old: EventTag?, pending: (String?) -> Unit = {}, created: (EventTag) -> Unit = {}) {
         val panel = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(6), dp(18), dp(6))
@@ -190,6 +219,7 @@ internal class TagDialogs(
                 .setPositiveButton(R.string.action_delete) { _, _ -> save(tags - old) {} }.show()
         }
         val dialog = form.show()
+        editor = dialog
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val label = EventTag.displayName(name.text.toString())
             if (label.isBlank() || label.codePointCount(0, label.length) > EventTag.MAX_NAME_LENGTH ||
@@ -200,7 +230,17 @@ internal class TagDialogs(
             val tag = EventTag(old?.id ?: UUID.randomUUID().toString(), label, palette.selection)
             val replacement = if (old == null) tags + tag else tags.map { if (it == old) tag else it }
             it.isEnabled = false
-            save(replacement, { it.isEnabled = true }) {
+            dialog.setCancelable(false)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.isEnabled = false
+            pending(tag.id)
+            save(replacement, {
+                pending(null)
+                dialog.setCancelable(true)
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.isEnabled = true
+                it.isEnabled = true
+            }) {
                 dialog.dismiss()
                 created(tag)
             }

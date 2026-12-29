@@ -135,6 +135,7 @@ class WidgetConfigActivity : BaseActivity() {
         }
         customizationEditor = WidgetCustomizationEditor(this, footer.findViewById(R.id.widgetCustomization),
             initialStyle, savedInstanceState, ::updateStylePreview)
+        customizationEditor.setDaysMode(true)
         appearanceSpinner.setSelection(WidgetAppearance.entries.indexOf(initialStyle.appearance))
         appearanceSpinner.onItemSelectedListener = SimpleItemSelectedListener { updateStylePreview() }
         updateStylePreview()

@@ -8,7 +8,7 @@
     <string name="about_stop_checking">Deixa de mirar el calendari</string>
     <string name="about_stop_checking_note">Era una mica la idea.</string>
     <string name="about_widget_pin_unavailable">Afegeix el widget des de la pantalla d’inici.</string>
-    <string name="backup_description_compact">Exporta. Restaura. Crisi futura evitada.</string>
+    <string name="backup_description_compact">El JSON sense xifrar inclou notes, etiquetes i esdeveniments arxivats.</string>
     <string name="backup_export_short">Exporta</string>
     <string name="backup_import_short">Importa</string>
     <string name="about_support_project">Dona suport al projecte</string>

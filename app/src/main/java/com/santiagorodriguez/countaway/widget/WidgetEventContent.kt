@@ -27,7 +27,8 @@ internal data class WidgetEventContent(
         else -> countText
     }
 
-    fun countOnlyText(context: Context): String {
+    fun countOnlyText(context: Context, numbersOnly: Boolean = false): String {
+        if (numbersOnly) return countText
         val days = if (status == CountdownStatus.DONE) "−$countText"
         else countTextFor(WidgetSize.SHORT, unitVisible = false)
         return context.getString(R.string.widget_counter_days, days)

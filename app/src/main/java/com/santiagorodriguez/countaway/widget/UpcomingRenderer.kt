@@ -69,8 +69,6 @@ internal class UpcomingRenderer(
     private fun plan(width: Int, height: Int) =
         UpcomingLayout.plan(width, height, context.resources.configuration.fontScale, options.layout)
 
-    fun contentHeight(width: Int, height: Int): Int = contentHeight(plan(width, height), height)
-
     private fun contentHeight(layout: UpcomingLayout, height: Int): Int {
         val rows = minOf(items.size, layout.capacity)
         val content = if (rows == 0) maxOf(48, layout.rowDp) else layout.headerDp + rows * layout.rowDp
@@ -84,6 +82,7 @@ internal class UpcomingRenderer(
             result.setImageViewBitmap(R.id.upcomingBackground, WidgetBackgroundRenderer.render(
                 context.applicationContext, options.background, theme.dark, width, contentHeight(layout, height)))
         }
+        result.setInt(R.id.upcomingBackground, "setImageAlpha", options.custom.backgroundAlpha)
         result.removeAllViews(R.id.upcomingRows)
         val notice = if (layout.capacity == 0) R.string.upcoming_small else message
         if (notice != null) {
@@ -123,7 +122,8 @@ internal class UpcomingRenderer(
                 val detail = listOfNotNull(date, clock).joinToString(" · ").ifEmpty { null }
                 result.addView(R.id.upcomingRows, row(EventTransport.preview(event.title), count,
                     if (layout.icons && options.custom.showIcon) EventIconPresentation.drawableRes(event.icon) else null,
-                    intent, "event/" + Uri.encode(wire), layout, index, index < visible.lastIndex, detail))
+                    intent, "event/" + Uri.encode(wire), layout, index, index < visible.lastIndex, detail,
+                    layout.titleLines(height, visible.size, context.resources.configuration.fontScale, detail != null)))
             }
         }
         return result
@@ -133,7 +133,7 @@ internal class UpcomingRenderer(
 
     private fun row(
         title: String, count: String, icon: Int?, intent: Intent, key: String,
-        layout: UpcomingLayout, index: Int, divider: Boolean, detail: String?,
+        layout: UpcomingLayout, index: Int, divider: Boolean, detail: String?, titleLines: Int = 2,
     ): RemoteViews {
         val row = RemoteViews(context.packageName, R.layout.widget_upcoming_row)
         fun show(view: Int, visible: Boolean) =
@@ -148,7 +148,7 @@ internal class UpcomingRenderer(
         row.setViewPadding(R.id.upcomingSize, 0, px(layout.rowDp), 0, 0)
         row.setTextViewText(R.id.upcomingTitle, title)
         row.setTextColor(R.id.upcomingTitle, theme.primaryTextColor)
-        if (!event) row.setInt(R.id.upcomingTitle, "setMaxLines", 2)
+        row.setInt(R.id.upcomingTitle, "setMaxLines", titleLines)
         show(R.id.upcomingDetail, detail != null)
         if (detail != null) {
             row.setTextViewText(R.id.upcomingDetail, detail)

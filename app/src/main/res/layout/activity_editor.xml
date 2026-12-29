@@ -256,10 +256,19 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                style="@style/Widget.CountAway.EditorLabel"
-                android:accessibilityHeading="true"
-                android:text="@string/progress_title" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_weight="1"
+                            style="@style/Widget.CountAway.EditorLabel"
+                            android:accessibilityHeading="true"
+                            android:text="@string/progress_title" />
+                <ImageButton android:id="@+id/timedProgressInfo"
+                    android:layout_width="48dp" android:layout_height="48dp"
+                    android:visibility="gone" android:padding="13dp"
+                    android:src="@drawable/ic_backup_info" android:tint="@color/accent_text"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/timed_info_title" />
+            </LinearLayout>
 
             <TextView
                 style="@style/Widget.CountAway.EditorLabel"

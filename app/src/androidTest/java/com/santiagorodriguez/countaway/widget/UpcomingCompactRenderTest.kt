@@ -64,6 +64,8 @@ class UpcomingCompactRenderTest {
                 assertEquals(3, rows.childCount)
                 val first = rows.getChildAt(1)
                 val second = rows.getChildAt(2)
+                assertEquals(1, first.findViewById<TextView>(R.id.upcomingTitle).lineCount)
+                assertEquals(2, second.findViewById<TextView>(R.id.upcomingTitle).lineCount)
                 assertTrue(first.height > 0 && rows.height < view.height * 0.75)
                 assertEquals(rows.height, view.findViewById<View>(R.id.upcomingBackground).height)
                 assertEquals(rows.height - rows.paddingBottom, second.bottom)

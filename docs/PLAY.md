@@ -17,7 +17,7 @@ This is the **default procedure for every future CountAway version**, not a one-
 ## Distribution baseline
 
 - applicationId: `com.santiagorodriguez.countaway`
-- Public GitHub predecessor for the 1.3.0 candidate: **1.2.9 / versionCode 18** (tag `v1.2.9` at `b7767e8449f0dbc8598b59f850d60ca5a780c8f5`). Play Console is authoritative for available version codes.
+- Public GitHub predecessor for the 1.3.1 candidate (versionCode 20): **1.3.0 / versionCode 19** (tag `v1.3.0` at `2c86ac82a679d86c99ef82ee5c27fc5d70ced200`). Play Console is authoritative for available version codes.
 - First Google Play Production release: **1.2.3 / versionCode 12**, confirmed publicly available on 2026-10-30.
 - Google Play 1.2.4 / versionCode 13: the maintainer confirmed Production publication after Google's approval and Managed publishing on 2026-10-31, together with the English, Spanish and Catalan listing changes. Independent Play-delivered install/update verification was not recorded. For later changes, the live Console remains authoritative.
 - minSdk: 26
@@ -129,7 +129,7 @@ CountAway project site:
 https://countaway.cajapersonal.org/
 ```
 
-CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.3.0, verify that local goals, reset history, notes, tags and colors, and archived events are covered in both manual and automatic unencrypted JSON exports. Check file retention and independent provider sync. The workflow checks availability and headings. Compare the disclosures themselves before submission.
+CountAway's public website and `/privacy/` are maintained as a separate ChatGPT Site at `countaway.cajapersonal.org`, not in this GitHub repository. The canonical application privacy text is [PRIVACY.md](../PRIVACY.md) and covers CountAway, Ya Estamos, Ja Queda Poc, 光阴计, and 時かぞえ. When the policy changes, synchronize the public Site and compare all five live language sections with the repository source. For 1.3.1, verify that local goals, reset history (including timed endpoints and UTC offsets), notes, tags and colors, and archived events are covered in both manual and automatic unencrypted JSON exports. Check file retention and independent provider sync. The workflow checks availability and headings. Compare the disclosures themselves before submission.
 
 Google Play requires the submitted privacy-policy URL to be active, publicly accessible, non-geofenced, non-PDF, and non-editable. Treat the hosted URL as a release gate: if the hosting surface moves or its accessibility changes, update the hosted page, in-app resource, contract tests, release workflow, and this document coherently before release preparation.
 
@@ -146,7 +146,7 @@ Based on the current runtime, CountAway is designed so the developer does not co
 - no Internet permission;
 - count-down/count-up events and settings remain local;
 - reminders/widgets are local;
-- manual backup export/import is user-directed; optional automatic event-only JSON backups are disabled until enabled, save through Android's local or user-selected document location, and may be synced independently by that provider;
+- manual backup export/import is user-directed; optional automatic JSON backups of events, notes, tags, goals and recorded intervals are disabled until enabled, save through Android's local or user-selected document location, and may be synced independently by that provider;
 - event sharing is explicitly user-directed through Android's share sheet.
 
 This is a readiness assessment, **not a permanently valid Play Console declaration**. Google defines collection as transmitting user data off the device; local-only processing is outside that collection definition. Even when an app collects or shares no user data, a Data Safety form and privacy-policy link are still required once the app is active on closed/open/production tracks; an app exclusively on internal testing is currently exempt from the Data Safety form.
@@ -234,18 +234,23 @@ After publishing the GitHub release, use the readiness AAB built from the exact 
 3. Select the preserved dedicated Play **upload JKS** and verify its alias certificate against the public upload PEM and the previously established Console registration baseline. Do not repeat the same Console screenshot check for each unchanged release. Recheck Console after a reset/rotation or discrepancy. The upload key is not CountAway's app-signing identity. If access to the registered upload key was lost, first make and verify an independent backup of a new upload key, request an **upload-key reset** using only its public PEM, then wait for Google's confirmed activation before signing/uploading.
 4. Sign the exact reviewed AAB with the repository helper, which uses JAR-compatible signing, verifies that the keystore alias matches the supplied public upload certificate, keeps passwords off the command line, leaves the input AAB unchanged, and can revalidate package/version with bundletool:
 
+   Run this from the repository root with the reviewed AAB in that directory. Set `VERSION` (without the leading `v`) and `VERSION_CODE` from the release receipt. Set `UPLOAD_JKS`, `UPLOAD_ALIAS`, `UPLOAD_CERT_PEM` and `BUNDLETOOL_JAR` to the local paths and alias for this release.
+
    ```bash
-   bash scripts/sign-play-bundle.sh \
-     CountAway-v<version>-play-readiness.aab \
-     CountAway-v<version>-play-upload.aab \
-     /secure/path/countaway-play-upload.jks \
-     countaway-play-upload \
-     /secure/path/countaway-play-upload-certificate.pem \
-     /path/to/bundletool.jar \
-     com.santiagorodriguez.countaway \
-     <version> \
-     <versionCode> \
-     CountAway-v<version>-play-upload.receipt.txt
+   (
+     : "${VERSION:?Set VERSION}" "${VERSION_CODE:?Set VERSION_CODE}"
+     bash scripts/sign-play-bundle.sh \
+       "CountAway-v${VERSION}-play-readiness.aab" \
+       "CountAway-v${VERSION}-play-upload.aab" \
+       "${UPLOAD_JKS:?Set UPLOAD_JKS}" \
+       "${UPLOAD_ALIAS:?Set UPLOAD_ALIAS}" \
+       "${UPLOAD_CERT_PEM:?Set UPLOAD_CERT_PEM}" \
+       "${BUNDLETOOL_JAR:?Set BUNDLETOOL_JAR}" \
+       com.santiagorodriguez.countaway \
+       "$VERSION" \
+       "$VERSION_CODE" \
+       "CountAway-v${VERSION}-play-upload.receipt.txt"
+   )
    ```
 
    The helper prompts locally for passwords when the `PLAY_UPLOAD_STORE_PASSWORD` / `PLAY_UPLOAD_KEY_PASSWORD` environment variables are absent. Do not use APK-only `apksigner` for the AAB.

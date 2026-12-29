@@ -67,13 +67,12 @@ object CountdownValidation {
         events.forEach { event ->
             val progress = event.progress
             if (progress.hasData && (
-                    event.countMode != CountMode.COUNT_UP || event.eventTime != null ||
+                    event.countMode != CountMode.COUNT_UP ||
                     progress.history.size > CountUpProgress.HISTORY_LIMIT ||
                     progress.history.any { !CountdownDateDomain.contains(it.start) ||
-                        !CountdownDateDomain.contains(it.end) || !it.start.isBefore(it.end) } ||
-                    progress.goalDays?.let { it !in 1..CountUpProgress.MAX_GOAL_DAYS ||
-                        !CountdownDateDomain.contains(event.date) ||
-                        !CountdownDateDomain.contains(event.date.plusDays(it.toLong())) } == true
+                        !CountdownDateDomain.contains(it.end) || !it.validBounds() } ||
+                    progress.goalDays?.let { !com.santiagorodriguez.countaway.countdown.TimedProgress.validGoal(
+                        event.date, event.eventTime, event.eventZone, it) } == true
                 )) throw corruptData()
             if (
                 event.id.isBlank() ||

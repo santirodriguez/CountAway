@@ -532,14 +532,78 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
-    @Test fun onlyDateOnlyCountUpEventsReceiveResetAction() = isolated {
+    @Test fun timedProgressExplainsLimitsAndRemovingTimeKeepsRecordedIntervals() = isolated {
+        val start = CountdownTime.snapshot().now.withZoneSameInstant(ZoneId.of("UTC")).minusHours(3)
+            .withSecond(0).withNano(0)
+        val source = fixture().copy(title = "Reading 📚", countMode = CountMode.COUNT_UP, date = start.toLocalDate(),
+            eventTime = start.toLocalTime(), eventZone = start.zone, progress = CountUpProgress(1, true))
+        val item = requireNotNull(com.santiagorodriguez.countaway.countdown.TimedProgress.reset(
+            source, start.plusMinutes(90)))
+        repository.save(listOf(item))
+        val progressIntent = Intent(context, ProgressActivity::class.java).putExtra("event", item.id)
+        ActivityScenario.launch<ProgressActivity>(progressIntent).use { scenario ->
+            drain()
+            scenario.onActivity {
+                val ring = it.findViewById<GoalRing>(R.id.progressMeter)
+                assertEquals(1440, ring.max)
+                assertTrue(ring.progress in 90..100)
+                capture(it.findViewById(R.id.progressForm), "timed-progress-history")
+                it.findViewById<View>(R.id.timedProgressInfo).performClick()
+            }
+            onView(withText(R.string.timed_info_body)).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+        }
+        val intent = Intent(context, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, item.id)
+        ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+            drain()
+            scenario.onActivity {
+                assertEquals(View.VISIBLE, it.findViewById<View>(R.id.timedProgressInfo).visibility)
+                capture(it.findViewById(R.id.editorProgressSection), "timed-progress-editor")
+                it.findViewById<Button>(R.id.removeTimeButton).performClick()
+                assertEquals(View.GONE, it.findViewById<View>(R.id.timedProgressInfo).visibility)
+                it.findViewById<Button>(R.id.saveButton).performClick()
+            }
+            drain()
+            val saved = events().single()
+            assertEquals(item.progress, saved.progress)
+            assertTrue(saved.eventTime == null && saved.eventZone == null)
+        }
+    }
+
+    @Test fun timedResetPreservesHistoryAndUndoRestoresTheEntireEvent() = isolated {
+        val now = CountdownTime.snapshot().now.withZoneSameInstant(ZoneId.of("UTC"))
+        val start = now.minusMinutes(95)
+        val history = listOf(CompletedInterval(start.toLocalDate().minusDays(2), start.toLocalDate()))
+        val source = fixture().copy(countMode = CountMode.COUNT_UP, date = start.toLocalDate(),
+            eventTime = start.toLocalTime().withSecond(0).withNano(0), eventZone = start.zone,
+            progress = CountUpProgress(2, true, history))
+        repository.save(listOf(source))
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            drain()
+            scenario.onActivity { actionButton(it).performClick() }
+            onView(withId(R.id.home_event_progress)).check(matches(isDisplayed()))
+            onView(withId(R.id.home_event_reset_today)).perform(click())
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            drain()
+            val reset = events().single()
+            assertEquals(history, reset.progress.history.drop(1))
+            assertTrue(reset.progress.history.first().minutes >= 95)
+            assertEquals(source.eventZone, reset.eventZone)
+            assertEquals(source.progress.goalDays, reset.progress.goalDays)
+            scenario.recreate()
+            drain()
+            onView(withId(R.id.homeResetUndoButton)).perform(click())
+            drain()
+            assertEquals(source, events().single())
+        }
+    }
+
+    @Test fun countdownAndDateOnlyStartingTodayDoNotOfferReset() = isolated {
         val today = CountdownTime.snapshot().today
         val base = fixture().copy(date = today.minusDays(7))
         val invalid = listOf(
             base.copy(countMode = CountMode.COUNT_DOWN),
             base.copy(countMode = CountMode.COUNT_UP, date = today),
-            base.copy(countMode = CountMode.COUNT_UP,
-                eventTime = LocalTime.of(9, 30), eventZone = ZoneId.systemDefault()),
             base.copy(countMode = CountMode.COUNT_DOWN, repeatRule = RepeatRule.MONTHLY),
         )
         for (source in invalid) {

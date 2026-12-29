@@ -32,6 +32,26 @@ class OptionalTimeHomeInstrumentedTest {
         date = LocalDate.of(2026, 10, 18), type = EventType.TRIP,
         createdAt = Instant.parse("2026-01-01T00:00:00Z"))
 
+    @Test fun timedBoundaryMatchesFreshOrderingAndClearsCachedFlag() {
+        val now = ZonedDateTime.parse("2026-10-18T11:59:59Z")
+        val later = now.plusSeconds(2)
+        val timed = base.copy(eventTime = LocalTime.NOON, eventZone = now.zone)
+        for (size in listOf(0, 1, 1000, 10000)) {
+            val events = List(size) { i -> (if (i % 4 == 0) timed else base).copy(id = "e$i") }
+            val expected = com.santiagorodriguez.countaway.countdown.CountdownEventOrder
+                .sortedForDisplay(events, later.toLocalDate(), later)
+            instrumentation.runOnMainSync {
+                val adapter = CountdownEventAdapter(context)
+                adapter.submit(events, now.toLocalDate(), now)
+                assertEquals(size > 0, adapter.hasTimedEvents())
+                adapter.tickVisible(android.widget.ListView(context), later)
+                assertEquals(expected, List(adapter.count) { adapter.getItem(it) })
+                adapter.submit(listOf(base), now.toLocalDate(), later)
+                assertFalse(adapter.hasTimedEvents())
+            }
+        }
+    }
+
     @Test fun recurringDstGapMetadataUsesResolvedTargetTime() =
         instrumentation.runOnMainSync {
             val zone = ZoneId.of("America/New_York")

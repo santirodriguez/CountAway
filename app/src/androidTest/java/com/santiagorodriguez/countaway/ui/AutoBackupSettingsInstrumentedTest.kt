@@ -40,22 +40,26 @@ class AutoBackupSettingsInstrumentedTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun backupSummaryExplainsRetentionAndFlexibleTimingInAllLanguages() {
-        for (language in listOf("en", "es", "ca")) {
+        for (language in listOf("en", "es", "ca", "ja", "zh-Hans")) {
             val configuration = Configuration(context.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(language))
             }
             val localized = context.createConfigurationContext(configuration)
             val summary = localized.getString(R.string.auto_backup_description)
-            assertTrue("$language: verified copy limit missing", summary.contains("7"))
+            val help = localized.getString(R.string.auto_backup_privacy)
+            for (label in listOf(R.string.action_about, R.string.backup_import_short)) {
+                assertTrue("$language: restore instructions must match the UI", help.contains(localized.getString(label)))
+            }
+            assertTrue("$language: verified copy target missing", summary.contains("7"))
             assertTrue("$language: Android scheduling caveat missing", summary.contains("Android"))
         }
     }
 
-    @Test fun settingsRemainScrollableWithLargeTextInAllThreeLanguagesAndThemes() {
+    @Test fun settingsRemainScrollableWithLargeTextInAllLanguagesAndThemes() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
             val scales = listOf(1.3f, 2f)
-            for (language in listOf("en", "es", "ca")) for (dark in listOf(false, true)) {
+            for (language in listOf("en", "es", "ca", "ja", "zh-Hans")) for (dark in listOf(false, true)) {
                 for (scale in scales) for (widthDp in listOf(320, 390)) {
                     val config = Configuration(context.resources.configuration).apply {
                         setLocale(Locale.forLanguageTag(language))
@@ -81,18 +85,31 @@ class AutoBackupSettingsInstrumentedTest {
                         assertTrue("Target exceeds viewport width", button.width <= w - (40 * density).toInt())
                     }
                     assertTrue("Privacy notes must be scrollable", child.height > root.height)
-                    root.scrollTo(0, child.height - root.height)
+                    val back = root.findViewById<android.widget.ImageButton>(R.id.autoBackupBack)
+                    assertTrue(back.width >= (48 * density).toInt() && back.height >= (48 * density).toInt())
+                    assertTrue(back.isFocusable && !back.contentDescription.isNullOrBlank())
+                    val icon = requireNotNull(back.drawable)
+                    assertTrue(icon.intrinsicHeight <= back.height - back.paddingTop - back.paddingBottom)
+                    assertTrue(icon.intrinsicWidth <= back.width - back.paddingLeft - back.paddingRight)
+                    val privacy = root.findViewById<TextView>(R.id.autoBackupPrivacy)
+                    assertEquals(themed.getString(R.string.auto_backup_privacy), privacy.text.toString())
+                    val end = child.height - h
                     val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     try {
-                        // Detached View renders lack a real window surface: fill the actual
-                        // themed background before drawing diagnostic pixels.
-                        val canvas = Canvas(image)
-                        canvas.drawColor(themed.getColor(R.color.background))
-                        root.draw(canvas)
-                        val name = "auto-backup-$language-$dark-$scale-$widthDp.png"
-                        val file = File(context.filesDir, "layout-evidence/$name")
-                        file.parentFile!!.mkdirs()
-                        file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        for (offset in listOf(0, end)) {
+                            root.scrollTo(0, offset)
+                            assertEquals(offset, root.scrollY)
+                            val canvas = Canvas(image)
+                            canvas.drawColor(themed.getColor(R.color.background))
+                            // Detached roots have no parent to apply their scroll transform.
+                            canvas.translate(0f, -root.scrollY.toFloat())
+                            child.draw(canvas)
+                            val edge = if (offset == 0) "" else "-bottom"
+                            val name = "auto-backup-$language-$dark-$scale-$widthDp$edge.png"
+                            val file = File(context.filesDir, "layout-evidence/$name")
+                            file.parentFile!!.mkdirs()
+                            file.outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                        }
                     } finally { image.recycle() }
                 }
             }
@@ -107,6 +124,9 @@ class AutoBackupSettingsInstrumentedTest {
         val originalBackup = folder.getString("configuration_v1", null)
         try {
             folder.edit().remove("configuration_v1").commit()
+            // On Oreo a toast from the preceding import can outlive its Activity
+            // and obscure the privacy text in every capture of this short test.
+            if (Build.VERSION.SDK_INT <= 27) Thread.sleep(4000)
             for (name in listOf("DARK", "LIGHT")) {
                 appearance.edit().putString("theme", name).commit()
                 ActivityScenario.launch<AutoBackupSettingsActivity>(
@@ -140,13 +160,8 @@ class AutoBackupSettingsInstrumentedTest {
                                 .height > screen.findViewById<ScrollView>(R.id.autoBackupRoot).height)
                     }
                     instrumentation.waitForIdleSync()
-                    saveActualWindow(instrumentation, "auto-backup-window-$name-top.png", name == "DARK")
-                    scenario.onActivity { screen ->
-                        screen.findViewById<ScrollView>(R.id.autoBackupRoot)
-                            .fullScroll(View.FOCUS_DOWN)
-                    }
-                    instrumentation.waitForIdleSync()
-                    saveActualWindow(instrumentation, "auto-backup-window-$name-bottom.png", name == "DARK")
+                    saveActualWindow(instrumentation, scenario, "auto-backup-window-$name-top.png", name == "DARK")
+                    saveActualWindow(instrumentation, scenario, "auto-backup-window-$name-bottom.png", name == "DARK", bottom = true)
                 }
             }
         } finally {
@@ -163,8 +178,10 @@ class AutoBackupSettingsInstrumentedTest {
 
     private fun saveActualWindow(
         instrumentation: android.app.Instrumentation,
+        scenario: ActivityScenario<AutoBackupSettingsActivity>,
         name: String,
         expectDark: Boolean,
+        bottom: Boolean = false,
     ) {
         // RESUMED can precede the first frame and the SystemUI appearance
         // transition. Verify actual icon pixels, not only an Activity flag.
@@ -174,6 +191,40 @@ class AutoBackupSettingsInstrumentedTest {
         var lastIconPixels = 0
         repeat(8) { attempt ->
             instrumentation.waitForIdleSync()
+            // Keep navigation synchronous and reject captures during Activity transitions.
+            var ready = false
+            val anchor = android.graphics.Rect()
+            var ink = 0
+            var background = 0
+            scenario.onActivity { screen ->
+                val root = screen.findViewById<ScrollView>(R.id.autoBackupRoot)
+                if (!root.hasWindowFocus() || !root.isLaidOut || root.isLayoutRequested) return@onActivity
+                val end = (root.getChildAt(0).height + root.paddingTop + root.paddingBottom - root.height)
+                    .coerceAtLeast(0)
+                val target = if (bottom) end else 0
+                if (root.scrollY != target) {
+                    root.scrollTo(0, target)
+                    return@onActivity
+                }
+                background = screen.getColor(R.color.background)
+                val marker = root.findViewById<View>(
+                    if (bottom) R.id.autoBackupPrivacy else R.id.autoBackupBack)
+                val xy = IntArray(2)
+                marker.getLocationOnScreen(xy)
+                anchor.set(xy[0], xy[1], xy[0] + marker.width, xy[1] + marker.height)
+                if (marker is TextView) {
+                    anchor.top = maxOf(anchor.top, anchor.bottom - marker.lineHeight * 2)
+                    ink = marker.currentTextColor
+                } else {
+                    anchor.inset(marker.width / 4, marker.height / 4)
+                    ink = screen.getColor(R.color.foreground)
+                }
+                ready = marker.isShown && !anchor.isEmpty && !root.canScrollVertically(if (bottom) 1 else -1)
+            }
+            if (!ready) {
+                Thread.sleep(100)
+                return@repeat
+            }
             val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
                 "Cannot capture actual Android settings window"
             }
@@ -191,8 +242,17 @@ class AutoBackupSettingsInstrumentedTest {
                     lastIconPixels = visibleStatusIconPixels(bitmap, expectDark)
                     lastIconPixels >= 18
                 } else true
-                val usable = lastColors >= 8 && iconContrast
-                val diagnostic = if (lastColors < 8) "blank" else "status-contrast"
+                // Check the rendered icon or final lines, not just the app's view hierarchy.
+                val correctWindow = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString() ==
+                    context.packageName &&
+                    bitmap.getPixel(bitmap.width / 50, bitmap.height / 2) == background &&
+                    hasInk(bitmap, anchor, ink)
+                val usable = lastColors >= 8 && iconContrast && correctWindow
+                val diagnostic = when {
+                    lastColors < 8 -> "blank"
+                    !correctWindow -> "wrong-window-or-position"
+                    else -> "status-contrast"
+                }
                 val file = File(evidence,
                     if (usable) name else "$name.$diagnostic-attempt-${attempt + 1}.png")
                 file.outputStream().use {
@@ -206,6 +266,24 @@ class AutoBackupSettingsInstrumentedTest {
         }
         fail("Native window failed visual verification: $name; " +
             "distinct colors=$lastColors, contrasting status pixels=$lastIconPixels")
+    }
+
+    private fun hasInk(bitmap: Bitmap, area: android.graphics.Rect, color: Int): Boolean {
+        if (!android.graphics.Rect(0, 0, bitmap.width, bitmap.height).contains(area)) return false
+        var hits = 0
+        var other = 0
+        for (y in area.top until area.bottom) for (x in area.left until area.right) {
+            val pixel = bitmap.getPixel(x, y)
+            fun close(shift: Int) = kotlin.math.abs(
+                ((pixel shr shift) and 255) - ((color shr shift) and 255)) <= 12
+            if (close(16) && close(8) && close(0)) {
+                hits++
+            } else {
+                other++
+            }
+            if (hits >= 8 && other >= 8) return true
+        }
+        return false
     }
 
     private fun visibleStatusIconPixels(bitmap: Bitmap, expectDark: Boolean): Int {
@@ -263,7 +341,7 @@ class AutoBackupSettingsInstrumentedTest {
                         .text.toString().contains("Downloads/CountAway"))
                 }
                 instrumentation.waitForIdleSync()
-                saveActualWindow(instrumentation, "auto-backup-window-verified-DARK.png", true)
+                saveActualWindow(instrumentation, scenario, "auto-backup-window-verified-DARK.png", true)
                 scenario.onActivity { activity ->
                     activity.findViewById<Button>(R.id.autoBackupDisable).performClick()
                 }

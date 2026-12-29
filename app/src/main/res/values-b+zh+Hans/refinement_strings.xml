@@ -1,0 +1,10 @@
+<resources>
+    <string name="month_search_elsewhere">其他月份有匹配的事件</string>
+    <string name="month_search_day">其他日期有匹配的事件</string>
+    <string name="notes_expanded">已展开</string>
+    <string name="notes_collapsed">已折叠</string>
+    <string name="widget_opacity">背景不透明度</string>
+    <string name="widget_opacity_hint">请确认文字在壁纸上清晰可读。</string>
+    <string name="widget_numbers_only">仅显示数字</string>
+    <string name="widget_numbers_only_hint">「仅显示数字」会隐藏正负号、单位、事件名称和图标。关闭后，名称和图标会恢复原来的显示设置。</string>
+</resources>

@@ -53,11 +53,26 @@ class EventTimeTextInstrumentedTest {
         }
     }
 
+    @Test fun agendaPreservesBothCivilDatesAndUsesTheChosenClock() {
+        val original = ZonedDateTime.of(2026, 12, 1, 0, 5, 0, 0, ZoneId.of("Asia/Tokyo"))
+        val local = original.withZoneSameInstant(ZoneId.of("America/Argentina/Buenos_Aires"))
+        assertEquals(30, local.dayOfMonth)
+        for (tag in listOf("en-US", "es-AR", "ca-ES", "ja", "zh-Hans")) {
+            val context = localized(tag)
+            assertEquals(EventTimeText.time(context, local), EventTimeText.agendaClock(context, local))
+            val stamp = EventTimeText.agendaDateTime(context, original)
+            assertTrue(stamp.contains(EventTimeText.time(context, original)))
+            assertTrue(stamp.contains(original.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+                .withLocale(context.resources.configuration.locales[0]))))
+        }
+    }
+
     @Test fun ambiguousOverlapLeavesTheTargetOffsetUnchanged() {
         val zone = ZoneId.of("America/New_York")
         val local = LocalDateTime.of(2026, 11, 1, 1, 30)
         val early = ZonedDateTime.ofLocal(local, zone, ZoneOffset.ofHours(-4))
         val late = ZonedDateTime.ofLocal(local, zone, ZoneOffset.ofHours(-5))
+        assertNotEquals(EventTimeText.agendaClock(base, early), EventTimeText.agendaClock(base, late))
         assertNotEquals(early.toInstant(), late.toInstant())
         assertEquals(EventTimeText.time(base, early), EventTimeText.time(base, late))
         assertEquals(ZoneOffset.ofHours(-4), early.offset)

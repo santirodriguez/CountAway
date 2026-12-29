@@ -8,7 +8,7 @@
     <string name="about_stop_checking">不用再翻日历</string>
     <string name="about_stop_checking_note">这正是它的用处。</string>
     <string name="about_widget_pin_unavailable">请从主屏幕添加小组件。</string>
-    <string name="backup_description_compact">导出备份，需要时恢复。以后少操一份心。</string>
+    <string name="backup_description_compact">未加密的 JSON 文件包含备注、标签和已归档的事件。</string>
     <string name="backup_export_short">导出</string>
     <string name="backup_import_short">导入</string>
     <string name="about_support_project">支持项目</string>
@@ -118,7 +118,7 @@
     </plurals>
     <string name="progress_history_title">重置记录</string>
     <string name="progress_record">记录今后的重置</string>
-    <string name="progress_privacy">此设备最多保留最近 12 个已完成的计时周期。这些记录也会写入未加密的 JSON 备份。关闭记录后，已有历史不会被删除。</string>
+    <string name="progress_privacy">最近 12 条记录会保存在本机和未加密的 JSON 备份中。关闭记录功能不会删除已有记录。</string>
     <string name="progress_clear">清除记录</string>
     <string name="progress_clear_warning">保存时清除重置记录？已经生成的备份文件仍会保留其中的记录。</string>
     <string name="progress_remove_warning">保存此更改会移除此事件的目标和重置记录。要继续吗？</string>
@@ -163,8 +163,8 @@
     <string name="external_action_unavailable">没有应用能执行此操作。</string>
     <string name="backup_provider_unavailable">没有可用的文件服务。</string>
     <string name="share_unavailable">没有应用可以分享此倒计时。</string>
-    <string name="backup_import_confirm_details">将导入 %1$d 个事件\n当前保存了 %2$d 个事件\n\n当前的所有事件都会被替换，小组件的位置不会恢复。</string>
-    <string name="backup_import_confirm_details_unknown">将导入 %1$d 个事件\n无法读取当前已保存的事件数量。\n\n当前的所有事件都会被替换，小组件的位置不会恢复。</string>
+    <string name="backup_import_confirm_details">将导入 %1$d 个事件\n当前保存了 %2$d 个事件\n\n将替换所有事件（包括已归档事件）、备注、目标、重置记录和全部标签（包括未使用的标签）。不会恢复小组件的位置。</string>
+    <string name="backup_import_confirm_details_unknown">将导入 %1$d 个事件\n无法读取当前已保存的事件数量。\n\n将替换所有事件（包括已归档事件）、备注、目标、重置记录和全部标签（包括未使用的标签）。不会恢复小组件的位置。</string>
     <string name="backup_export_current_first">先导出当前事件</string>
     <string name="field_repeat">重复</string>
     <string name="repeat_never">不重复</string>
@@ -320,7 +320,7 @@
     <string name="auto_backup_on">已开启</string>
     <string name="auto_backup_off">已关闭</string>
     <string name="auto_backup_back">返回“关于”</string>
-    <string name="auto_backup_description">最多保留 7 份已验证的备份。数据更改后会尝试备份，每天也会检查一次。实际运行时间由 Android 决定。</string>
+    <string name="auto_backup_description">光阴计会尽量保留 7 份已验证的备份。数据更改后会尝试备份，每天也会检查一次。实际运行时间由 Android 决定。</string>
     <string name="auto_backup_destination_title">保存位置</string>
     <string name="auto_backup_default">使用 Downloads/CountAway</string>
     <string name="auto_backup_default_note">推荐使用这个本地文件夹。在 Android 8–9 上，请通过系统选择器选择 CountAway 文件夹。</string>
@@ -344,7 +344,7 @@
     <string name="auto_backup_settings_failed">请检查备份设置。已有文件未被删除。</string>
     <string name="auto_backup_cleanup_warning">有些旧备份无法安全删除。已验证的备份仍可使用。</string>
     <string name="auto_backup_schedule_warning">Android 无法安排自动备份。你可以用“立即备份”手动保存一份。</string>
-    <string name="auto_backup_privacy">备份是未加密的 JSON 文件，只包含事件，不包含小组件或应用设置。请妥善保管备份文件夹。光阴计不会访问网络，但外部文件服务可能会自行同步。后台运行时间由 Android 决定，每天的备份时间并不固定。要恢复，请在“关于”中选择“导入备份”。关闭自动备份不会删除已保存的文件。</string>
+    <string name="auto_backup_privacy">未加密的 JSON 备份包含事件（包括已归档事件）、备注、标签、目标和重置记录。不包含小组件或应用设置。请妥善保管备份文件夹。光阴计不会访问网络，但外部文件服务可能会自行同步。无法删除的旧备份会保留在文件夹中。要恢复备份，请在“关于”中点按“导入”。关闭自动备份不会删除已保存的文件。</string>
     <string name="auto_backup_legacy_title">选择备份文件夹</string>
     <string name="auto_backup_legacy_message">在 Android 8 或 9 上，请选择或创建一个 CountAway 文件夹，建议放在 Downloads 中。这样就无需授予整个存储空间的访问权限。</string>
     <string name="auto_backup_chosen_folder">已选文件夹</string>
@@ -391,7 +391,7 @@
     <string name="time_widget_name">实时计时 · 光阴计</string>
     <string name="time_widget_description">为设有时间的事件选择天数加小时、总小时数或完整计时。</string>
     <string name="time_widget_config_title">实时计时小组件</string>
-    <string name="time_widget_config_description">选择设有时间的事件。日期较近时显示总小时数；日期较远时，如果空间足够，则显示天数和实时计时。</string>
+    <string name="time_widget_config_description">选择设有时间的事件，然后自定义小组件的显示格式和外观。</string>
     <string name="time_widget_no_events">为事件设置时间后，即可在这里选择。</string>
     <string name="time_widget_create_event_with_time">创建事件并设置时间</string>
     <string name="time_widget_choose_event">选择设有时间的事件</string>

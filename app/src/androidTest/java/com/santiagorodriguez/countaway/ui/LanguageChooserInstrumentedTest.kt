@@ -126,7 +126,7 @@ class LanguageChooserInstrumentedTest {
             onView(withText("Català")).inRoot(isDialog()).check(matches(isDisplayed()))
             pressBack()
             waitForLanguageButtonFocus(scenario)
-            onView(withId(R.id.languageButton)).perform(click())
+            onView(withId(R.id.languageButton)).perform(readyTap("language-reopen"))
             onView(withText("Choose language")).inRoot(isDialog()).check(matches(isDisplayed()))
             pressBack()
             waitForLanguageButtonFocus(scenario)
@@ -361,11 +361,13 @@ class LanguageChooserInstrumentedTest {
         while (!focused && SystemClock.uptimeMillis() < deadline) {
             instrumentation.waitForIdleSync()
             scenario.onActivity {
-                focused = it.findViewById<Button>(R.id.languageButton).hasFocus()
+                val button = it.findViewById<Button>(R.id.languageButton)
+                focused = button.hasFocus() && button.hasWindowFocus() && button.isShown &&
+                    button.isEnabled && button.isLaidOut && !button.isLayoutRequested
             }
             if (!focused) SystemClock.sleep(50L)
         }
-        assertTrue(focused)
+        assertTrue("Language button did not regain view and window focus", focused)
     }
 
     private fun selectEnglish() = selectLanguageForTest("en")

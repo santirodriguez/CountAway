@@ -1,0 +1,10 @@
+<resources>
+    <string name="month_search_elsewhere">Resultados en otros meses</string>
+    <string name="month_search_day">Resultados en otros días</string>
+    <string name="notes_expanded">Desplegadas</string>
+    <string name="notes_collapsed">Contraídas</string>
+    <string name="widget_opacity">Opacidad del fondo</string>
+    <string name="widget_opacity_hint">Verificá que se lea bien sobre tu fondo de pantalla.</string>
+    <string name="widget_numbers_only">Solo números</string>
+    <string name="widget_numbers_only_hint">«Solo números» oculta el signo, la unidad, el nombre y el ícono. Desactivá la opción para recuperar tus ajustes de nombre e ícono.</string>
+</resources>

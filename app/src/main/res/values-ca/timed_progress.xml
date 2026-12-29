@@ -1,0 +1,10 @@
+<resources>
+    <string name="reset_now">Reinicia ara</string>
+    <string name="reset_now_confirm">Vols reiniciar %1$s al minut actual?</string>
+    <string name="reset_now_done">Has reiniciat %1$s</string>
+    <string name="reset_wait">Espera que passi un minut des de l’inici.</string>
+    <string name="reset_overlap">Torna-ho a provar quan acabi l’hora repetida.</string>
+    <string name="timed_info_title">Progrés amb hora</string>
+    <string name="timed_info_body">Cada dia equival a 24 hores. Pots reiniciar un cop per minut. Afegir o treure l’hora conserva l’historial. Per restaurar registres amb hora cal la versió 1.3.1 o posterior.</string>
+    <string name="timed_duration">%1$d h %2$02d min</string>
+</resources>

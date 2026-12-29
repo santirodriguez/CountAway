@@ -36,6 +36,33 @@ class WidgetCustomizationRenderingInstrumentedTest {
     private val black = WidgetCustomization(countRgb = 0xB8C7D2, titleRgb = 0xE4A978,
         solidRgb = 0, showIcon = false, showTitle = false)
 
+    @Test fun bareDaysMatchThePreviewAndKeepAccessibleContext() = instrumentation.runOnMainSync {
+        val context = english()
+        val dimensions = WidgetPreviewDimensions(80, 72)
+        val parent = FrameLayout(context)
+        val frame = FrameLayout(context)
+        val preview = WidgetPreviewController(context, parent, frame)
+        for (offset in listOf(-7L, 0L, 7L)) {
+            val item = event.copy(date = day.plusDays(offset), eventTime = null, eventZone = null)
+            val content = WidgetEventContentFactory.from(item, day)
+            val style = WidgetStyleSelection(customization = WidgetCustomization(numbersOnly = true, opacity = 0))
+            preview.renderStyle(style, dimensions)
+            preview.renderEvent(content)
+            val root = WidgetPreviewFactory.remoteViews(context, item, style, day, dimensions).apply(context, parent)
+            for (view in listOf(root, frame)) {
+                assertEquals(kotlin.math.abs(offset).toString(), view.findViewById<TextView>(R.id.widgetCount).text.toString())
+                assertNull(view.findViewById<View>(R.id.widgetTitle))
+                assertEquals(0, view.findViewById<android.widget.ImageView>(R.id.widgetBackground).imageAlpha)
+                assertEquals(content.description(context), view.findViewById<View>(R.id.widgetRoot).contentDescription)
+            }
+        }
+        val elapsed = event.copy(date = day.minusDays(7), eventTime = null, eventZone = null,
+            countMode = com.santiagorodriguez.countaway.model.CountMode.COUNT_UP)
+        val content = WidgetEventContentFactory.from(elapsed, day)
+        assertEquals("+7d", content.countOnlyText(context))
+        assertEquals("7", content.countOnlyText(context, true))
+    }
+
     @Test fun daysPreviewAndRemoteViewsUseTheSameCenteredReadingInBothThemes() = instrumentation.runOnMainSync {
         val context = english()
         val dimensions = WidgetPreviewDimensions(80, 72)
@@ -84,6 +111,8 @@ class WidgetCustomizationRenderingInstrumentedTest {
                 }
 
                 val root = render(configuration)
+                val translucent = render(configuration.copy(customization = black.copy(opacity = 50)))
+                assertEquals(128, translucent.findViewById<android.widget.ImageView>(R.id.timeWidgetBackground).imageAlpha)
                 val alternate = render(configuration.copy(customization = black.copy(solidRgb = 0x13263B)))
                 assertNull(root.findViewById<View>(R.id.timeWidgetDate))
                 assertNull(root.findViewById<View>(R.id.timeWidgetAccentLine))
@@ -128,7 +157,11 @@ class WidgetCustomizationRenderingInstrumentedTest {
         assertEquals(View.GONE, title.visibility)
         assertEquals(View.VISIBLE, icon.visibility)
 
+        views(black.copy(showTitle = true, opacity = 25)).reapply(context, root)
+        val background = root.findViewById<android.widget.ImageView>(R.id.widgetBackground)
+        assertEquals(64, background.imageAlpha)
         views(WidgetCustomization.DEFAULT).reapply(context, root)
+        assertEquals(255, background.imageAlpha)
         assertEquals(View.VISIBLE, title.visibility)
         assertEquals(untouched.findViewById<TextView>(R.id.widgetTitle).currentTextColor, title.currentTextColor)
         assertEquals(untouched.findViewById<TextView>(R.id.widgetCount).currentTextColor, count.currentTextColor)

@@ -137,6 +137,103 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 prepare(activity.window.decorView)
             }
             capture(shot)
+            // Keep measured layout probes separate from unmodified store screenshots.
+            scenario.onActivity { verifyHomeSpace(it) }
+        }
+    }
+
+    private fun verifyHomeSpace(activity: MainActivity, empty: Boolean = false) {
+        val root = activity.findViewById<View>(R.id.mainRoot)
+        val logo = activity.findViewById<View>(R.id.homeBrandLogo)
+        val list = activity.findViewById<ListView>(R.id.countdownList)
+        val density = activity.resources.displayMetrics.density
+        fun dp(n: Int) = Math.round(n * density)
+        fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(dp(n), View.MeasureSpec.EXACTLY)
+        // Reuse the same Activity so a compact header cannot leak into a tall window.
+        for ((w, h) in listOf(320 to 568, 640 to 360, 854 to 384, 732 to 360, 720 to 360, 900 to 410, 393 to 800)) {
+            repeat(3) {
+                root.dispatchApplyWindowInsets(android.view.WindowInsets.Builder()
+                    .setInsets(android.view.WindowInsets.Type.systemBars(),
+                        android.graphics.Insets.of(0, dp(24), 0, dp(24))).build())
+                root.forceLayout()
+                root.measure(exact(w), exact(h))
+                root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            }
+            val unified = w >= 732
+            val actions = activity.findViewById<View>(R.id.homeActions)
+            assertEquals(dp(if (unified) 176 else 206), logo.width)
+            assertEquals(dp(if (unified) 66 else if (w > h) 48 else 120), logo.height)
+            val row = activity.findViewById<View>(R.id.homeNavigationRow)
+            val add = activity.findViewById<View>(R.id.addCountdownButton)
+            val pane = activity.findViewById<View>(R.id.homeListPane)
+            if (unified) {
+                assertSame(actions, add.parent)
+                assertEquals(activity.getString(R.string.action_add_countdown), add.contentDescription)
+                val controls = listOf(R.id.languageButton, R.id.themeButton, R.id.homeBrandLogo,
+                    R.id.homeNavigationRow, R.id.homeSearchButton, R.id.aboutButton, R.id.addCountdownButton)
+                    .map { activity.findViewById<View>(it) }
+                for (control in controls) {
+                    assertSame(actions, control.parent)
+                    assertTrue(control.left >= 0 && control.right <= actions.width)
+                    assertTrue(control.top >= 0 && control.bottom <= actions.height)
+                    assertTrue(control.width >= dp(48) && control.height >= dp(48))
+                }
+                assertTrue(controls.zipWithNext().all { (left, right) -> left.right < right.left })
+                for (id in listOf(R.id.viewList, R.id.viewCalendar, R.id.homeFilter, R.id.homeWidgets)) {
+                    val target = activity.findViewById<View>(id)
+                    assertTrue("Small navigation target: $id", target.width >= dp(48) && target.height >= dp(48))
+                }
+                assertTrue("Expected more room for events", pane.height >= dp(h - 145))
+            } else {
+                assertEquals(activity.getString(R.string.action_add_countdown), (add as android.widget.Button).text.toString())
+                assertTrue(logo.bottom <= row.top)
+                if (logo.top < actions.bottom) {
+                    assertTrue(actions.left + activity.findViewById<View>(R.id.themeButton).right < logo.left)
+                    assertTrue(actions.left + activity.findViewById<View>(R.id.homeSearchButton).left > logo.right)
+                }
+            }
+            if (w > h) {
+                if (!unified) {
+                    assertSame(row, add.parent)
+                    assertTrue(add.left >= activity.findViewById<View>(R.id.homeNavigation).right + dp(10))
+                }
+                assertTrue(add.height >= dp(48))
+                assertTrue("Only ${pane.height}px for Home at ${w}x$h", pane.height >= dp(h / 2))
+                if (empty) {
+                    val scroll = activity.findViewById<View>(R.id.emptyState)
+                    assertEquals(View.VISIBLE, scroll.visibility)
+                    assertTrue(activity.findViewById<View>(R.id.emptyDescription).bottom <= scroll.height)
+                }
+            } else {
+                assertSame(root, add.parent)
+                assertTrue(add.top >= pane.bottom)
+            }
+            if (w > h && !empty) {
+                val first = requireNotNull(list.getChildAt(0))
+                assertEquals(0, list.firstVisiblePosition)
+                assertTrue("First card clipped in $screenshotLocale: ${first.top}..${first.bottom} of ${list.height}",
+                    first.height > 0 && first.top >= 0 && first.bottom <= list.height)
+            }
+            // Original vertical budget excludes the weighted list itself.
+            val original = dp(h) - dp(48) - dp(24) - actions.height - dp(124) - dp(52) - dp(8) -
+                dp(12) - activity.findViewById<View>(R.id.addCountdownButton).height
+            if (h < 640 && (!empty || w > h)) {
+                assertTrue("List height ${list.height} vs $original", pane.height >= original + dp(24))
+            } else {
+                assertTrue("Unexpected spacing after landscape", kotlin.math.abs(pane.height - original) <= dp(3))
+                assertTrue(logo.top >= actions.bottom)
+            }
+            assertTrue(pane.height >= dp(48))
+            val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height,
+                android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                root.draw(android.graphics.Canvas(bitmap))
+                val prefix = if (empty) "empty" else "compact"
+                val output = File(app.filesDir, "layout-evidence/$prefix-$screenshotLocale-${w}x$h.png")
+                output.outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+            } finally {
+                bitmap.recycle()
+            }
         }
     }
 
@@ -207,10 +304,14 @@ class ReleaseScreenshotReviewInstrumentedTest {
             }
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
+            val digits = WidgetCustomization(countRgb = 0x10213B, opacity = 0, numbersOnly = true)
             val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes) { activity ->
-                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.MONOGRAM))
+                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.MONOGRAM, digits))
             })
-            widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM, WidgetEventSelection.FIXED)
+            widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM,
+                WidgetEventSelection.FIXED, customization = digits)
+            check(widgets.get(dayId)?.customization == digits)
+            notes += "widget_id=$dayId format=days numbers_only=true opacity=0"
             com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(app, manager, dayId)
             val timeProvider = ComponentName(app, TimeWidgetProvider::class.java)
             val timedIds = listOf(
@@ -222,7 +323,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                     manager.requestPinAppWidget(timeProvider, null, null)
                 }) { "Launcher did not bind ${format.key}" }
                 val customization = if (format == TimeWidgetFormat.HOURS) {
-                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false)
+                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false, opacity = 65)
                 } else WidgetCustomization.DEFAULT
                 widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED,
                     format, customization)
@@ -230,7 +331,7 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 val configured = requireNotNull(widgets.get(id))
                 check(configured.timeFormat == format && configured.eventId == sample.id &&
                     configured.customization == customization)
-                notes += "widget_id=$id format=${format.key}"
+                notes += "widget_id=$id format=${format.key} opacity=${customization.opacity}"
                 id
             }
             // Use the public pin flow and wait for its callback before capturing the launcher.
@@ -426,7 +527,18 @@ class ReleaseScreenshotReviewInstrumentedTest {
             repository.save(homeEvents)
             drain()
 
+            // Launcher cleanup and locale changes can leave the first window without
+            // navigation insets. Let Android finish that launch before opening Home again.
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use {
+                drain()
+                SystemClock.sleep(650)
+            }
             captureHome("1-home-dark", Configuration.UI_MODE_NIGHT_YES)
+            repository.save(emptyList())
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { scenario ->
+                drain()
+                scenario.onActivity { verifyHomeSpace(it, empty = true) }
+            }
             prefs.edit().putString("theme", "LIGHT").commit()
             // Use the same local day as Home, even when the demo concert is in another zone.
             val clock = CountdownTime.snapshot()
@@ -574,6 +686,31 @@ class ReleaseScreenshotReviewInstrumentedTest {
 
             shell("wm density 280")
             SystemClock.sleep(500)
+            // Keep slot 3 intact and offer an additional native customization view for review.
+            ActivityScenario.launch<UpcomingPinActivity>(
+                Intent(app, UpcomingPinActivity::class.java)
+            ).use { scenario ->
+                drain()
+                scenario.onActivity { activity ->
+                    activity.findViewById<View>(R.id.widgetCustomizeToggle).performClick()
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val slider = activity.findViewById<android.widget.SeekBar>(R.id.widgetOpacity)
+                    val action = android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS
+                    assertTrue(slider.performAccessibilityAction(action.id, Bundle().apply {
+                        putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 70f)
+                    }))
+                    assertEquals(70, slider.progress)
+                    prepare(activity.window.decorView)
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetOpacity), "Background opacity")
+                    assertEntirelyVisible(activity.findViewById(R.id.widgetPreviewContainer), "Upcoming preview")
+                }
+                capture("8-upcoming-opacity-review-only")
+            }
             val progressStart = CountdownTime.snapshot().today.minusDays(12)
             val reading = event("reading", labels.reading, progressStart, EventType.CUSTOM).copy(
                 countMode = CountMode.COUNT_UP,
@@ -736,27 +873,70 @@ class ReleaseScreenshotReviewInstrumentedTest {
     private fun capture(name: String) {
         instrumentation.waitForIdleSync()
         SystemClock.sleep(650)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
-            "Android screenshot unavailable: $name"
+        val deadline = SystemClock.elapsedRealtime() + 8000
+        var attempt = 0
+        while (true) {
+            val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
+                "Android screenshot unavailable: $name"
+            }
+            try {
+                assertEquals("Full 9:16 width", 1080, bitmap.width)
+                assertEquals("Full 9:16 height", 1920, bitmap.height)
+                val ready = hasVisibleContent(bitmap) && (name != "1-home-dark" ||
+                    (bitmap.getPixel(10, 700) == Color.rgb(6, 17, 38) &&
+                        hasGestureHandle(bitmap)))
+                val file = reviewFile(if (ready) "$name.png" else "$name-rejected-${++attempt}.png")
+                checkNotNull(file.parentFile).mkdirs()
+                file.outputStream().use { stream ->
+                    assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+                }
+                if (ready) {
+                    verifyBackdrop(name, bitmap)
+                    return
+                }
+                check(SystemClock.elapsedRealtime() < deadline) {
+                    "$name did not settle in $screenshotLocale. Inspect rejected native frames."
+                }
+            } finally {
+                bitmap.recycle()
+            }
+            SystemClock.sleep(350)
+            instrumentation.waitForIdleSync()
         }
-        try {
-            assertEquals("Full 9:16 width", 1080, bitmap.width)
-            assertEquals("Full 9:16 height", 1920, bitmap.height)
-            val file = reviewFile("$name.png")
-            checkNotNull(file.parentFile).mkdirs()
-            file.outputStream().use { stream ->
-                assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+    }
+
+    // This API 36 fixture uses gesture navigation. Wait for the light handle
+    // on the dark Home background, not a button drawn under a transient bar.
+    private fun hasGestureHandle(bitmap: android.graphics.Bitmap): Boolean =
+        (1870 until 1910).any { y ->
+            val pixel = bitmap.getPixel(bitmap.width / 2, y)
+            Color.red(pixel) > 180 && Color.green(pixel) > 180 && Color.blue(pixel) > 180
+        }
+
+    // Exclude system bars so a clock over a black transition frame cannot pass.
+    private fun hasVisibleContent(bitmap: android.graphics.Bitmap): Boolean {
+        var bright = 0
+        var dark = 0
+        for (y in 112 until 1824 step 16) {
+            for (x in 16 until 1080 step 16) {
+                val pixel = bitmap.getPixel(x, y)
+                val peak = maxOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel))
+                if (peak >= 175) bright++
+                if (peak < 100) dark++
+                if (bright >= 10 && dark >= 10) return true
             }
-            // Preserve original failing evidence before enforcing color fidelity.
-            if (name == "3-upcoming-setup" || name == "4-about") {
-                val actual = bitmap.getPixel(10, 700)
-                val expected = Color.rgb(6, 17, 38)
-                reviewFile("DARK_CAPTURE_BACKDROP.txt")
-                    .appendText("$name actual=${Integer.toHexString(actual)} expected=${Integer.toHexString(expected)}\n")
-                assertEquals("$name has an unexpected window tint", expected, actual)
-            }
-        } finally {
-            bitmap.recycle()
+        }
+        return false
+    }
+
+    private fun verifyBackdrop(name: String, bitmap: android.graphics.Bitmap) {
+        // Preserve original failing evidence before enforcing color fidelity.
+        if (name == "3-upcoming-setup" || name == "4-about") {
+            val actual = bitmap.getPixel(10, 700)
+            val expected = Color.rgb(6, 17, 38)
+            reviewFile("DARK_CAPTURE_BACKDROP.txt")
+                .appendText("$name actual=${Integer.toHexString(actual)} expected=${Integer.toHexString(expected)}\n")
+            assertEquals("$name has an unexpected window tint", expected, actual)
         }
     }
 }

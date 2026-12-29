@@ -34,7 +34,7 @@ internal class WidgetPreviewController(
         currentHeightDp = dimensions.heightDp
         currentStyle = selection
         currentDimensions = dimensions
-        ensureLayout(dimensions.size, currentContent != null && selection.customization.countOnly)
+        ensureLayout(dimensions.size, currentContent != null && selection.customization.daysCountOnly)
         applyFrame(dimensions)
         applyTheme()
         currentContent?.let(::renderEvent)
@@ -54,6 +54,7 @@ internal class WidgetPreviewController(
             backgroundView.setImageBitmap(WidgetBackgroundRenderer.render(context.applicationContext,
                 style.background, theme.dark, dimensions.widthDp, dimensions.heightDp))
         }
+        backgroundView.imageAlpha = style.customization.backgroundAlpha
         countView.setTextColor(theme.countTextColor)
         if (countOnly) return
         iconView.setColorFilter(theme.iconColor)
@@ -68,10 +69,10 @@ internal class WidgetPreviewController(
         currentContent = content
         val customization = requireNotNull(currentStyle).customization
         val size = requireNotNull(currentSize)
-        if (ensureLayout(size, customization.countOnly) || wasPlaceholder) applyTheme()
+        if (ensureLayout(size, customization.daysCountOnly) || wasPlaceholder) applyTheme()
         frame.findViewById<View>(R.id.widgetRoot).contentDescription = content.description(context)
         if (countOnly) {
-            countView.text = content.countOnlyText(context)
+            countView.text = content.countOnlyText(context, customization.numbersOnly)
             return
         }
         val presentation = WidgetPresentationResolver.resolve(content, size,

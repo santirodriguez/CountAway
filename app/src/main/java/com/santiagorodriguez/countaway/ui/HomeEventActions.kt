@@ -24,6 +24,7 @@ import com.santiagorodriguez.countaway.data.EventTransport
 import com.santiagorodriguez.countaway.data.RetainedOperation
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.share.EventShareLauncher
+import com.santiagorodriguez.countaway.countdown.TimedProgress
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -100,15 +101,20 @@ internal class HomeEventActions(
         }
         action(R.id.home_event_widget) { addWidget(event) }
         content.findViewById<View>(R.id.home_event_progress).visibility =
-            if (event.countMode == com.santiagorodriguez.countaway.model.CountMode.COUNT_UP &&
-                event.eventTime == null) View.VISIBLE else View.GONE
+            if (event.countMode == com.santiagorodriguez.countaway.model.CountMode.COUNT_UP) View.VISIBLE else View.GONE
         action(R.id.home_event_progress) {
             activity.startActivity(Intent(activity, ProgressActivity::class.java)
                 .putExtra("event", EventTransport.wireId(event.id)))
         }
         action(R.id.home_event_edit) { edit(event) }
-        content.findViewById<View>(R.id.home_event_reset_today).visibility =
-            if (DateOnlyResetPolicy.canReset(event, CountdownTime.snapshot().today)) View.VISIBLE else View.GONE
+        val reset = content.findViewById<View>(R.id.home_event_reset_today)
+        if (TimedProgress.canReset(event)) {
+            reset.contentDescription = activity.getString(R.string.reset_now)
+            reset.findViewById<TextView>(R.id.resetLabel).setText(R.string.reset_now)
+            reset.visibility = View.VISIBLE
+        } else if (DateOnlyResetPolicy.canReset(event, CountdownTime.snapshot().today)) {
+            reset.visibility = View.VISIBLE
+        }
         action(R.id.home_event_reset_today) { confirmReset(event, anchor) }
         action(R.id.home_event_duplicate) {
             activity.startActivity(
@@ -177,11 +183,25 @@ internal class HomeEventActions(
     }
 
     private fun confirmReset(event: CountdownEvent, anchor: View) {
-        var displayedToday = CountdownTime.snapshot().today
-        if (!DateOnlyResetPolicy.canReset(event, displayedToday) ||
+        val timed = TimedProgress.canReset(event)
+        fun anchorTime() = CountdownTime.snapshot().now.let {
+            if (timed) TimedProgress.anchor(event, it) else it
+        }
+        fun dropsGoal(at: java.time.ZonedDateTime) = if (timed) TimedProgress.requiresGoalRemoval(event, at)
+            else DateOnlyResetPolicy.requiresGoalRemoval(event, at.toLocalDate())
+        fun unavailable(at: java.time.ZonedDateTime): Boolean {
+            if (!timed || TimedProgress.reset(event, at, allowGoalRemoval = true) != null) return false
+            val reason = if (at != at.withEarlierOffsetAtOverlap()) R.string.reset_overlap else R.string.reset_wait
+            Toast.makeText(activity, reason, Toast.LENGTH_LONG).show()
+            return true
+        }
+        val opened = anchorTime()
+        if (unavailable(opened)) return
+        var displayedToday = opened.toLocalDate()
+        if ((!timed && !DateOnlyResetPolicy.canReset(event, displayedToday)) ||
             session.dateChange.running || session.deletion.running || confirmation != null) return
 
-        var removeGoal = DateOnlyResetPolicy.requiresGoalRemoval(event, displayedToday)
+        var removeGoal = dropsGoal(opened)
         val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.event_reset_confirm_title)
             .setMessage(resetMessage(event, displayedToday, removeGoal))
@@ -197,16 +217,22 @@ internal class HomeEventActions(
         DialogPresentation.polish(dialog)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (session.dateChange.running || session.deletion.running) return@setOnClickListener
-            val actualToday = CountdownTime.snapshot().today
+            val now = anchorTime()
+            if (unavailable(now)) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+            val actualToday = now.toLocalDate()
             // Do not silently commit a different date if the calendar changed while confirming.
-            if (actualToday != displayedToday) {
+            if (actualToday != displayedToday || dropsGoal(now) != removeGoal) {
                 displayedToday = actualToday
-                removeGoal = DateOnlyResetPolicy.requiresGoalRemoval(event, actualToday)
+                removeGoal = dropsGoal(now)
                 dialog.setMessage(resetMessage(event, actualToday, removeGoal))
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(resetActionLabel(removeGoal))
                 return@setOnClickListener
             }
-            val target = DateOnlyResetPolicy.reset(event, actualToday, allowGoalRemoval = removeGoal)
+            val target = if (timed) TimedProgress.reset(event, now, allowGoalRemoval = removeGoal)
+                else DateOnlyResetPolicy.reset(event, actualToday, allowGoalRemoval = removeGoal)
             dialog.dismiss()
             if (target != null) startDateChange(DateTransition(event, target, isUndo = false))
             else refresh(false)
@@ -219,7 +245,9 @@ internal class HomeEventActions(
     private fun resetMessage(event: CountdownEvent, today: LocalDate, removeGoal: Boolean): String {
         val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(activity.resources.configuration.locales[0])
-        val message = activity.getString(
+        val message = if (event.eventTime != null) {
+            activity.getString(R.string.reset_now_confirm, EventTransport.preview(event.title))
+        } else activity.getString(
             R.string.event_reset_confirm_message,
             EventTransport.preview(event.title),
             dateFormat.format(event.date),
@@ -245,6 +273,7 @@ internal class HomeEventActions(
 
     private fun message(change: DateTransition): String =
         activity.getString(if (change.before.archived != change.after.archived) R.string.org_saved
+            else if (change.after.eventTime != null) R.string.reset_now_done
             else R.string.event_reset_undo_message, EventTransport.preview(change.after.title))
 
     private fun undoReset() {

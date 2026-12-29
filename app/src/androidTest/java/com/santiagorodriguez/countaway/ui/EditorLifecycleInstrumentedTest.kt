@@ -34,6 +34,47 @@ class EditorLifecycleInstrumentedTest {
     private val context = instrumentation.targetContext
     private val repository = CountdownRepository(context)
 
+    @Test fun namedTagPrefillCanBeRemovedAndCancelDoesNotCommitStagedChoices() {
+        val original = (repository.loadResult() as CountdownLoadResult.Success).document
+        val tag = com.santiagorodriguez.countaway.model.EventTag(UUID.randomUUID().toString(), "Lunar test")
+        val catalog = original.tags + tag
+        repository.replaceCatalog(original, catalog)
+        fun dialogClick(text: String) {
+            onView(androidx.test.espresso.matcher.ViewMatchers.withText(text)).inRoot(isDialog()).perform(click())
+        }
+        try {
+            val intent = Intent(context, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_INITIAL_TAG, tag.id)
+            ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+                drain()
+                scenario.onActivity {
+                    val tags = it.findViewById<Button>(R.id.editTags)
+                    assertTrue(tags.text.contains(tag.name))
+                    tags.performClick()
+                }
+                dialogClick(tag.name)
+                dialogClick(context.getString(R.string.org_create))
+                dialogClick(context.getString(R.string.action_cancel))
+                dialogClick(context.getString(R.string.action_cancel))
+                scenario.onActivity {
+                    val tags = it.findViewById<Button>(R.id.editTags)
+                    assertTrue(tags.text.contains(tag.name))
+                    tags.performClick()
+                }
+                dialogClick(tag.name)
+                dialogClick(context.getString(android.R.string.ok))
+                scenario.recreate()
+                drain()
+                scenario.onActivity {
+                    assertFalse(it.findViewById<Button>(R.id.editTags).text.contains(tag.name))
+                }
+            }
+            assertEquals(original.copy(tags = catalog), (repository.loadResult() as CountdownLoadResult.Success).document)
+        } finally {
+            repository.replaceCatalog(original.copy(tags = catalog), original.tags)
+            drain()
+        }
+    }
+
     @Test fun foldedNoteSurvivesRecreationAndOtherFieldEdits() {
         ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java)).use { scenario ->
             drain()

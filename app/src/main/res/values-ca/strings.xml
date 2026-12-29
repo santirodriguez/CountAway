@@ -157,7 +157,7 @@
     <string name="auto_backup_on">Activades</string>
     <string name="auto_backup_off">Desactivades</string>
     <string name="auto_backup_back">Torna a Sobre l’app</string>
-    <string name="auto_backup_description">Fins a 7 còpies verificades. S’intenta desar després dels canvis i comprovar cada dia; Android decideix quan.</string>
+    <string name="auto_backup_description">Ja Queda Poc procura conservar 7 còpies verificades. Intenta desar els canvis i ho comprova cada dia. Android decideix quan.</string>
     <string name="auto_backup_destination_title">On es desen</string>
     <string name="auto_backup_default">Utilitza Descàrregues/CountAway</string>
     <string name="auto_backup_default_note">La carpeta local recomanada. A Android 8–9, tria una carpeta CountAway amb el selector del sistema.</string>
@@ -181,7 +181,7 @@
     <string name="auto_backup_settings_failed">Hi ha un problema amb la configuració. No s’ha esborrat cap fitxer existent.</string>
     <string name="auto_backup_cleanup_warning">No s’han pogut eliminar algunes còpies antigues de manera segura. Les verificades continuen disponibles.</string>
     <string name="auto_backup_schedule_warning">Android no ha pogut programar les còpies. Fes una còpia ara i torna-ho a provar.</string>
-    <string name="auto_backup_privacy">Les còpies són fitxers JSON sense xifrar amb els esdeveniments, no els ginys ni els ajustos. Mantén la carpeta privada. CountAway no accedeix a Internet; un proveïdor extern pot sincronitzar fitxers pel seu compte. Android decideix quan executar tasques en segon pla, sense garantir cap hora diària. Restaura des d’«Importa la còpia» a Sobre l’app. Desactivar-les no esborra fitxers.</string>
+    <string name="auto_backup_privacy">Les còpies JSON sense xifrar inclouen esdeveniments actius i arxivats, notes, etiquetes, objectius i l’historial de reinicis. No inclouen ginys ni ajustos. Mantén la carpeta privada. Ja Queda Poc no accedeix a Internet; un proveïdor extern pot sincronitzar fitxers pel seu compte. Si no es poden eliminar les còpies anteriors, queden a la carpeta. Per restaurar-les, obre «Sobre l’app» i toca «Importa». Desactivar les còpies no esborra els fitxers.</string>
     <string name="auto_backup_legacy_title">Tria una carpeta</string>
     <string name="auto_backup_legacy_message">A Android 8 o 9, tria o crea una carpeta CountAway, preferiblement a Descàrregues. Així no calen permisos generals d’emmagatzematge.</string>
     <string name="auto_backup_chosen_folder">Carpeta triada</string>

@@ -40,9 +40,9 @@ class WidgetPaletteTest {
                 WidgetBackground.HORIZON -> colors(0x051126, 0x0A2730, 0x153752)
                 WidgetBackground.FOREST -> colors(0x071A18, 0x16362F)
                 WidgetBackground.SUNSET -> colors(0x1B1022, 0x3C2231)
-                WidgetBackground.PULSE -> colors(0x0C2344, 0x172A46, 0x55202A)
-                WidgetBackground.BREEZE -> colors(0x0B2D4A, 0x173B55, 0x4E4526)
-                WidgetBackground.EMBER -> colors(0x5A1A22, 0x704116, 0x3A2714)
+                WidgetBackground.PULSE -> colors(0x100F32, 0x231A46, 0x301940)
+                WidgetBackground.BREEZE -> colors(0x071D36, 0x0A314A, 0x0C4055)
+                WidgetBackground.EMBER -> colors(0x231629, 0x412033, 0x5B2929)
             }
         } else {
             when (background) {
@@ -51,9 +51,9 @@ class WidgetPaletteTest {
                 WidgetBackground.HORIZON -> colors(0xF1E4CB, 0xD4E7E2, 0xC1DDF2)
                 WidgetBackground.FOREST -> colors(0xD9EADF, 0xBBD9C9)
                 WidgetBackground.SUNSET -> colors(0xF6DFC9, 0xE9C2CE)
-                WidgetBackground.PULSE -> colors(0xC7D5E7, 0xEEF2F7, 0xE6B6BE)
-                WidgetBackground.BREEZE -> colors(0xB5DFF4, 0xF6FAFC, 0xEBDCA7)
-                WidgetBackground.EMBER -> colors(0xEFB0A6, 0xF3CB75, 0xF0DFA9)
+                WidgetBackground.PULSE -> colors(0xE2E5FF, 0xF7EFFF, 0xFFE4F3)
+                WidgetBackground.BREEZE -> colors(0xE6FAFE, 0xF1FFFC, 0xC1EFEF)
+                WidgetBackground.EMBER -> colors(0xFFF3DD, 0xFFE6C9, 0xFFCE9A)
                 WidgetBackground.MONOGRAM -> colors(0xF8FBFF)
             }
         }

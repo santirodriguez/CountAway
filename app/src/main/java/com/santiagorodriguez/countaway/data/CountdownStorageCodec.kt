@@ -42,7 +42,8 @@ object CountdownStorageSchema {
     const val COUNT_MODE_VERSION = 7
     const val OPTIONAL_TIME_VERSION = 8
     const val PROGRESS_VERSION = 9
-    const val CURRENT_VERSION = 10
+    const val ORGANIZATION_VERSION = 10
+    const val CURRENT_VERSION = 11
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
 
@@ -63,6 +64,7 @@ object CountdownStorageSchema {
         COUNT_MODE_VERSION,
         OPTIONAL_TIME_VERSION,
         PROGRESS_VERSION,
+        ORGANIZATION_VERSION,
         CURRENT_VERSION,
         -> rawStorageKey?.let(RepeatRule::fromStorageKey)
         else -> null
@@ -79,6 +81,7 @@ object CountdownStorageSchema {
         COUNT_MODE_VERSION,
         OPTIONAL_TIME_VERSION,
         PROGRESS_VERSION,
+        ORGANIZATION_VERSION,
         CURRENT_VERSION,
         -> rawStorageKey?.let(CountMode::fromStorageKey)
         else -> null
@@ -179,7 +182,9 @@ object CountdownStorageCodec {
         CountdownValidation.validateStoredEvents(events)
         CountdownValidation.validateOrganization(document)
         val version = when {
-            document.needsOrganizationSchema -> CountdownStorageSchema.CURRENT_VERSION
+            events.any { e -> (e.eventTime != null && e.progress.hasData) ||
+                e.progress.history.any { it.timed != null } } -> CountdownStorageSchema.CURRENT_VERSION
+            document.needsOrganizationSchema -> CountdownStorageSchema.ORGANIZATION_VERSION
             events.any { it.progress.hasData } -> CountdownStorageSchema.PROGRESS_VERSION
             else -> CountdownStorageSchema.OPTIONAL_TIME_VERSION
         }
@@ -220,6 +225,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PROGRESS_VERSION,
+            CountdownStorageSchema.ORGANIZATION_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> EventType.fromStorageKey(rawType)
             else -> null
@@ -237,6 +243,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PROGRESS_VERSION,
+            CountdownStorageSchema.ORGANIZATION_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> EventIcon.fromStorageKey(json.getString(KEY_ICON))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -259,6 +266,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PROGRESS_VERSION,
+            CountdownStorageSchema.ORGANIZATION_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> ReminderOption.fromStorageKey(json.getString(KEY_REMINDER))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -324,12 +332,14 @@ object CountdownStorageCodec {
                 }
             } else emptySet(),
             progress = if (schemaVersion >= CountdownStorageSchema.PROGRESS_VERSION && json.has("progress")) {
-                decodeProgress(json.getJSONObject("progress"))
+                decodeProgress(json.getJSONObject("progress"), schemaVersion).also {
+                    require(schemaVersion >= 11 || !hasTime || !it.hasData)
+                }
             } else CountUpProgress(),
         )
     }
 
-    private fun decodeProgress(json: JSONObject): CountUpProgress {
+    private fun decodeProgress(json: JSONObject, schemaVersion: Int): CountUpProgress {
         val intervals = json.getJSONArray("history")
         require(intervals.length() <= CountUpProgress.HISTORY_LIMIT)
         return CountUpProgress(
@@ -340,6 +350,13 @@ object CountdownStorageCodec {
                 CompletedInterval(
                     LocalDate.parse(interval.get("start") as String),
                     LocalDate.parse(interval.get("end") as String),
+                    if (interval.has("startAt") || interval.has("endAt")) {
+                        require(schemaVersion >= 11)
+                        com.santiagorodriguez.countaway.model.TimedInterval(
+                            java.time.OffsetDateTime.parse(interval.get("startAt") as String),
+                            java.time.OffsetDateTime.parse(interval.get("endAt") as String),
+                        )
+                    } else null,
                 )
             },
         )
@@ -366,7 +383,12 @@ object CountdownStorageCodec {
                 put("recording", progress.recording)
                 put("history", JSONArray().apply {
                     progress.history.forEach { interval ->
-                        put(JSONObject().put("start", interval.start.toString()).put("end", interval.end.toString()))
+                        put(JSONObject().put("start", interval.start.toString()).put("end", interval.end.toString()).apply {
+                            interval.timed?.let {
+                                put("startAt", it.start.toString())
+                                put("endAt", it.end.toString())
+                            }
+                        })
                     }
                 })
             })

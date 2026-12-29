@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic schema-8 and schema-9 evidence for public APK upgrades.
+"""Deterministic schema-8 through schema-10 evidence for public APK upgrades.
 
 The signed release-candidate workflow imports this fixture through CountAway's
 public backup UI, then exports pre/post-upgrade backups. This tool compares
@@ -70,7 +70,7 @@ EVENTS = (
 
 def expected_payload(schema: int = SCHEMA_VERSION) -> dict:
     events = [dict(e) for e in EVENTS]
-    if schema == 9:
+    if schema in (9, 10):
         def extra(index: int, title: str, date: str, **fields) -> dict:
             return {**EVENTS[0], "id": f"a5167e10-0000-4000-8000-{index:012d}",
                     "title": title, "date": date, **fields}
@@ -87,8 +87,18 @@ def expected_payload(schema: int = SCHEMA_VERSION) -> dict:
             }),
         ])
     elif schema != 8:
-        raise ValueError("Only public schemas 8 and 9 are supported")
-    return {"schemaVersion": schema, "events": events}
+        raise ValueError("Only public schemas 8, 9 and 10 are supported")
+    payload = {"schemaVersion": schema, "events": events}
+    if schema == 10:
+        payload["tags"] = [
+            {"id": "travel", "name": "Viajes", "color": "#008C85"},
+            {"id": "family", "name": "家族"},
+            {"id": "unused", "name": "Sense ús", "color": "#000000"},
+        ]
+        events[0].update(tagIds=["family", "travel"], note="Café · 東京 🌎\nSegundo día")
+        events[4].update(skippedReminderDate="2024-02-28")
+        events[6].update(archived=True, tagIds=["travel"], note="Arxiu")
+    return payload
 
 
 def read_json(path: Path) -> dict:
@@ -101,7 +111,10 @@ def read_json(path: Path) -> dict:
 def assert_exact_events(payload: dict, label: str, schema: int = SCHEMA_VERSION) -> dict[str, dict]:
     if type(payload.get("schemaVersion")) is not int or payload["schemaVersion"] != schema:
         raise ValueError(f"{label}: incorrect schema version")
-    reference = expected_payload(schema)["events"]
+    baseline = expected_payload(schema)
+    if set(payload) != set(baseline) or payload.get("tags") != baseline.get("tags"):
+        raise ValueError(f"{label}: missing or altered catalog or document fields")
+    reference = baseline["events"]
     records = payload.get("events")
     if not isinstance(records, list) or len(records) != len(reference):
         raise ValueError(f"{label}: missing or extra events")
@@ -138,7 +151,7 @@ def main() -> int:
     check.add_argument("after", type=Path)
     check.add_argument("--predecessor", default=PREVIOUS_PUBLIC_VERSION)
     for command in (generate, check):
-        command.add_argument("--schema", type=int, choices=(8, 9), default=SCHEMA_VERSION)
+        command.add_argument("--schema", type=int, choices=(8, 9, 10), default=SCHEMA_VERSION)
     args = parser.parse_args()
     payload = expected_payload(args.schema)
     try:

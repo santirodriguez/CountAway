@@ -13,6 +13,7 @@
 
     <LinearLayout
         android:id="@+id/homeActions"
+        android:baselineAligned="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
@@ -52,6 +53,7 @@
             android:textSize="18sp" />
 
         <Space
+            android:id="@+id/homeActionSpacer"
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
@@ -142,95 +144,105 @@
         android:scaleType="fitCenter"
         android:src="@drawable/brand_logo" />
 
-    <FrameLayout
-        android:id="@+id/homeNavigation"
+    <LinearLayout
+        android:id="@+id/homeNavigationRow"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@drawable/home_selector">
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="horizontal">
-            <ImageButton
-                android:id="@+id/viewList"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/month_list"
-                android:padding="0dp"
-                android:src="@drawable/ic_home_list"
-                android:tooltipText="@string/month_list" />
-            <ImageButton
-                android:id="@+id/viewCalendar"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/month_calendar"
-                android:padding="0dp"
-                android:src="@drawable/ic_home_calendar"
-                android:tooltipText="@string/month_calendar" />
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1">
+        <FrameLayout
+            android:id="@+id/homeNavigation"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="3"
+            android:background="@drawable/home_selector">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
                 <ImageButton
-                    android:id="@+id/homeFilter"
-                    android:layout_width="match_parent"
+                    android:id="@+id/viewList"
+                    android:layout_width="0dp"
                     android:layout_height="match_parent"
+                    android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/org_filters"
+                    android:contentDescription="@string/month_list"
                     android:padding="0dp"
-                    android:src="@drawable/ic_home_filter"
-                    android:tooltipText="@string/org_filters" />
+                    android:src="@drawable/ic_home_list"
+                    android:tooltipText="@string/month_list" />
+                <ImageButton
+                    android:id="@+id/viewCalendar"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/month_calendar"
+                    android:padding="0dp"
+                    android:src="@drawable/ic_home_calendar"
+                    android:tooltipText="@string/month_calendar" />
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageButton
+                        android:id="@+id/homeFilter"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/org_filters"
+                        android:padding="0dp"
+                        android:src="@drawable/ic_home_filter"
+                        android:tooltipText="@string/org_filters" />
+
+                    <View
+                        android:id="@+id/homeFilterDot"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:translationX="15dp"
+                        android:translationY="-12dp"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <View
-                    android:id="@+id/homeFilterDot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:translationX="15dp"
-                    android:translationY="-12dp"
-                    android:visibility="gone" />
-            </FrameLayout>
+                    android:id="@+id/homeWidgetsDivider"
+                    android:layout_width="1dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center_vertical"
+                    android:alpha="0.4"
+                    android:background="@color/secondary_text"
+                    android:importantForAccessibility="no" />
+
+                <ImageButton
+                    android:id="@+id/homeWidgets"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/home_widgets"
+                    android:enabled="false"
+                    android:padding="0dp"
+                    android:src="@drawable/ic_upcoming_shortcut"
+                    android:tint="@color/foreground"
+                    android:tooltipText="@string/home_widgets" />
+            </LinearLayout>
 
             <View
-                android:id="@+id/homeWidgetsDivider"
-                android:layout_width="1dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center_vertical"
-                android:alpha="0.4"
-                android:background="@color/secondary_text"
+                android:id="@+id/homeMarker"
+                android:layout_width="34dp"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom|start"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/home_marker"
                 android:importantForAccessibility="no" />
-
-            <ImageButton
-                android:id="@+id/homeWidgets"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/home_widgets"
-                android:enabled="false"
-                android:padding="0dp"
-                android:src="@drawable/ic_upcoming_shortcut"
-                android:tint="@color/foreground"
-                android:tooltipText="@string/home_widgets" />
-        </LinearLayout>
-
-        <View
-            android:id="@+id/homeMarker"
-            android:layout_width="34dp"
-            android:layout_height="3dp"
-            android:layout_gravity="bottom|start"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/home_marker"
-            android:importantForAccessibility="no" />
-    </FrameLayout>
+        </FrameLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/homeScopeRow"
@@ -307,6 +319,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:orientation="vertical"
+                android:id="@+id/emptyContent"
                 android:padding="28dp">
 
                 <ImageView

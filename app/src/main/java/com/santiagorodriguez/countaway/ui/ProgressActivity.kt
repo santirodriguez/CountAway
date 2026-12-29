@@ -22,6 +22,20 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import com.santiagorodriguez.countaway.countdown.TimedProgress
+
+internal fun android.app.Activity.bindTimedInfo(timed: Boolean) {
+    findViewById<View>(R.id.timedProgressInfo).apply {
+        visibility = if (timed) View.VISIBLE else View.GONE
+        setOnClickListener {
+            val dialog = AlertDialog.Builder(this@bindTimedInfo)
+                .setTitle(R.string.timed_info_title)
+                .setMessage(R.string.timed_info_body)
+                .setPositiveButton(android.R.string.ok, null).show()
+            DialogPresentation.polish(dialog)
+        }
+    }
+}
 
 class ProgressActivity : BaseActivity() {
     private lateinit var event: CountdownEvent
@@ -46,7 +60,7 @@ class ProgressActivity : BaseActivity() {
             if (isDestroyed || isFinishing) return@submit
             val events = (result.getOrNull() as? CountdownLoadResult.Success)?.events
             val found = events?.let { EventTransport.resolve(it, intent.getStringExtra("event")) }
-            if (found == null || found.countMode != CountMode.COUNT_UP || found.eventTime != null ||
+            if (found == null || found.countMode != CountMode.COUNT_UP ||
                 pending?.getString("revision")?.let { it != EventRevision.of(found) } == true) {
                 failAndClose()
             } else {
@@ -59,6 +73,10 @@ class ProgressActivity : BaseActivity() {
 
     private fun showForm() {
         setContentView(R.layout.activity_progress)
+        bindTimedInfo(event.eventTime != null)
+        if (event.eventTime != null) {
+            clock.setNextPresentationBoundary { it.now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1).toInstant() }
+        }
         InsetUtils.applySystemBarPadding(findViewById(R.id.progressScroll))
         findViewById<TextView>(R.id.progressEventTitle).apply {
             text = EventTransport.preview(event.title)
@@ -119,8 +137,41 @@ class ProgressActivity : BaseActivity() {
     private fun dayCount(days: Long) =
         resources.getQuantityString(R.plurals.progress_days, days.toInt(), days)
 
+    private fun durationText(minutes: Long): String {
+        val clockText = getString(R.string.timed_duration, minutes / 60 % 24, minutes % 60)
+        return if (minutes < 1440) clockText else dayCount(minutes / 1440) + " · " + clockText
+    }
+
+    private fun updateTimedSummary() {
+        val start = TimedProgress.start(event)
+        val now = CountdownTime.snapshot().now.truncatedTo(ChronoUnit.MINUTES)
+        val elapsed = ChronoUnit.MINUTES.between(start.toInstant(), now.toInstant())
+        current.text = getString(if (elapsed < 0) R.string.progress_future else R.string.progress_elapsed,
+            durationText(abs(elapsed)))
+        val days = goal.text.toString().toIntOrNull()
+        if (days == null || !TimedProgress.validGoal(event.date, event.eventTime, event.eventZone, days)) {
+            meter.visibility = View.GONE
+            details.visibility = View.GONE
+            return
+        }
+        val total = days * 1440
+        val target = start.plusMinutes(total.toLong())
+        val left = total - elapsed
+        meter.visibility = if (elapsed < 0) View.GONE else View.VISIBLE
+        meter.bind(elapsed.coerceIn(0L, total.toLong()).toInt(), total)
+        val status = if (left > 0) getString(R.string.progress_left, durationText(left))
+            else getString(R.string.progress_reached)
+        details.text = getString(R.string.progress_target_date, EventTimeText.agendaDateTime(this, target) + " " + target.zone.id) +
+            "\n" + status
+        details.visibility = View.VISIBLE
+    }
+
     private fun updateSummary() {
         if (!::goal.isInitialized) return
+        if (event.eventTime != null) {
+            updateTimedSummary()
+            return
+        }
         val today = CountdownTime.snapshot().today
         val elapsed = ChronoUnit.DAYS.between(event.date, today)
         val days = goal.text.toString().toIntOrNull()
@@ -167,31 +218,36 @@ class ProgressActivity : BaseActivity() {
             })
             return
         }
-        val durations = periods.map { ChronoUnit.DAYS.between(it.start, it.end).toInt() }
+        val durations = periods.map { it.minutes.toInt() }
         val longest = durations.maxOrNull()!!.coerceAtLeast(1)
         periods.forEachIndexed { index, period ->
-            val days = durations[index]
-            val best = days == longest
+            val minutes = durations[index]
+            val duration = if (period.timed != null) durationText(minutes.toLong()) else dayCount(period.minutes / 1440)
+            val best = minutes == longest
             val ink = getColor(if (best) R.color.backup_success else R.color.accent_text)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, dp(6), 0, dp(6))
             }
             row.addView(TextView(this).apply {
-                text = if (best) getString(R.string.progress_best) + "  ·  " + dayCount(days.toLong())
-                    else dayCount(days.toLong())
+                text = if (best) getString(R.string.progress_best) + "  ·  " + duration else duration
                 setTextColor(ink)
                 textSize = 16f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             })
             row.addView(TextView(this).apply {
-                text = dateFormat.format(period.start) + " – " + dateFormat.format(period.end)
+                text = period.timed?.let {
+                    fun label(at: java.time.OffsetDateTime): String =
+                        EventTimeText.agendaDateTime(this@ProgressActivity, at.toZonedDateTime()) +
+                            if (it.start.offset == it.end.offset) "" else " ${at.offset}"
+                    label(it.start) + " – " + label(it.end)
+                } ?: (dateFormat.format(period.start) + " – " + dateFormat.format(period.end))
                 setTextColor(getColor(R.color.secondary_text))
                 textSize = 13f
             })
             row.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = longest
-                progress = days
+                progress = minutes
                 progressTintList = android.content.res.ColorStateList.valueOf(ink)
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.outline))
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -220,8 +276,8 @@ class ProgressActivity : BaseActivity() {
         if (saving) return
         val raw = goal.text.toString()
         val days = raw.toIntOrNull()
-        if (raw.isNotEmpty() && (days == null || days !in 1..CountUpProgress.MAX_GOAL_DAYS ||
-                !CountdownDateDomain.contains(event.date.plusDays(days.toLong())))) {
+        if (raw.isNotEmpty() && (days == null || !TimedProgress.validGoal(
+                event.date, event.eventTime, event.eventZone, days))) {
             goal.error = getString(R.string.progress_invalid)
             return
         }

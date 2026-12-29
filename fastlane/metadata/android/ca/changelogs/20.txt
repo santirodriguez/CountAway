@@ -1,0 +1,5 @@
+Fixa objectius i registra diversos reinicis al dia en comptadors amb hora. Afegir o treure l’hora conserva l’historial.
+
+Ajusta l’opacitat del fons de cada giny o mostra només el número a Dies. Hem renovat Brisa, Brasa i Pols.
+
+En horitzontal hi ha més espai per als esdeveniments. El calendari manté el dia triat durant la cerca. Si no hi ha resultats, el botó Enrere et torna a la vista anterior.

@@ -4,14 +4,18 @@ Creá múltiples eventos locales y elegí si cada uno cuenta hacia una fecha fut
 
 Agregale una hora opcional a un evento para ver horas, minutos y segundos en la pantalla principal. Elegí entre cuatro formatos de widget para un solo evento: Días, Días + horas, Solo horas y Contador completo. Solo horas mantiene el total en horas. El Contador completo desglosa los períodos largos en unidades de calendario.
 
+Ajustá la opacidad del fondo de cada widget, incluido Próximos, del 0 % al 100 %. El texto y los íconos conservan su intensidad. En Días, elegí Solo números para mostrar la cifra centrada, sin signo ni unidad.
+
 Consultá el calendario mensual, organizá eventos con etiquetas de colores, agregá notas personales y archivá eventos. Con Próximos podés ver varias cuentas regresivas juntas o filtrar por etiqueta.
 
 Los eventos de cuenta regresiva pueden repetirse cada semana, cada mes o cada año. Las repeticiones mensuales mantienen el día original cuando existe y usan el último día válido en los meses más cortos. Los recordatorios locales opcionales pueden avisarte el mismo día o 1, 3 o 7 días antes.
 
-Reiniciá a hoy los contadores ascendentes sin hora desde Inicio, con confirmación y opción de deshacer. Compartí eventos como imágenes locales, importá o exportá copias JSON manualmente y elegí entre English, Español, Català, 简体中文, 日本語 o el idioma del sistema.
+Desde Inicio podés reiniciar un contador ascendente y deshacer el cambio. Sin hora, el contador vuelve a empezar hoy. Con hora, empieza en el minuto actual y cada día de la meta equivale a 24 horas. Compartí eventos como imágenes locales, importá o exportá copias JSON manualmente y elegí entre English, Español, Català, 简体中文, 日本語 o el idioma del sistema.
 
-Al crear o editar un contador de Días transcurridos sin hora, podés fijar una meta en días y activar el registro de reinicios. Abrí Progreso para ver la fecha objetivo y los últimos 12 períodos completados.
+Al crear o editar un contador de Días transcurridos, podés fijar una meta en días y activar el registro de reinicios. Abrí Progreso para ver la fecha objetivo y los últimos 12 períodos completados.
 
 Las copias automáticas de eventos son opcionales y están desactivadas hasta que las habilitás. Los archivos JSON verificados se guardan en Descargas/CountAway en Android 10 o superior, o en una carpeta que elijas. En Android 8–9 tenés que seleccionar una carpeta. Ya Estamos procura conservar siete copias distintas verificadas cuando es seguro borrar las anteriores; restaurá los eventos con Importar.
+
+Las copias JSON manuales y automáticas no están cifradas. Quien tenga acceso puede leer tus notas y el historial de reinicios.
 
 Ya Estamos funciona sin cuentas, publicidad, analíticas ni permiso de Internet. Tus eventos quedan en el dispositivo salvo que elijas guardar una copia mediante un proveedor externo, que puede sincronizar ese archivo por su cuenta.

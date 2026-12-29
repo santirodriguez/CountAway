@@ -25,6 +25,31 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class CountdownStorageContractInstrumentedTest {
+    @Test fun timedHistorySurvivesModeChangesAndRejectsIncompleteTimestamps() {
+        val start = java.time.ZonedDateTime.parse("2026-12-01T08:00Z")
+        val source = event("timer", "Test").copy(countMode = CountMode.COUNT_UP,
+            eventTime = start.toLocalTime(), eventZone = start.zone,
+            progress = CountUpProgress(1, true).afterReset(start.toLocalDate().minusDays(2), start.toLocalDate()))
+        val result = requireNotNull(com.santiagorodriguez.countaway.countdown.TimedProgress.reset(
+            source, start.plusMinutes(95)))
+        for (item in listOf(result, result.copy(eventTime = null, eventZone = null))) {
+            val payload = CountdownStorageCodec.encode(listOf(item))
+            val root = JSONObject(payload)
+            assertEquals(11, root.getInt("schemaVersion"))
+            assertEquals(listOf(item), CountdownStorageCodec.decodeForImport(payload))
+            assertDataProblem(CountdownDataProblem.CORRUPT, root.put("schemaVersion", 10).toString())
+            val period = root.put("schemaVersion", 11).getJSONArray("events").getJSONObject(0)
+                .getJSONObject("progress").getJSONArray("history").getJSONObject(0)
+            period.put("endAt", "2026-12-01T09:36Z")
+            val revised = CountdownStorageCodec.decodeForImport(root.toString()).single()
+            assertFalse(EventRevision.of(item) == EventRevision.of(revised))
+            period.put("endAt", "2026-12-01T07:59Z")
+            assertDataProblem(CountdownDataProblem.CORRUPT, root.toString())
+            period.remove("endAt")
+            assertDataProblem(CountdownDataProblem.CORRUPT, root.toString())
+        }
+    }
+
     @Test
     fun progressRoundTripsThroughBackupAndParticipatesInRevisionChecks() {
         val start = LocalDate.of(2024, 2, 28)

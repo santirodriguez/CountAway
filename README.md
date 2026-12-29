@@ -59,25 +59,41 @@ CountAway skips all that. It counts the days and leaves you alone.
 ## Highlights
 
 - **Count both ways:** count down to future dates or count up from a start date.
-- **Start fresh when needed:** reset eligible date-only count-up events to today from Home, with confirmation and Undo.
+- **Start fresh when needed:** open the event menu on Home and choose **Reset to today** for a date-only count-up that started on a different day or **Reset to now** for a timed one. After confirming, use **Undo** to restore the previous start and history.
 - **Optional event times:** show live hours, minutes, and seconds; event clock labels follow your device's 12/24-hour setting.
 - **Single-event widgets:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
 - **Flexible recurrence:** weekly, monthly, or yearly count-down events.
-- **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon for a count-only widget.
-- **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event.
-- **List and calendar:** search by event name or tag in either view. Tap the month heading to jump to a different month or year.
-- **Tags and notes:** group events with custom colors and keep personal notes in the editor.
+- **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon to keep the counter with its unit.
+- **Background opacity:** adjust each widget from 0% to 100%, including Upcoming. Text and icons stay opaque. Check the contrast on your wallpaper.
+- **Numbers only:** in Days, show a centered number without the sign, unit, name or icon. Turn it off to restore the previous name and icon settings.
+- **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event. Long titles can wrap to a second line when space allows.
+- **List and calendar:** search by event name or tag in either view. Calendar search keeps your selected day. Switch to the list to see matches on other dates. Tap the month heading to jump to a different month or year.
+- **Tags and notes:** group events with custom colors. Create an event while filtering by a named tag to start with that tag selected. You can remove it before saving. Tap Notes to expand or collapse private notes.
 - **Archive:** put events away without deleting them. This pauses reminders and removes them from Next countdown and Upcoming. Widgets linked directly to those events keep working.
 - **Three appearance modes:** System, Light, and Dark for both the app and widgets.
 - **Useful reminders:** optional local notifications for count-down events.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
 - **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
-- **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder.
-- **Progress:** For a date-only count-up, set an optional day goal and enable reset recording while creating or editing it. Open **Progress** from the event menu to see your target and manage completed intervals.
+- **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder. JSON copies are unencrypted. Import replaces all events, notes, goals, reset history and tags, including archived events and unused tags.
+- **Progress:** set a goal in days and turn on **Record future resets** when creating or editing a count-up. Open **Progress** from the event menu to review the last 12 recorded intervals.
 - **Languages:** English, Español, Català, 简体中文, and 日本語.
 
 The project website is also available in [English](https://countaway.cajapersonal.org/?lang=en), [Español](https://countaway.cajapersonal.org/es/), [Català](https://countaway.cajapersonal.org/ca/), [简体中文](https://countaway.cajapersonal.org/zh-hans/), and [日本語](https://countaway.cajapersonal.org/ja/). The [privacy policy](https://countaway.cajapersonal.org/privacy/) covers all five languages.
+
+### How count-ups measure time
+
+Without a time, the counter advances at midnight. With a time, a goal of one day means 24 elapsed hours. For example, from 11 PM to 8 AM the next morning, a timed count-up shows nine hours on a night without a clock change.
+
+**Reset to now** uses the current minute in the event’s time zone. You can reset several times a day, starting one minute after the previous start. If the clock moves back, wait until the repeated hour ends to reset. Adding or removing a time keeps recorded intervals at their original precision.
+
+Older backups still import. To restore a backup with timed progress or timed history, use CountAway 1.3.1 or later. This also applies after you remove the time if recorded intervals still contain times.
+
+### Restore a backup
+
+Open **About → Import** and choose the JSON file. Review the import summary before confirming. Import replaces your library, so export a copy first. Widget placement and app settings are outside the backup.
+
+Automatic backups aim to keep seven distinct verified copies. If the storage provider prevents safe cleanup, older files may remain. Turning backups off or changing folders leaves previous files in place.
 
 ## Screenshots
 
@@ -106,13 +122,15 @@ The project website is also available in [English](https://countaway.cajapersona
 
 CountAway has no Internet permission, accounts, ads, analytics, or cloud sync.
 
-CountAway does not send your events online. Manual and automatic JSON backups include notes, tags and colors, and archived events. Anyone with access to the files can read them. Your document provider may sync them independently.
+CountAway does not send your events online. Manual and automatic JSON backups include notes, tags and colors, archived events, goals and recorded intervals. Anyone with access to the files can read them. Your document provider may sync them independently.
 
 ## Help improve CountAway
 
 Found a confusing translation, a bug, or an idea worth sharing? See [how to contribute](CONTRIBUTING.md). You don't need Android experience to help with translations and feedback.
 
 ## Build
+
+CountAway runs on Android 8.0 (API 26) or later.
 
 Requires **JDK 17** and **Android SDK 36**.
 

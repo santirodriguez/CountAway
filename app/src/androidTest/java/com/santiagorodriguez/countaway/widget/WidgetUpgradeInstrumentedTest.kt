@@ -11,8 +11,15 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.santiagorodriguez.countaway.R
+import com.santiagorodriguez.countaway.countdown.CountdownTime
+import com.santiagorodriguez.countaway.data.CountdownStorageCodec
+import com.santiagorodriguez.countaway.model.CountdownDocument
+import com.santiagorodriguez.countaway.model.EventTag
+import com.santiagorodriguez.countaway.ui.EditorActivity
+import com.santiagorodriguez.countaway.ui.MainActivity
 import com.santiagorodriguez.countaway.data.CountdownLoadResult
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.model.CompletedInterval
@@ -69,6 +76,10 @@ class WidgetUpgradeInstrumentedTest {
         Slot("full", "elapsed", WidgetAppearance.SYSTEM, WidgetBackground.MONOGRAM, TimeWidgetFormat.FULL_COUNTER, true, "Membership"),
     )
 
+    private val tag = EventTag("family", "Familia", "#008C85")
+    private val upcoming = UpcomingStyle(filter = tag.id, appearance = WidgetAppearance.DARK,
+        layout = UpcomingOptions(UpcomingDesign.AGENDA, header = false, date = true))
+
     @Test
     @IsolatedStoreScreenshot
     fun preserveBoundWidgetsAcrossPackageReplacement() {
@@ -80,7 +91,19 @@ class WidgetUpgradeInstrumentedTest {
             assertEquals("", shell("appwidget grantbind --package ${app.packageName} --user $user"))
             val today = LocalDate.now(zone)
             assertTrue(fixture.edit().putString("anchor", today.toString()).commit())
-            repository.save(upgradeEvents(today))
+            repository.importPayload(CountdownStorageCodec.encode(upgradeDocument(today)))
+            val upcomingId = host.allocateAppWidgetId()
+            val options = Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 240)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 240)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160)
+            }
+            assertTrue(manager.bindAppWidgetIdIfAllowed(upcomingId,
+                ComponentName(app, UpcomingProvider::class.java), options))
+            assertTrue(UpcomingProvider.preferences(app).edit()
+                .putString(upcomingId.toString(), upcoming.encode()).commit())
+            assertTrue(fixture.edit().putInt("upcoming", upcomingId).commit())
             slots.map { slot ->
                 val id = host.allocateAppWidgetId()
                 val options = Bundle().apply {
@@ -98,11 +121,12 @@ class WidgetUpgradeInstrumentedTest {
 
         val evidence = File(app.filesDir, "widget-upgrade/$stage").apply { mkdirs() }
         try {
-            val savedEvents = (repository.loadResult() as CountdownLoadResult.Success).events
+            val saved = (repository.loadResult() as CountdownLoadResult.Success).document
             val anchor = LocalDate.parse(requireNotNull(fixture.getString("anchor", null)))
-            val expected = upgradeEvents(anchor)
-            assertEquals(expected.size, savedEvents.size)
-            assertEquals(expected.associateBy { it.id }, savedEvents.associateBy { it.id })
+            val expected = upgradeDocument(anchor)
+            assertEquals(expected.tags, saved.tags)
+            assertEquals(expected.events.size, saved.events.size)
+            assertEquals(expected.events.associateBy { it.id }, saved.events.associateBy { it.id })
             instrumentation.runOnMainSync { host.startListening() }
             slots.zip(ids).forEach { (slot, id) ->
                 assertTrue("Widget ID for ${slot.name} survives", id != AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -155,27 +179,81 @@ class WidgetUpgradeInstrumentedTest {
                         "size=${slot.width}x${slot.height} locale=${app.resources.configuration.locales[0]} " +
                         "fontScale=${app.resources.configuration.fontScale}\n")
             }
+            checkUpcoming(requireNotNull(stage), evidence)
         } finally {
             instrumentation.runOnMainSync { host.stopListening() }
             if (stage == "after") {
                 host.deleteHost()
                 ids.filter { it != AppWidgetManager.INVALID_APPWIDGET_ID }.forEach(preferences::remove)
+                UpcomingProvider.preferences(app).edit().remove(fixture.getInt("upcoming", 0).toString()).commit()
                 fixture.edit().clear().commit()
-                repository.save(emptyList())
+                repository.importPayload(CountdownStorageCodec.encode(emptyList<CountdownEvent>()))
                 shell("appwidget revokebind --package ${app.packageName} --user $user")
             }
         }
     }
 
-    private fun upgradeEvents(anchor: LocalDate) = listOf(
+    private fun checkUpcoming(stage: String, evidence: File) {
+        val id = fixture.getInt("upcoming", AppWidgetManager.INVALID_APPWIDGET_ID)
+        assertTrue(UpcomingProvider.owns(app, id))
+        assertEquals(upcoming, UpcomingProvider.style(app, id))
+        val options = manager.getAppWidgetOptions(id)
+        assertEquals(240, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH))
+        assertEquals(160, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+        lateinit var view: View
+        instrumentation.runOnMainSync {
+            view = host.createView(app, id, requireNotNull(manager.getAppWidgetInfo(id)))
+        }
+        if (stage == "before") UpcomingProvider.refresh(app, CountdownTime.snapshot())
+        // An unfiltered list would start with the earlier train trip.
+        awaitTitle(view, R.id.upcomingTitle, "Anniversary")
+        instrumentation.runOnMainSync {
+            val density = app.resources.displayMetrics.density
+            val w = (240 * density).roundToInt()
+            val h = (160 * density).roundToInt()
+            view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            assertEquals(1, view.findViewById<android.view.ViewGroup>(R.id.upcomingRows).childCount)
+            assertTrue(view.findViewById<View>(R.id.upcomingRow).isClickable)
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            try {
+                view.draw(Canvas(bitmap))
+                File(evidence, "upcoming.png").outputStream().use {
+                    assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { bitmap.recycle() }
+        }
+        // Bring the app to the foreground only after checking the replacement render.
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val monitor = instrumentation.addMonitor(EditorActivity::class.java.name, null, false)
+            try {
+                instrumentation.runOnMainSync {
+                    assertTrue(view.findViewById<View>(R.id.upcomingRow).performClick())
+                }
+                val editor = requireNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 5000L)) {
+                    "Upcoming did not open the event editor"
+                }
+                instrumentation.runOnMainSync {
+                    try {
+                        assertEquals("repeat", editor.intent.getStringExtra(EditorActivity.EXTRA_EVENT_ID))
+                    } finally { editor.finish() }
+                }
+            } finally { instrumentation.removeMonitor(monitor) }
+        }
+        File(evidence, "widgets.txt").appendText("upcoming id=$id filter=${tag.id} destination=repeat\n")
+    }
+
+    private fun upgradeDocument(anchor: LocalDate) = CountdownDocument(listOf(
         event("trip", "Train trip", anchor.plusDays(3), CountMode.COUNT_DOWN),
         event("elapsed", "Membership", anchor.minusDays(12), CountMode.COUNT_UP),
         CountdownEvent("repeat", "Anniversary", anchor.plusDays(30), EventType.EVENT,
-            createdAt = Instant.EPOCH, repeatRule = RepeatRule.YEARLY, reminder = ReminderOption.ONE_DAY),
+            createdAt = Instant.EPOCH, repeatRule = RepeatRule.YEARLY, reminder = ReminderOption.ONE_DAY,
+            tagIds = setOf(tag.id), note = "Privado · 東京"),
         CountdownEvent("goal", "Practice", anchor.minusDays(4), EventType.EVENT,
             createdAt = Instant.EPOCH, countMode = CountMode.COUNT_UP,
             progress = CountUpProgress(30, true, listOf(CompletedInterval(anchor.minusDays(12), anchor.minusDays(4))))),
-    )
+    ), listOf(tag))
 
     private fun awaitCounter(view: View) {
         val deadline = SystemClock.uptimeMillis() + 10_000L

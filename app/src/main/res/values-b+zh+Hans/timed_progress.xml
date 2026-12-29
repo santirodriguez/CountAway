@@ -1,0 +1,10 @@
+<resources>
+    <string name="reset_now">立即重置</string>
+    <string name="reset_now_confirm">将“%1$s”的开始时间重置为当前时间（精确到分钟）？</string>
+    <string name="reset_now_done">已重置“%1$s”</string>
+    <string name="reset_wait">请在开始时间过一分钟后重试。</string>
+    <string name="reset_overlap">请在时钟回拨导致的重复时段结束后重试。</string>
+    <string name="timed_info_title">指定时间的进度</string>
+    <string name="timed_info_body">每天按 24 小时计算，每分钟可重置一次。添加或移除时间都会保留历史记录。恢复含具体时间的记录需要 1.3.1 或更高版本。</string>
+    <string name="timed_duration">%1$d 小时 %2$02d 分钟</string>
+</resources>

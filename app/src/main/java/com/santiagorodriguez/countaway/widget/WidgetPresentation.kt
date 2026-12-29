@@ -186,8 +186,8 @@ internal object WidgetRemoteViewsPresentation {
         customization: WidgetCustomization = WidgetCustomization.DEFAULT,
     ) {
         views.setContentDescription(R.id.widgetRoot, content.description(context))
-        if (customization.countOnly) {
-            views.setTextViewText(R.id.widgetCount, content.countOnlyText(context))
+        if (customization.daysCountOnly) {
+            views.setTextViewText(R.id.widgetCount, content.countOnlyText(context, customization.numbersOnly))
             return
         }
         val presentation = WidgetPresentationResolver.resolve(content, size, fontScale, heightDp, customization)

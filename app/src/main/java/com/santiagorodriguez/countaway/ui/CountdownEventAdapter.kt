@@ -50,6 +50,7 @@ class CountdownEventAdapter(
         context.getString(sectionLabels(sectionFor(it, currentTime)).first)
     }
 
+    private var timed = false
     private var showSectionHeaders = false
     private var nextTimedBoundary: Instant? = null
 
@@ -60,14 +61,17 @@ class CountdownEventAdapter(
     ) {
         // Keep date-only ordering untouched; time-enabled records require
         // the next REAL occurrence, not merely the calendar date.
-        this.items = if (events.any { it.eventTime != null })
+        timed = events.any { it.eventTime != null }
+        this.items = if (timed)
             CountdownEventOrder.sortedForDisplay(events, today, now) else events
         this.today = today
         currentTime = now
         nextTimedBoundary = items.asSequence()
-            .mapNotNull { TimedEventResolver.resolve(it, now) }
-            .filter { it.direction != TimedCountDirection.ELAPSED }
-            .map { it.target.toInstant() }
+            .mapNotNull { event ->
+                val count = TimedEventResolver.resolve(event, now) ?: return@mapNotNull null
+                if (count.direction != TimedCountDirection.ELAPSED) count.target.toInstant()
+                else event.progress.goalDays?.let { count.target.plusHours(it * 24L).toInstant() }
+            }
             .filter { it.isAfter(now.toInstant()) }
             .minOrNull()
         showSectionHeaders = items.asSequence()
@@ -79,7 +83,7 @@ class CountdownEventAdapter(
         notifyDataSetChanged()
     }
 
-    fun hasTimedEvents(): Boolean = items.any { it.eventTime != null }
+    fun hasTimedEvents(): Boolean = timed
 
     /** Only visible clock labels are updated; no list reload, disk writes or widget work. */
     fun tickVisible(list: ListView, now: ZonedDateTime) {
@@ -87,7 +91,7 @@ class CountdownEventAdapter(
         // not just the ticking characters. Reorder once at that boundary,
         // without performing disk I/O or re-sorting every second.
         if (nextTimedBoundary?.let { !now.toInstant().isBefore(it) } == true) {
-            submit(CountdownEventOrder.sortedForDisplay(items, today, now), today, now)
+            submit(items, today, now)
             return
         }
         currentTime = now
@@ -207,7 +211,13 @@ class CountdownEventAdapter(
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
         val goalDate = event.progress.goalDate(event.date)
-        val details = if (goalDate == null) meta else {
+        val timedGoal = event.progress.goalDays?.let { timed?.target?.plusHours(it * 24L) }
+        val details = if (timedGoal != null) {
+            val label = if (currentTime.isBefore(timedGoal)) {
+                context.getString(R.string.progress_target_date, EventTimeText.agendaDateTime(context, timedGoal))
+            } else context.getString(R.string.progress_reached)
+            "$meta\n$label"
+        } else if (goalDate == null) meta else {
             val goalLabel = if (!today.isBefore(goalDate)) context.getString(R.string.progress_reached)
                 else context.getString(R.string.progress_target_date,
                     goalDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))

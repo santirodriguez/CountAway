@@ -72,6 +72,7 @@ internal object TimeWidgetRenderer {
         val theme = WidgetThemeResolver.resolve(context, configuration?.appearance ?: WidgetAppearance.SYSTEM,
             background, customization)
         applyBackground(context, views, theme, background, widthDp, heightDp, cache)
+        views.setInt(R.id.timeWidgetBackground, "setImageAlpha", requested.backgroundAlpha)
         if (customization.countOnly && timed != null && count != null) {
             val target = count.target
             val targetText = accessibleTarget(displayContext, target, snapshot)

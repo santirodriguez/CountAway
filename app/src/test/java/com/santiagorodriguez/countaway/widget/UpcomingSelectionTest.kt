@@ -74,6 +74,34 @@ class UpcomingSelectionTest {
         }
     }
 
+    @Test fun wrappingSpendsOnlySpaceLeftAfterVisibleRowsAndDetails() {
+        for (scale in listOf(1f, 1.3f, 2f)) for (width in listOf(124, 170, 179, 180, 220, 280, 400)) {
+            for (flags in 0..7) {
+                val options = UpcomingOptions(header = flags and 1 != 0, date = flags and 2 != 0,
+                    comfortable = flags and 4 != 0)
+                for (height in listOf(48, 110, 156, 210, 480)) {
+                    val plan = UpcomingLayout.plan(width, height, scale, options)
+                    if (width < 180 * scale) assertFalse(plan.date)
+                    for (count in listOf(0, 1, 2, 3, 8, 12)) {
+                        val visible = minOf(count, plan.capacity)
+                        for (detail in listOf(true, false)) {
+                            val lines = plan.titleLines(height, visible, scale, detail)
+                            if (lines == 2) {
+                                val budget = kotlin.math.ceil((if (detail) 68 else 48) * scale).toInt()
+                                assertTrue(visible > 0 && 12 + plan.headerDp + visible * budget <= height)
+                            } else assertEquals(1, lines)
+                        }
+                    }
+                }
+            }
+        }
+        val narrow = UpcomingLayout.plan(220, 156, 1f)
+        assertEquals(1, narrow.titleLines(156, 3, 1f, false))
+        assertEquals(2, narrow.titleLines(156, 2, 1f, false))
+        assertEquals(1, narrow.titleLines(156, 2, 1f, true))
+        assertTrue(UpcomingLayout.plan(180, 210, 1f, UpcomingOptions(date = true)).date)
+    }
+
     @Test fun oldWidgetsKeepTheirSettingsAndDefaultToCapsules() {
         val original = UpcomingStyle("work", WidgetAppearance.DARK, WidgetBackground.MONOGRAM)
         val legacy = original.encode().split('|').take(4).joinToString("|")

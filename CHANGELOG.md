@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.1
+
+- Reset timed count-ups to the current minute. Goals count 24 hours per day when a time is set and calendar days otherwise. Adding or removing a time preserves reset history.
+- Import older backups as before. Restoring timed progress or timed history requires 1.3.1 or later.
+- Restore the previous Home view when pressing Back after a search with no matches.
+- Refresh Breeze, Ember and Pulse with layered waves, sunlit dunes and aurora ribbons in light and dark modes.
+- Adjust background opacity on individual widgets. Days can also show just the number, without a sign or unit.
+- Combine Home controls into one row on wide, shallow screens and improve the contrast of adjacent months in the calendar.
+- Keep the selected date during search and show when matches are on other days or in other months.
+- Respect the device’s 12/24-hour setting in the agenda, including times in the original time zone.
+- Show the current filter and event counts. New events inherit the active named tag until you remove it.
+- Preserve unconfirmed selections when canceling tag creation and indicate whether Notes is expanded.
+- Allow long Upcoming titles to wrap when space permits, keeping the same number of events.
+- Clarify what an import replaces and which private details are stored in unencrypted backups.
+- Avoid repeated list scans on clock ticks and duplicate sorting at timed event boundaries.
+
 ## 1.3.0
 
 - Switch between the event list and a monthly calendar. Tap the month to jump to another month or year.
