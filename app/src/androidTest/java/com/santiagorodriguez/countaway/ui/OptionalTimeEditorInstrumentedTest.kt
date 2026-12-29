@@ -20,7 +20,6 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.hasFocus
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
@@ -55,8 +54,8 @@ class OptionalTimeEditorInstrumentedTest {
             scenario.onActivity { activity ->
                 assertEquals(View.GONE,
                     activity.findViewById<View>(R.id.removeTimeButton).visibility)
+                activity.findViewById<Button>(R.id.timeButton).performClick()
             }
-            openTimePicker()
             var offeredTime: LocalTime? = null
             var pickerFocusBeforeConfirm = ""
             lateinit var dialogRoot: View
@@ -97,7 +96,9 @@ class OptionalTimeEditorInstrumentedTest {
             repository.save(original() + event)
             ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
                 drain()
-                openTimePicker()
+                scenario.onActivity { activity ->
+                    activity.findViewById<Button>(R.id.timeButton).performClick()
+                }
                 onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, error ->
                     if (error != null) throw error
                     val picker = view as TimePicker
@@ -122,7 +123,9 @@ class OptionalTimeEditorInstrumentedTest {
         repository.save(original() + event)
         ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
             drain()
-            openTimePicker()
+            scenario.onActivity { activity ->
+                activity.findViewById<Button>(R.id.timeButton).performClick()
+            }
             onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).check { view, _ ->
                 val picker = view as TimePicker
                 assertEquals(18, picker.hour)
@@ -150,7 +153,9 @@ class OptionalTimeEditorInstrumentedTest {
         repository.save(original() + event)
         ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
             drain()
-            openTimePicker()
+            scenario.onActivity { activity ->
+                activity.findViewById<Button>(R.id.timeButton).performClick()
+            }
             openNativeTimeFields()
             val hourText = if (android.text.format.DateFormat.is24HourFormat(context)) "21" else "9"
             onView(withId(timeFieldId("input_hour"))).inRoot(isDialog())
@@ -192,7 +197,9 @@ class OptionalTimeEditorInstrumentedTest {
         repository.save(original() + event)
         ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
             drain()
-            openTimePicker()
+            scenario.onActivity { activity ->
+                activity.findViewById<Button>(R.id.timeButton).performClick()
+            }
             openNativeTimeFields()
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
                 .perform(focusMinuteField(), clearText())
@@ -222,7 +229,7 @@ class OptionalTimeEditorInstrumentedTest {
         repository.save(original() + event)
         ActivityScenario.launch<EditorActivity>(intent(event)).use { scenario ->
             drain()
-            openTimePicker()
+            scenario.onActivity { it.findViewById<Button>(R.id.timeButton).performClick() }
             openNativeTimeFields()
             onView(withId(timeFieldId("input_minute"))).inRoot(isDialog())
                 .perform(focusMinuteField(), clearText()).check(matches(withText("")))
@@ -304,11 +311,6 @@ class OptionalTimeEditorInstrumentedTest {
                 assertTimeControlsContained(activity, "timed")
             }
         }
-    }
-
-    private fun openTimePicker() {
-        // Enter touch mode through the editor before the dialog receives its first gesture.
-        onView(withId(R.id.timeButton)).perform(scrollTo(), readyTap("time-open"))
     }
 
     private fun confirmTimeOnce(case: String = "picker"): ViewAction {

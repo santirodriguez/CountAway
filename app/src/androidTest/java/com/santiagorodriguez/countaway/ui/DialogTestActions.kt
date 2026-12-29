@@ -12,7 +12,9 @@ import androidx.test.espresso.ViewAction
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
+import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 
 /** Observe the real window transition, then inject one touchscreen gesture through Espresso. */
 internal fun readyTap(label: String, traceTouch: Boolean = false) = object : ViewAction {
@@ -88,7 +90,33 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             }
             false
         }
-        // Submit DOWN and UP together with one short gesture timeline.
+        // Synchronize each native dialog input with Android's input dispatcher off the UI
+        // thread. A successful batch injection alone does not prove delivery to this window.
+        fun confirmDialog() {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val gesture = FutureTask<Unit> {
+                val start = SystemClock.uptimeMillis()
+                fun send(action: Int) {
+                    val touch = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action,
+                        target.exactCenterX(), target.exactCenterY(), 0)
+                    try {
+                        touch.source = InputDevice.SOURCE_TOUCHSCREEN
+                        check(automation.injectInputEvent(touch, true)) { "Input rejected: $label action=$action" }
+                    } finally {
+                        touch.recycle()
+                    }
+                }
+                send(MotionEvent.ACTION_DOWN)
+                send(MotionEvent.ACTION_UP)
+            }
+            Thread(gesture, "dialog-input").start()
+            val limit = SystemClock.uptimeMillis() + 5000L
+            while (!gesture.isDone && SystemClock.uptimeMillis() < limit) {
+                controller.loopMainThreadForAtLeast(16L)
+            }
+            check(gesture.isDone) { "Input timed out: " + state() }
+            gesture.get()
+        }
         val end = SystemClock.uptimeMillis()
         val start = end - 40L
         fun event(at: Long, action: Int) = MotionEvent.obtain(start, at, action,
@@ -98,7 +126,8 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
         val down = event(start, MotionEvent.ACTION_DOWN)
         val up = event(end, MotionEvent.ACTION_UP)
         try {
-            check(controller.injectMotionEventSequence(listOf(down, up))) { "Injection failed: " + state() }
+            if (label.startsWith("time-confirm")) confirmDialog()
+            else check(controller.injectMotionEventSequence(listOf(down, up))) { "Injection failed: " + state() }
             val deliveryDeadline = SystemClock.uptimeMillis() + 3000L
             while (ups == 0 && cancels == 0 && SystemClock.uptimeMillis() < deliveryDeadline) {
                 controller.loopMainThreadForAtLeast(16L)
