@@ -160,10 +160,15 @@ jobs:
           receipt=search-evidence/instrumentation.txt
           adb shell am instrument -w -e class "$package.ui.SearchBackInstrumentedTest" \
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
+          missing=0
           for state in empty restored archive-month archive-list; do
-            adb exec-out run-as "$package" cat "files/search-$state.png" > "search-evidence/$state.png"
-            file "search-evidence/$state.png" | grep -q "PNG image data"
+            if ! adb exec-out run-as "$package" cat "files/search-$state.png" > "search-evidence/$state.png" ||
+               ! file "search-evidence/$state.png" | grep -q "PNG image data"; then
+              echo "Missing search capture: $state" >&2
+              missing=1
+            fi
           done
+          test "$missing" -eq 0
           grep -Eq '^OK \(6 tests\)$' "$receipt"
           ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt" || exit 1
           SCRIPT
