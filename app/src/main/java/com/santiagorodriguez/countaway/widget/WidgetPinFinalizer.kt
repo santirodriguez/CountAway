@@ -53,7 +53,6 @@ internal object WidgetPinFinalizer {
         )
         if (existing != null) {
             return if (WidgetPinResultPolicy.matchesSnapshot(existing, resolved)) {
-                WidgetDefaultsPreferences(appContext).save(snapshot.style)
                 WidgetPinFinalizeResult.ALREADY_MATCHING
             } else {
                 WidgetPinFinalizeResult.CONFLICT

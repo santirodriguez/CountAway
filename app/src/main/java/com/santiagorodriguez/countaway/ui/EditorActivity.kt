@@ -733,7 +733,7 @@ class EditorActivity : BaseActivity() {
                 if (currentDraft().revision() != session.baselineRevision) {
                     Toast.makeText(this, R.string.org_save_first, Toast.LENGTH_LONG).show()
                 } else if (event.archived) persistEvent(event.copy(archived = false))
-                else AlertDialog.Builder(this).setTitle(R.string.org_archive).setMessage(R.string.org_archive_info)
+                else AlertDialog.Builder(this).setTitle(R.string.org_archive).setMessage(archiveMessage(event))
                     .setNegativeButton(R.string.action_cancel, null)
                     .setPositiveButton(R.string.org_archive) { _, _ -> persistEvent(event.copy(archived = true)) }.show()
             }
@@ -1082,6 +1082,7 @@ class EditorActivity : BaseActivity() {
             ReminderSelectionEffect.SHOW_SCHEDULE_UNAVAILABLE ->
                 Toast.makeText(this, R.string.reminder_schedule_unavailable, Toast.LENGTH_LONG).show()
             ReminderSelectionEffect.CHECK_NOTIFICATIONS -> {
+                if (existingEvent?.archived == true) return
                 if (!ArrivalNotificationScheduler.hasNotificationPermission(this)) requestNotificationPermission()
                 else warnIfNotificationsBlocked(today)
             }
@@ -1096,6 +1097,7 @@ class EditorActivity : BaseActivity() {
         }
 
     private fun warnIfNotificationsBlocked(today: LocalDate) {
+        if (existingEvent?.archived == true) return
         if (selectedCountMode == CountMode.COUNT_UP || selectedReminder == ReminderOption.OFF ||
             !ArrivalNotificationPolicy.isSchedulePossible(selectedDate, selectedReminder, selectedRepeatRule, today) ||
             !ArrivalNotificationScheduler.hasNotificationPermission(this) ||
@@ -1379,7 +1381,9 @@ class EditorActivity : BaseActivity() {
         }
         val time = selectedTime
         val zone = selectedTimeZone
-        if (selectedReminder != ReminderOption.OFF && time != null && zone != null) {
+        if (existingEvent?.archived == true && selectedReminder != ReminderOption.OFF) {
+            lines += getString(R.string.org_reminder_paused)
+        } else if (selectedReminder != ReminderOption.OFF && time != null && zone != null) {
             // A draft does not know delivery history, catch-up or retry state.
             // Describe the configured reminder rather than promising a pending delivery.
             lines += getString(R.string.schedule_reminder_rule_timed,

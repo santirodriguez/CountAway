@@ -44,6 +44,7 @@ internal class HomeCalendar(
         private set
     private var querying = false
     private var emptyScope = R.string.month_empty
+    var archiveSearch: Pair<String, () -> Unit>? = null
     private var openList: (() -> Unit)? = null
     private var events = emptyList<CountdownEvent>()
     private var month: YearMonth? = null
@@ -101,6 +102,10 @@ internal class HomeCalendar(
             pendingPosition = 0
             pendingTop = 0
         }
+    }
+
+    fun focusArchiveSearch() {
+        header.findViewWithTag<View>("calendar-archive-search")?.requestFocus()
     }
 
     private fun select(next: LocalDate) {
@@ -309,6 +314,16 @@ internal class HomeCalendar(
             feedback.cell(context.getString(message), 14f).apply {
                 setTextColor(color(R.color.secondary_text))
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            if (querying && events.isEmpty()) archiveSearch?.let { (label, open) ->
+                line().cell(label, 14f).apply {
+                    tag = "calendar-archive-search"
+                    minHeight = dp(48)
+                    setTextColor(color(R.color.accent_text))
+                    setTypeface(null, Typeface.BOLD)
+                    isFocusable = true
+                    setOnClickListener { open() }
+                }
             }
             if (querying && events.isNotEmpty()) {
                 feedback.cell(context.getString(R.string.month_list), 14f, 80).apply {

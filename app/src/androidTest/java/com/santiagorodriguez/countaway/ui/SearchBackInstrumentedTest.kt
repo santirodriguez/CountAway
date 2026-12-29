@@ -137,6 +137,51 @@ class SearchBackInstrumentedTest {
         }
     }
 
+    @Test fun archivedMatchesRequireOptInAndBackRestoresTheOriginalSearch() {
+        repository.save(listOf(events.first(), events.last().copy(archived = true, note = "private")))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            drain()
+            for (month in listOf(false, true)) {
+                fun action(activity: MainActivity): View? = if (month) {
+                    activity.findViewById<ListView>(R.id.monthAgenda).findViewWithTag("calendar-archive-search")
+                } else activity.findViewById(R.id.searchArchived)
+                scenario.onActivity {
+                    if (month) it.findViewById<View>(R.id.viewCalendar).performClick()
+                    it.findViewById<View>(R.id.homeSearchButton).performClick()
+                    val input = it.findViewById<EditText>(R.id.homeSearchInput)
+                    input.setText("private")
+                    assertFalse(action(it)?.isShown == true)
+                    input.setText("Exam")
+                }
+                Espresso.closeSoftKeyboard()
+                await(scenario, "archived match") {
+                    val button = action(it) as? TextView
+                    button != null && button.isShown && button.isLaidOut &&
+                        button.text.toString() == it.getString(R.string.org_search_archived, 1) && !it.imeVisible()
+                }
+                capture(scenario, if (month) "archive-month" else "archive-list")
+                scenario.onActivity { assertTrue(action(it)!!.performClick()) }
+                scenario.recreate()
+                await(scenario, "archive after recreation") {
+                    val list = it.findViewById<ListView>(R.id.countdownList)
+                    it.hasWindowFocus() && list.isShown && list.count == 1 &&
+                        (list.getItemAtPosition(0) as CountdownEvent).archived
+                }
+                scenario.onActivity { it.findViewById<EditText>(R.id.homeSearchInput).setText("changed") }
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                await(scenario, "original query and view") {
+                    it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "Exam" &&
+                        action(it)?.isShown == true
+                }
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                await(scenario, "original home") {
+                    it.findViewById<View>(R.id.homeSearchButton).isShown &&
+                        it.findViewById<View>(if (month) R.id.monthAgenda else R.id.countdownList).isShown
+                }
+            }
+        }
+    }
+
     @Test fun backRestoresSelectedCalendarDay() {
         val today = LocalDate.now()
         val selected = today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1)

@@ -1,7 +1,7 @@
 <resources>
     <string name="backup_import_conflict">プレビュー後にデータが変更されました。バックアップを選び直して確認してください。</string>
     <string name="org_filters">絞り込み</string>
-    <string name="org_all">すべてのイベント</string>
+    <string name="org_all">未アーカイブのイベント</string>
     <string name="org_untagged">タグなし</string>
     <string name="org_tags">タグ</string>
     <string name="org_create">新しいタグ</string>
@@ -24,7 +24,13 @@
     <string name="org_archive">アーカイブする</string>
     <string name="org_archived">アーカイブ済み</string>
     <string name="org_restore">元に戻す</string>
-    <string name="org_archive_info">通知は一時停止します。このイベントに直接リンクしたウィジェットは引き続き表示されます。</string>
+    <string name="org_archive_info">「絞り込み」→「アーカイブ済み」で確認できます。このイベントに直接リンクしたウィジェットは引き続き表示されます。</string>
+    <string name="org_archive_pause">通知は一時停止します。</string>
+    <string name="org_reminder_paused">アーカイブ中は通知が一時停止されます。</string>
+    <string name="org_search_archived">アーカイブ済みを検索（%1$d件）</string>
+    <string name="org_archive_empty">アーカイブ済みのイベントはありません</string>
+    <string name="org_archive_help">イベントの ⋮ メニューから「アーカイブする」を選びます。</string>
+    <string name="org_all_archived">すべてのイベントがアーカイブ済みです</string>
     <string name="org_empty">イベントはありません</string>
     <string name="org_saved">アーカイブ済み：%1$s</string>
     <string name="org_save_first">先に変更を保存してください。</string>

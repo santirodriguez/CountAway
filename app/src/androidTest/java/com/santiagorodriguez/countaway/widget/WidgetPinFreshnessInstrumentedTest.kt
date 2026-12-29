@@ -90,6 +90,30 @@ class WidgetPinFreshnessInstrumentedTest {
             repository.save(original)
         }
     }
+    @Test fun archivingWhileEditingTimeClosesSetupBeforeDaysCanBePinned() {
+        val original = (repository.loadResult() as CountdownLoadResult.Success).events
+        val event = CountdownEvent(UUID.randomUUID().toString(), "Archived during setup",
+            LocalDate.now().plusDays(1), EventType.EVENT, createdAt = Instant.EPOCH)
+        try {
+            repository.save(original + event)
+            ActivityScenario.launch<WidgetPinSetupActivity>(Intent(context, WidgetPinSetupActivity::class.java)
+                .putExtra(WidgetPinSetupActivity.EXTRA_EVENT_ID, event.id)).use { scenario ->
+                drain()
+                scenario.onActivity {
+                    it.findViewById<android.widget.RadioButton>(R.id.widgetPinSetupCounter).performClick()
+                    assertFalse(it.findViewById<Button>(R.id.widgetPinSetupAddButton).isEnabled)
+                }
+                scenario.moveToState(Lifecycle.State.CREATED)
+                repository.save(original + event.copy(archived = true))
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                drain()
+                assertEquals(Lifecycle.State.DESTROYED, scenario.state)
+            }
+        } finally {
+            repository.save(original)
+        }
+    }
+
     @Test fun timeSelectionSurvivesRecreationAndTracksSavedEventTime() {
         val original = (repository.loadResult() as CountdownLoadResult.Success).events
         val event = CountdownEvent(UUID.randomUUID().toString(), "Home widget choice",

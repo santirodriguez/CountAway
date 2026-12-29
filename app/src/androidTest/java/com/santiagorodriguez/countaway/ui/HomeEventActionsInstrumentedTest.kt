@@ -223,6 +223,25 @@ class HomeEventActionsInstrumentedTest {
         }
     }
 
+    @Test fun archivedEditorDescribesPausedRemindersWithoutChangingTheRule() = isolated {
+        val event = fixture().copy(archived = true, reminder = ReminderOption.ONE_DAY, repeatRule = RepeatRule.MONTHLY)
+        for (item in listOf(event, event.copy(eventTime = LocalTime.NOON, eventZone = ZoneId.of("UTC")),
+                event.copy(reminder = ReminderOption.OFF), event.copy(archived = false))) {
+            repository.save(listOf(item))
+            val intent = Intent(context, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, item.id)
+            ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
+                drain()
+                scenario.onActivity {
+                    val summary = it.findViewById<TextView>(R.id.editorScheduleSummary).text.toString()
+                    val enabled = item.reminder != ReminderOption.OFF
+                    assertEquals(item.archived && enabled, summary.contains(it.getString(R.string.org_reminder_paused)))
+                    assertEquals(enabled, it.archiveMessage(item).contains(it.getString(R.string.org_archive_pause)))
+                }
+            }
+            assertEquals(listOf(item), events())
+        }
+    }
+
     @Test fun archiveCanBeUndoneAfterRotationOrRestoredFromTheArchive() = isolated {
         val source = fixture().copy(note = "Private note")
         repository.save(listOf(source))

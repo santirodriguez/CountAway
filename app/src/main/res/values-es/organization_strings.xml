@@ -1,7 +1,7 @@
 <resources>
     <string name="backup_import_conflict">Los datos cambiaron desde la vista previa. Volvé a elegir la copia para revisarla.</string>
     <string name="org_filters">Filtros</string>
-    <string name="org_all">Todos los eventos</string>
+    <string name="org_all">Eventos activos</string>
     <string name="org_untagged">Sin etiquetas</string>
     <string name="org_tags">Etiquetas</string>
     <string name="org_create">Nueva etiqueta</string>
@@ -26,7 +26,13 @@
     <string name="org_archive">Archivar</string>
     <string name="org_archived">Archivados</string>
     <string name="org_restore">Restaurar</string>
-    <string name="org_archive_info">Los recordatorios se pausan. Los widgets vinculados directamente a este evento siguen visibles.</string>
+    <string name="org_archive_info">Lo vas a encontrar en Filtros → Archivados. Los widgets vinculados directamente a este evento seguirán visibles.</string>
+    <string name="org_archive_pause">Los recordatorios se pausarán.</string>
+    <string name="org_reminder_paused">Los recordatorios están en pausa mientras el evento esté archivado.</string>
+    <string name="org_search_archived">Buscar en Archivados (%1$d)</string>
+    <string name="org_archive_empty">No hay eventos archivados</string>
+    <string name="org_archive_help">Abrí el menú ⋮ de un evento y elegí Archivar.</string>
+    <string name="org_all_archived">Todos tus eventos están archivados</string>
     <string name="org_empty">No hay eventos acá</string>
     <string name="org_saved">Archivado: %1$s</string>
     <string name="org_save_first">Guardá los cambios antes de continuar.</string>

@@ -56,6 +56,11 @@ class WidgetPinFinalizerInstrumentedTest {
                 )
                 assertEquals(style.copy(customization = WidgetCustomization.DEFAULT), defaultsPreferences.get())
 
+                val newer = WidgetStyleSelection(WidgetAppearance.LIGHT, WidgetBackground.CLASSIC)
+                defaultsPreferences.save(newer)
+                assertEquals(WidgetPinFinalizeResult.ALREADY_MATCHING, WidgetPinFinalizer.finalize(context, appWidgetId, snapshot))
+                assertEquals(newer, defaultsPreferences.get())
+
                 val edited = style.customization.copy(showIcon = false)
                 widgetPreferences.save(appWidgetId, event.id, style.appearance, style.background,
                     WidgetEventSelection.FIXED, customization = edited)

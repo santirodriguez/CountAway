@@ -68,6 +68,7 @@ class MainActivity : BaseActivity() {
     private var document = com.santiagorodriguez.countaway.model.CountdownDocument(emptyList())
     private var filterId: String? = null
     private var archive = false
+    private var archiveReturnQuery: String? = null
     private lateinit var calendar: HomeCalendar
     private var monthly = false
     private var listReturn: HomeListAnchor? = null
@@ -268,6 +269,7 @@ class MainActivity : BaseActivity() {
         }
         filterId = savedInstanceState?.getString("filter_id")
         archive = savedInstanceState?.getBoolean("archive") == true
+        archiveReturnQuery = savedInstanceState?.getString("archive_return_query")
         filterButton = findViewById(R.id.homeFilter)
         scope = findViewById(R.id.homeScope)
         adapter.onSectionsChanged = ::refreshScopeTitle
@@ -328,6 +330,7 @@ class MainActivity : BaseActivity() {
         }
         outState.putString("filter_id", filterId)
         outState.putBoolean("archive", archive)
+        outState.putString("archive_return_query", archiveReturnQuery)
         outState.putBoolean(STATE_SEARCH_OPEN, searching)
         if (searching) outState.putString(STATE_SEARCH_QUERY, searchInput.text.toString())
         homeAnchor?.let {
@@ -480,7 +483,38 @@ class MainActivity : BaseActivity() {
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(searchInput.windowToken, 0)
     }
 
+    private fun openArchivedSearch() {
+        hideSearchKeyboard()
+        searchInput.clearFocus()
+        archiveReturnQuery = searchInput.text.toString()
+        archive = true
+        listReturn = null
+        showSearchState()
+        showHomeResults()
+        countdownList.setSelectionFromTop(0, 0)
+        scope.requestFocus()
+    }
+
+    private fun returnFromArchivedSearch() {
+        val query = archiveReturnQuery ?: return
+        hideSearchKeyboard()
+        searchInput.clearFocus()
+        archiveReturnQuery = null
+        archive = false
+        listReturn = null
+        searchTokens = HomeEventSearch.tokens(query)
+        searchInput.setText(query)
+        searchInput.setSelection(query.length)
+        showSearchState()
+        showHomeResults()
+        if (monthly) calendar.focusArchiveSearch() else findViewById<View>(R.id.searchArchived).requestFocus()
+    }
+
     private fun closeSearch() {
+        if (archiveReturnQuery != null) {
+            archive = false
+            archiveReturnQuery = null
+        }
         hideSearchKeyboard()
         searchInput.clearFocus()
         searching = false
@@ -514,6 +548,7 @@ class MainActivity : BaseActivity() {
     // Dispatch by the current screen, even if a newer device delivers legacy Back.
     private fun handleHomeBack(): Boolean {
         when {
+            archiveReturnQuery != null -> returnFromArchivedSearch()
             searching -> closeSearch()
             archive -> selectScope(null, false)
             else -> return false
@@ -615,13 +650,26 @@ class MainActivity : BaseActivity() {
             0, 0, if (label != null) R.drawable.ic_home_search_clear else 0, 0,
         )
         scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
-        scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
+        scope.setOnClickListener {
+            if (archiveReturnQuery != null) returnFromArchivedSearch()
+            else selectScope(null, label == null && onlyArchived)
+        }
         val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
         val actionVisibility = if (archive) View.GONE else View.VISIBLE
         addCountdownButton.visibility = actionVisibility
         findViewById<View>(R.id.homeWidgets).visibility = actionVisibility
         findViewById<View>(R.id.homeWidgetsDivider).visibility = actionVisibility
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
+        val archivedCount = if (noMatches && !archive && filterId == null) {
+            HomeEventSearch.filter(events, searchTokens, names, archive = true).size
+        } else 0
+        val shortcut = if (archivedCount > 0) getString(R.string.org_search_archived, archivedCount) else null
+        calendar.archiveSearch = shortcut?.let { it to ::openArchivedSearch }
+        findViewById<Button>(R.id.searchArchived).apply {
+            visibility = if (!monthly && shortcut != null) View.VISIBLE else View.GONE
+            text = shortcut
+            setOnClickListener { openArchivedSearch() }
+        }
         updateSearchBack(noMatches)
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
@@ -630,8 +678,13 @@ class MainActivity : BaseActivity() {
         emptyTitle.setText(if (noMatches) R.string.home_search_empty else R.string.empty_title)
         emptyDescription.setText(R.string.empty_description)
         if (visible.isEmpty() && !noMatches && (label != null || onlyArchived)) {
-            emptyTitle.setText(R.string.org_empty)
-            emptyDescription.visibility = View.GONE
+            emptyTitle.setText(when {
+                archive -> R.string.org_archive_empty
+                label == null -> R.string.org_all_archived
+                else -> R.string.org_empty
+            })
+            emptyDescription.visibility = if (archive) View.VISIBLE else View.GONE
+            if (archive) emptyDescription.setText(R.string.org_archive_help)
             emptyStateIcon.visibility = View.GONE
         }
         renderViewMode(true)
@@ -639,7 +692,8 @@ class MainActivity : BaseActivity() {
         if (monthly && !archive) {
             clockHandler.removeCallbacks(clockTick)
             calendar.show(visible, today, searching && searchTokens.isNotEmpty(), when {
-                label != null || onlyArchived -> R.string.org_empty
+                label != null -> R.string.org_empty
+                onlyArchived -> R.string.org_all_archived
                 events.isEmpty() -> R.string.empty_title
                 else -> R.string.month_empty
             }, ::showFilteredList)
@@ -704,6 +758,7 @@ class MainActivity : BaseActivity() {
                 filterButton.isEnabled = false
                 scope.visibility = View.GONE
                 findViewById<View>(R.id.homeScopeRow).visibility = View.GONE
+                findViewById<View>(R.id.searchArchived).visibility = View.GONE
                 homeEvents = null
                 homeDate = null
                 emptyDescription.visibility = View.VISIBLE
