@@ -133,6 +133,25 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      - name: Prepare the API 33 backup upgrade from the published source
+        if: github.ref == 'refs/heads/release/1.3.2'
+        run: |
+          set -euo pipefail
+          baseline=5aeabb9f82be91d2aa345c3b54d53be3a4ffba93
+          previous="$RUNNER_TEMP/countaway-backup-predecessor"
+          git fetch --no-tags origin "$baseline"
+          git worktree add --detach "$previous" "$baseline"
+          mkdir backup-upgrade-evidence
+          git rev-parse HEAD > backup-upgrade-evidence/source-sha.txt
+          git -C "$previous" rev-parse HEAD > backup-upgrade-evidence/predecessor-sha.txt
+          test "$(cat backup-upgrade-evidence/predecessor-sha.txt)" = "$baseline"
+          for root in "$previous" .; do
+            cp scripts/BackupUpgradeInstrumentedTest.kt "$root/app/src/androidTest/java/"
+          done
+          mkdir -p "$previous/app/src/androidTest/assets"
+          python3 -B scripts/upgrade-v124-fixture.py generate "$previous/app/src/androidTest/assets/upgrade-11.json" --schema 11
+          cd "$previous"
+          ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Build search regression tests
         run: |
           set -euo pipefail
@@ -144,6 +163,9 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           package=com.santiagorodriguez.countaway
+          if [[ "$GITHUB_REF" == refs/heads/release/1.3.2 ]]; then
+            bash scripts/check-backup-upgrade.sh
+          fi
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell settings put secure show_ime_with_hard_keyboard 1
@@ -182,6 +204,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash .search-back.sh
+      - name: Upload API 33 debug upgrade evidence
+        if: always() && github.ref == 'refs/heads/release/1.3.2'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CountAway-backup-upgrade-api33-${{ github.sha }}
+          path: backup-upgrade-evidence/
+          if-no-files-found: error
       - name: Upload search evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -620,6 +649,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "$GITHUB_SHA" > preview/source-sha.txt
           (cd preview && sha256sum *.apk > SHA256SUMS)
+      - name: Record independent unsigned rebuild for branch review
+        if: github.ref == 'refs/heads/release/1.3.2'
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease --no-build-cache --stacktrace
+          sha256sum app/build/outputs/apk/release/app-release-unsigned.apk > preview/unsigned-rebuild.txt
       - name: Upload isolated preview
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -697,6 +732,16 @@ jobs:
 
       - name: Validate
         run: ./gradlew test lint assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease --stacktrace
+
+      - name: Record release payload for comparison
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          sha256sum "$apk" > ci-evidence/unsigned-apk.txt
+          stat -c%s "$apk" > ci-evidence/unsigned-apk-bytes.txt
+          "$tools/aapt2" dump permissions "$apk" > ci-evidence/apk-permissions.txt
+          test -s app/build/outputs/mapping/release/mapping.txt
 
       - name: Validate Play-readiness bundle
         run: |
