@@ -1,0 +1,3 @@
+A Filtres, just a sobre de les etiquetes, ara veus quants esdeveniments tens actius i quants en tens d’arxivats.
+
+Si cerques per títol o etiqueta entre tots els esdeveniments actius i només hi ha coincidències a Arxivats, toca «Cerca a Arxivats» per veure-les. Prem Enrere per tornar a la cerca inicial.

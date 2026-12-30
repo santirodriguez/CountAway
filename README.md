@@ -70,7 +70,8 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event. Long titles can wrap to a second line when space allows.
 - **List and calendar:** search by event name or tag in either view. Calendar search keeps your selected day. Switch to the list to see matches on other dates. Tap the month heading to jump to a different month or year.
 - **Tags and notes:** group events with custom colors. Create an event while filtering by a named tag to start with that tag selected. You can remove it before saving. Tap Notes to expand or collapse private notes.
-- **Archive:** put events away without deleting them. This pauses reminders and removes them from Next countdown and Upcoming. Widgets linked directly to those events keep working.
+- **Archive:** open an event’s ⋮ menu and choose **Archive**. Reminders pause and the event disappears from Next countdown and Upcoming. Widgets linked directly to it keep working. Archiving a count-up doesn’t stop the clock.
+- **Find an archived event:** open **Filters → Archived** and choose **Restore** from the event’s menu to bring it back. If a search across all active events finds only archived matches, tap **Search archived** to see them. Back returns to your original search.
 - **Three appearance modes:** System, Light, and Dark for both the app and widgets.
 - **Useful reminders:** optional local notifications for count-down events.
 - **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
@@ -104,7 +105,7 @@ Automatic backups aim to keep seven distinct verified copies. If the storage pro
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Upcoming widget setup with a compact preview" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway About screen with version information and local backups" height="265" /></a></td>
 <td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Monthly calendar in light mode with two events on the selected day" height="265" /></a></td>
-<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Upcoming and four single-event widgets on an Android home screen" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Upcoming and four single-event widgets, including a number-only countdown, on an Android home screen" height="265" /></a></td>
 </tr>
 <tr>
 <td align="center"><strong>Home</strong></td>

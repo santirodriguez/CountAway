@@ -1,0 +1,3 @@
+Open Filters to see how many events are active and how many are archived, right above your tags.
+
+Search all active events by title or tag. If only archived events match, tap Search archived to see them. Press Back to return to your original search.

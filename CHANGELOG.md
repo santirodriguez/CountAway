@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2
+
+- See active and archived event counts at the top of Filters, even with a long list of tags.
+- Search the archive from the list or calendar when a search across all active events finds only archived matches. Back returns to the original search.
+- Find instructions in an empty archive and a shortcut to archived events when everything is archived.
+- Stop widget setup if the selected event was archived while the setup screen was open.
+- Prevent a duplicate widget confirmation from overwriting a newer style choice.
+
 ## 1.3.1
 
 - Reset timed count-ups to the current minute. Goals count 24 hours per day when a time is set and calendar days otherwise. Adding or removing a time preserves reset history.
