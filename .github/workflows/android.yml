@@ -223,7 +223,8 @@ jobs:
     name: Android contracts (API ${{ matrix.api }})
     needs: [render-evidence-preflight, time-picker-preflight]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # API 36 also runs reboot, reinstall and five localized launcher sessions.
+    timeout-minutes: ${{ matrix.api == 36 && 40 || 30 }}
     env:
       CAPTURE_STORE_SCREENSHOTS: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_store_screenshots && 'true' || 'false' }}
     strategy:
@@ -246,6 +247,9 @@ jobs:
             base=$(git hash-object -w -t tree /dev/null)
           fi
           changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml \
+            app/src/androidTest/AndroidManifest.xml \
+            app/src/androidTest/assets/sled.webp \
+            app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReviewWallpaperReceiver.java \
             app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt \
             app/src/androidTest/java/com/santiagorodriguez/countaway/widget/WidgetUpgradeInstrumentedTest.kt)
           if [ -n "$changed" ]; then
