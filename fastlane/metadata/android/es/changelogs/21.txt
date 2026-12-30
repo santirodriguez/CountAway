@@ -1,3 +1,3 @@
-En Filtros, arriba de las etiquetas, ahora ves cuántos eventos tenés activos y cuántos archivados.
+En Filtros ahora ves cuántos eventos tenés activos y cuántos archivados.
 
-Si buscás por título o etiqueta entre todos los eventos activos y solo hay coincidencias en Archivados, tocá «Buscar en Archivados» para verlas. Con Atrás volvés a la búsqueda original.
+Si tu búsqueda solo encuentra eventos archivados, podés verlos sin volver a escribir nada. Con Atrás volvés a la búsqueda original.

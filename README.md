@@ -58,26 +58,21 @@ CountAway skips all that. It counts the days and leaves you alone.
 
 ## Highlights
 
-- **Count both ways:** count down to future dates or count up from a start date.
-- **Start fresh when needed:** open the event menu on Home and choose **Reset to today** for a date-only count-up that started on a different day or **Reset to now** for a timed one. After confirming, use **Undo** to restore the previous start and history.
-- **Optional event times:** show live hours, minutes, and seconds; event clock labels follow your device's 12/24-hour setting.
-- **Single-event widgets:** Days (1×1), Days + hours, Only hours, and Full counter. The three timed formats start at 2×1 on compatible launchers.
+- **Count both ways:** count down to future dates or count up from a start date. Add a time to see live hours, minutes and seconds.
+- **Start fresh when needed:** choose **Reset to today** for a date-only count-up or **Reset to now** for a timed one. Use **Undo** to restore the previous start and history.
+- **Single-event widgets:** choose Days (1×1), Days + hours, Only hours or Full counter. Timed formats start at 2×1 on compatible launchers. Choose **Next countdown** to follow the nearest upcoming event.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
-- **Flexible recurrence:** weekly, monthly, or yearly count-down events.
-- **Widget appearance:** choose a background preset or a solid color, set the count, name, and icon colors independently, or hide the name and icon to keep the counter with its unit.
-- **Background opacity:** adjust each widget from 0% to 100%, including Upcoming. Text and icons stay opaque. Check the contrast on your wallpaper.
+- **Recurrence and reminders:** repeat countdowns weekly, monthly or yearly and set optional local reminders.
+- **Widget appearance:** choose a preset or solid color and adjust background opacity without fading the text. Customize the count, name and icon colors separately, or hide the name and icon.
 - **Numbers only:** in Days, show a centered number without the sign, unit, name or icon. Turn it off to restore the previous name and icon settings.
-- **Upcoming:** see several countdowns in one resizable widget. Start with compact Capsules or switch to Agenda or Essential. Filter by tag, show dates, or tap a row to open the event. Long titles can wrap to a second line when space allows.
-- **List and calendar:** search by event name or tag in either view. Calendar search keeps your selected day. Switch to the list to see matches on other dates. Tap the month heading to jump to a different month or year.
+- **Upcoming:** see several countdowns in one resizable widget. Choose Capsules, Agenda or Essential, filter by tag, show dates or tap a row to open the event.
+- **List and calendar:** search by event name or tag in either view. Calendar search keeps your selected day. Switch to the list to see matches on other dates.
 - **Tags and notes:** group events with custom colors. Create an event while filtering by a named tag to start with that tag selected. You can remove it before saving. Tap Notes to expand or collapse private notes.
-- **Archive:** open an event’s ⋮ menu and choose **Archive**. Reminders pause and the event disappears from Next countdown and Upcoming. Widgets linked directly to it keep working. Archiving a count-up doesn’t stop the clock.
-- **Find an archived event:** open **Filters → Archived** and choose **Restore** from the event’s menu to bring it back. If a search across all active events finds only archived matches, tap **Search archived** to see them. Back returns to your original search.
-- **Three appearance modes:** System, Light, and Dark for both the app and widgets.
-- **Useful reminders:** optional local notifications for count-down events.
-- **Smart widgets:** fixed widgets support both directions; **Next countdown** follows the nearest upcoming count-down event.
-- **Share without the screenshot ritual:** Send a Ridge-style PNG card, or full text for exceptionally long titles.
+- **Archive:** choose **Archive** from an event’s ⋮ menu to pause reminders and hide it from Next countdown and Upcoming. Linked widgets keep working and count-ups keep counting. Restore events in **Filters → Archived**. If only archived events match your search, tap **Search archived** to see them.
+- **Share without the screenshot ritual:** send a Ridge-style PNG card, or full text for exceptionally long titles.
 - **Backup and restore:** import/export JSON manually, or opt in to verified automatic event backups. On Android 10+, copies default to Downloads/CountAway; you can choose another folder. JSON copies are unencrypted. Import replaces all events, notes, goals, reset history and tags, including archived events and unused tags.
 - **Progress:** set a goal in days and turn on **Record future resets** when creating or editing a count-up. Open **Progress** from the event menu to review the last 12 recorded intervals.
+- **And more:** automatic 12/24-hour formatting, System, Light and Dark modes for the app and widgets, and a shortcut to jump to any month or year.
 - **Languages:** English, Español, Català, 简体中文, and 日本語.
 
 The project website is also available in [English](https://countaway.cajapersonal.org/?lang=en), [Español](https://countaway.cajapersonal.org/es/), [Català](https://countaway.cajapersonal.org/ca/), [简体中文](https://countaway.cajapersonal.org/zh-hans/), and [日本語](https://countaway.cajapersonal.org/ja/). The [privacy policy](https://countaway.cajapersonal.org/privacy/) covers all five languages.

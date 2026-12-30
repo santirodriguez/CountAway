@@ -106,7 +106,15 @@ class WidgetPinFreshnessInstrumentedTest {
                 }
                 scenario.moveToState(Lifecycle.State.CREATED)
                 repository.save(original + event.copy(archived = true))
-                scenario.moveToState(Lifecycle.State.RESUMED)
+                // The archive reload can finish the activity before ActivityScenario
+                // observes RESUMED. Hold that read until the transition is observable.
+                val resumeComplete = CountDownLatch(1)
+                CountdownIo.execute { resumeComplete.await(15, TimeUnit.SECONDS) }
+                try {
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                } finally {
+                    resumeComplete.countDown()
+                }
                 // An idle IO queue does not mean Android has finished the window transition.
                 // Observe destruction before use{} closes the scenario on our behalf.
                 val deadline = SystemClock.uptimeMillis() + 5_000L
