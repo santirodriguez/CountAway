@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import android.view.View
 import android.view.WindowInsets
 import android.widget.EditText
@@ -73,16 +74,17 @@ class SearchBackInstrumentedTest {
                 if (cycle == 10) {
                     Espresso.onView(withId(R.id.homeSearchClose)).perform(click())
                 } else {
-                    if (cycle == 0 && Build.VERSION.SDK_INT == 33) {
-                        await(scenario, "visible search keyboard") { it.imeVisible() }
-                    }
-                    val keyboard = imeVisible(scenario)
+                    // Establish the intended state before Back, even across recreation.
+                    val keyboard = cycle % 2 == 0
+                    if (cycle == 4) Espresso.onView(withId(R.id.homeSearchInput)).perform(click())
+                    awaitKeyboard(scenario, keyboard, "cycle $cycle")
                     instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                     if (keyboard) {
                         await(scenario, "keyboard dismissed without losing the query") {
                             !it.imeVisible() && it.findViewById<View>(R.id.homeSearchRow).isShown &&
                                 it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "zzz_none"
                         }
+                        awaitKeyboard(scenario, false, "after first Back, cycle $cycle")
                         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                     }
                 }
@@ -143,6 +145,7 @@ class SearchBackInstrumentedTest {
                 field.perform(replaceText("private"))
                 scenario.onActivity { assertFalse(it.findViewById<View>(R.id.searchArchived).isShown) }
                 field.perform(replaceText("ola"))
+                awaitKeyboard(scenario, true, "archive shortcut")
                 await(scenario, "archive action entirely above the keyboard") {
                     val button = it.findViewById<TextView>(R.id.searchArchived)
                     val visible = android.graphics.Rect()
@@ -154,7 +157,7 @@ class SearchBackInstrumentedTest {
                         button.getGlobalVisibleRect(visible) && visible.height() == button.height &&
                         visible.width() == button.width && xy[1] + button.height <= frame.bottom &&
                         button.text.toString() == it.getString(R.string.org_search_archived, 1) &&
-                        (Build.VERSION.SDK_INT != 33 || it.imeVisible())
+                        it.imeVisible()
                 }
                 capture(scenario, if (month) "archive-month" else "archive-list")
                 Espresso.onView(withId(R.id.searchArchived)).perform(click())
@@ -173,7 +176,7 @@ class SearchBackInstrumentedTest {
                         (list.getItemAtPosition(0) as CountdownEvent).archived
                 }
                 scenario.onActivity { it.findViewById<EditText>(R.id.homeSearchInput).setText("changed") }
-                Espresso.closeSoftKeyboard()
+                hideKeyboardForSetup(scenario)
                 if (month) Espresso.onView(withId(R.id.homeSearchClose)).perform(click())
                 else instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 await(scenario, "original query and view") {
@@ -246,7 +249,7 @@ class SearchBackInstrumentedTest {
                     it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "zzz_none" &&
                     it.findViewById<View>(R.id.emptyTitle).isShown
             }
-            Espresso.closeSoftKeyboard()
+            hideKeyboardForSetup(scenario)
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "original row") {
                 val list = it.findViewById<ListView>(R.id.countdownList)
@@ -265,9 +268,26 @@ class SearchBackInstrumentedTest {
                 input.getGlobalVisibleRect(android.graphics.Rect())
         }
         Espresso.onView(withId(R.id.homeSearchInput)).perform(replaceText("zzz_none"))
-        if (hideKeyboard) {
-            Espresso.closeSoftKeyboard()
-            await(scenario, "keyboard closed") { !it.imeVisible() }
+        awaitKeyboard(scenario, true, "opened search")
+        if (hideKeyboard) hideKeyboardForSetup(scenario)
+    }
+
+    private fun hideKeyboardForSetup(scenario: ActivityScenario<MainActivity>) {
+        // Use the search action, not Espresso's asynchronous IME result receiver.
+        scenario.onActivity {
+            it.findViewById<EditText>(R.id.homeSearchInput).onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+        }
+        awaitKeyboard(scenario, false, "search action")
+    }
+
+    private fun awaitKeyboard(scenario: ActivityScenario<MainActivity>, visible: Boolean, phase: String) {
+        await(scenario, "$phase: keyboard visible=$visible") {
+            it.hasWindowFocus() && it.imeVisible() == visible
+        }
+        instrumentation.uiAutomation.waitForIdle(250L, 5_000L)
+        instrumentation.waitForIdleSync()
+        scenario.onActivity {
+            assertEquals("$phase: keyboard changed while settling", visible, it.imeVisible())
         }
     }
 
@@ -281,12 +301,6 @@ class SearchBackInstrumentedTest {
         // With adjustResize the decor itself may already be shorter than the display.
         val height = if (isInMultiWindowMode) root.height else resources.displayMetrics.heightPixels
         return height - frame.bottom > height / 5
-    }
-
-    private fun imeVisible(scenario: ActivityScenario<MainActivity>): Boolean {
-        var visible = false
-        scenario.onActivity { visible = it.imeVisible() }
-        return visible
     }
 
     private fun capture(scenario: ActivityScenario<MainActivity>, name: String) {
