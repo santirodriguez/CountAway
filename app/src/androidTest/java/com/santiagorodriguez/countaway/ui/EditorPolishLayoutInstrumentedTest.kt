@@ -13,7 +13,9 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
+import android.view.ContextThemeWrapper
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Switch
@@ -56,6 +58,50 @@ import kotlin.math.roundToInt
 class EditorPolishLayoutInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    @Test fun editorProgressHeadingStaysInsideItsRowWithAndWithoutTime() = instrumentation.runOnMainSync {
+        for (language in listOf("en", "es", "ca", "zh-Hans", "ja")) {
+            for (scale in listOf(1f, 1.3f, 2f)) {
+                val config = Configuration(context.resources.configuration).apply {
+                    setLocale(java.util.Locale.forLanguageTag(language))
+                    fontScale = scale
+                }
+                val themed = ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_CountAway)
+                val editor = LayoutInflater.from(themed).inflate(R.layout.activity_editor, android.widget.FrameLayout(themed), false)
+                val card = editor.findViewById<ViewGroup>(R.id.editorProgressSection)
+                card.visibility = View.VISIBLE
+                val info = card.findViewById<View>(R.id.timedProgressInfo)
+                for (timed in listOf(false, true)) {
+                    info.visibility = if (timed) View.VISIBLE else View.GONE
+                    // Subtract the editor's 20dp padding on both sides.
+                    for (width in listOf(320, 411)) {
+                        val spec = View.MeasureSpec.makeMeasureSpec(dp(themed, width - 40), View.MeasureSpec.EXACTLY)
+                        card.measure(spec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                        card.layout(0, 0, card.measuredWidth, card.measuredHeight)
+                        assertProgressHeading(card)
+                        if (width == 320 && (scale == 1f || scale == 2f)) {
+                            capture(card, "editor-progress-$language-$scale-$timed")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun assertProgressHeading(card: ViewGroup) {
+        val heading = card.findViewById<TextView>(R.id.editorProgressTitle)
+        val row = heading.parent as ViewGroup
+        val goal = card.findViewById<TextView>(R.id.editorProgressGoalLabel)
+        val info = card.findViewById<View>(R.id.timedProgressInfo)
+        assertTextFits(heading)
+        assertTextFits(goal)
+        // A label can fit its own TextView yet be clipped by the horizontal row.
+        assertTrue("Progress heading clipped by row", heading.top >= 0 && heading.bottom <= row.height)
+        assertTrue("Progress heading overlaps goal", row.bottom <= goal.top)
+        if (info.visibility == View.VISIBLE) {
+            assertTrue("Progress heading overlaps help", heading.right <= info.left || info.right <= heading.left)
+        }
+    }
 
     @Test fun progressExposesItsGoalAndRecordingControlsAtDoubleFontScale() {
         val repository = CountdownRepository(context)
@@ -348,6 +394,7 @@ class EditorPolishLayoutInstrumentedTest {
         if (up) {
             assertEquals(View.GONE, activity.findViewById<View>(R.id.repeatSection).visibility)
             assertEquals(View.GONE, activity.findViewById<View>(R.id.reminderSection).visibility)
+            assertProgressHeading(activity.findViewById(R.id.editorProgressSection))
             assertTextFits(activity.findViewById(R.id.editorScheduleSummary))
             assertTextFits(activity.findViewById(R.id.iconButton))
         } else {
