@@ -2,6 +2,7 @@ package com.santiagorodriguez.countaway.countdown
 
 import com.santiagorodriguez.countaway.model.CountdownEvent
 import com.santiagorodriguez.countaway.model.RepeatRule
+import com.santiagorodriguez.countaway.model.RepeatUnit
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -23,59 +24,25 @@ object CountdownOccurrenceResolver {
         anchorDate: LocalDate,
         repeatRule: RepeatRule,
         threshold: LocalDate,
-    ): LocalDate? = when (repeatRule) {
-        RepeatRule.NONE -> anchorDate.takeUnless { it.isBefore(threshold) }
-        RepeatRule.WEEKLY -> nextWeeklyOccurrenceOnOrAfter(anchorDate, threshold)
-        RepeatRule.MONTHLY -> nextMonthlyOccurrenceOnOrAfter(anchorDate, threshold)
-        RepeatRule.YEARLY -> nextYearlyOccurrenceOnOrAfter(anchorDate, threshold)
-    }
-
-    private fun nextWeeklyOccurrenceOnOrAfter(anchorDate: LocalDate, threshold: LocalDate): LocalDate {
-        if (!anchorDate.isBefore(threshold)) return anchorDate
-        val elapsedDays = ChronoUnit.DAYS.between(anchorDate, threshold)
-        val weeks = (elapsedDays + DAYS_PER_WEEK - 1L) / DAYS_PER_WEEK
-        return anchorDate.plusWeeks(weeks)
-    }
-
-    private fun nextMonthlyOccurrenceOnOrAfter(anchorDate: LocalDate, threshold: LocalDate): LocalDate {
-        if (!anchorDate.isBefore(threshold)) return anchorDate
-
-        val anchorMonth = YearMonth.from(anchorDate)
-        var month = YearMonth.from(threshold)
-        if (month.isBefore(anchorMonth)) month = anchorMonth
-
-        var candidate = monthlyDate(anchorDate, month)
-        if (candidate.isBefore(anchorDate)) candidate = anchorDate
-        if (candidate.isBefore(threshold)) {
-            month = month.plusMonths(1)
-            candidate = monthlyDate(anchorDate, month)
+    ): LocalDate? {
+        if (threshold <= anchorDate) return anchorDate
+        val step = repeatRule.interval.toLong()
+        // Seek from the original date in constant time. A clipped February never
+        // changes the anchor of the following month or leap year.
+        return when (repeatRule.unit) {
+            null -> null
+            RepeatUnit.DAYS, RepeatUnit.WEEKS -> {
+                val days = if (repeatRule.unit == RepeatUnit.WEEKS) step * 7 else step
+                val elapsed = ChronoUnit.DAYS.between(anchorDate, threshold)
+                anchorDate.plusDays(((elapsed - 1) / days + 1) * days)
+            }
+            RepeatUnit.MONTHS, RepeatUnit.YEARS -> {
+                val months = if (repeatRule.unit == RepeatUnit.YEARS) step * 12 else step
+                val elapsed = ChronoUnit.MONTHS.between(YearMonth.from(anchorDate), YearMonth.from(threshold))
+                val offset = elapsed / months * months
+                val candidate = anchorDate.plusMonths(offset)
+                if (candidate < threshold) anchorDate.plusMonths(offset + months) else candidate
+            }
         }
-        return candidate
     }
-
-    private fun nextYearlyOccurrenceOnOrAfter(anchorDate: LocalDate, threshold: LocalDate): LocalDate {
-        if (!anchorDate.isBefore(threshold)) return anchorDate
-
-        var year = maxOf(anchorDate.year, threshold.year)
-        var candidate = yearlyDate(anchorDate, year)
-        if (candidate.isBefore(anchorDate)) {
-            candidate = anchorDate
-        }
-        if (candidate.isBefore(threshold)) {
-            year += 1
-            candidate = yearlyDate(anchorDate, year)
-        }
-        return candidate
-    }
-
-    private fun monthlyDate(anchorDate: LocalDate, month: YearMonth): LocalDate =
-        month.atDay(anchorDate.dayOfMonth.coerceAtMost(month.lengthOfMonth()))
-
-    private fun yearlyDate(anchorDate: LocalDate, year: Int): LocalDate {
-        val month = YearMonth.of(year, anchorDate.month)
-        val day = anchorDate.dayOfMonth.coerceAtMost(month.lengthOfMonth())
-        return LocalDate.of(year, anchorDate.month, day)
-    }
-
-    private const val DAYS_PER_WEEK = 7L
 }

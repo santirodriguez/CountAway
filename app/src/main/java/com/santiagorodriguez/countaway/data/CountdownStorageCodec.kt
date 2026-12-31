@@ -43,7 +43,8 @@ object CountdownStorageSchema {
     const val OPTIONAL_TIME_VERSION = 8
     const val PROGRESS_VERSION = 9
     const val ORGANIZATION_VERSION = 10
-    const val CURRENT_VERSION = 11
+    const val TIMED_PROGRESS_VERSION = 11
+    const val CURRENT_VERSION = 12
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
 
@@ -65,8 +66,9 @@ object CountdownStorageSchema {
         OPTIONAL_TIME_VERSION,
         PROGRESS_VERSION,
         ORGANIZATION_VERSION,
+        TIMED_PROGRESS_VERSION,
         CURRENT_VERSION,
-        -> rawStorageKey?.let(RepeatRule::fromStorageKey)
+        -> rawStorageKey?.let(RepeatRule::fromStorageKey)?.takeUnless { it.isCustom && version < 12 }
         else -> null
     }
 
@@ -82,6 +84,7 @@ object CountdownStorageSchema {
         OPTIONAL_TIME_VERSION,
         PROGRESS_VERSION,
         ORGANIZATION_VERSION,
+        TIMED_PROGRESS_VERSION,
         CURRENT_VERSION,
         -> rawStorageKey?.let(CountMode::fromStorageKey)
         else -> null
@@ -182,8 +185,9 @@ object CountdownStorageCodec {
         CountdownValidation.validateStoredEvents(events)
         CountdownValidation.validateOrganization(document)
         val version = when {
+            events.any { it.repeatRule.isCustom } -> CountdownStorageSchema.CURRENT_VERSION
             events.any { e -> (e.eventTime != null && e.progress.hasData) ||
-                e.progress.history.any { it.timed != null } } -> CountdownStorageSchema.CURRENT_VERSION
+                e.progress.history.any { it.timed != null } } -> CountdownStorageSchema.TIMED_PROGRESS_VERSION
             document.needsOrganizationSchema -> CountdownStorageSchema.ORGANIZATION_VERSION
             events.any { it.progress.hasData } -> CountdownStorageSchema.PROGRESS_VERSION
             else -> CountdownStorageSchema.OPTIONAL_TIME_VERSION
@@ -226,6 +230,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PROGRESS_VERSION,
             CountdownStorageSchema.ORGANIZATION_VERSION,
+            CountdownStorageSchema.TIMED_PROGRESS_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> EventType.fromStorageKey(rawType)
             else -> null
@@ -244,6 +249,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PROGRESS_VERSION,
             CountdownStorageSchema.ORGANIZATION_VERSION,
+            CountdownStorageSchema.TIMED_PROGRESS_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> EventIcon.fromStorageKey(json.getString(KEY_ICON))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -267,6 +273,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PROGRESS_VERSION,
             CountdownStorageSchema.ORGANIZATION_VERSION,
+            CountdownStorageSchema.TIMED_PROGRESS_VERSION,
             CountdownStorageSchema.CURRENT_VERSION,
             -> ReminderOption.fromStorageKey(json.getString(KEY_REMINDER))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)

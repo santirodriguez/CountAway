@@ -1,3 +1,5 @@
+Tria cada quants dies, setmanes, mesos o anys es repeteix un esdeveniment. Pots veure les tres dates següents abans de desar-lo.
+
 A Filtres ara veus quants esdeveniments tens actius i quants en tens d’arxivats.
 
 Si només trobes coincidències a Arxivats, pots veure-les sense tornar a escriure res. Prem Enrere per tornar a la cerca inicial.

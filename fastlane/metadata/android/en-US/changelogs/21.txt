@@ -1,3 +1,5 @@
+Set custom repeat intervals in days, weeks, months or years. Preview the next three dates before saving.
+
 Filters now shows how many events are active and how many are archived.
 
 If only archived events match your search, you can see them without typing again. Press Back to return to your original search.

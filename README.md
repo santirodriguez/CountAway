@@ -62,7 +62,7 @@ CountAway skips all that. It counts the days and leaves you alone.
 - **Start fresh when needed:** choose **Reset to today** for a date-only count-up or **Reset to now** for a timed one. Use **Undo** to restore the previous start and history.
 - **Single-event widgets:** choose Days (1×1), Days + hours, Only hours or Full counter. Timed formats start at 2×1 on compatible launchers. Choose **Next countdown** to follow the nearest upcoming event.
 - **Widgets:** tap the Widgets icon beside Filters on Home to add a single-event widget, set up Upcoming, or choose an existing widget to edit. Long-press an event to start with that event selected.
-- **Recurrence and reminders:** repeat countdowns weekly, monthly or yearly and set optional local reminders.
+- **Recurrence and reminders:** choose a preset or open **Repeat → Custom…** to repeat every 1–365 days, 1–52 weeks, 1–12 months or 1–10 years. Preview the next three dates before saving. Four weeks always means 28 calendar days.
 - **Widget appearance:** choose a preset or solid color and adjust background opacity without fading the text. Customize the count, name and icon colors separately, or hide the name and icon.
 - **Numbers only:** in Days, show a centered number without the sign, unit, name or icon. Turn it off to restore the previous name and icon settings.
 - **Upcoming:** see several countdowns in one resizable widget. Choose Capsules, Agenda or Essential, filter by tag, show dates or tap a row to open the event.
@@ -83,7 +83,7 @@ Without a time, the counter advances at midnight. With a time, a goal of one day
 
 **Reset to now** uses the current minute in the event’s time zone. You can reset several times a day, starting one minute after the previous start. If the clock moves back, wait until the repeated hour ends to reset. Adding or removing a time keeps recorded intervals at their original precision.
 
-Older backups still import. To restore a backup with timed progress or timed history, use CountAway 1.3.1 or later. This also applies after you remove the time if recorded intervals still contain times.
+Older backups still import. Backups that include custom intervals, even on archived events, require CountAway 1.3.2 or later. Equivalent presets such as 7 days or 12 months still use the older format when possible. To restore a backup with timed progress or timed history, use CountAway 1.3.1 or later. This also applies after you remove the time if recorded intervals still contain times.
 
 ### Restore a backup
 

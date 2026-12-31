@@ -34,6 +34,40 @@ class EditorLifecycleInstrumentedTest {
     private val context = instrumentation.targetContext
     private val repository = CountdownRepository(context)
 
+    @Test fun customRepeatKeepsDraftAndDoesNotApplyCancelledEdits() = withFixture { original ->
+        val event = fixture()
+        repository.save(original + event)
+        ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java)
+            .putExtra(EditorActivity.EXTRA_EVENT_ID, event.id)).use { scenario ->
+            fun openCustom() {
+                scenario.onActivity {
+                    val spinner = it.findViewById<android.widget.Spinner>(R.id.repeatSpinner)
+                    spinner.setSelection(spinner.count - 1)
+                }
+                instrumentation.waitForIdleSync()
+            }
+            fun amount() = onView(withId(R.id.intervalNumber)).inRoot(isDialog())
+            drain()
+            openCustom()
+            amount().perform(androidx.test.espresso.action.ViewActions.replaceText("4"))
+            scenario.recreate()
+            drain()
+            amount().check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                androidx.test.espresso.matcher.ViewMatchers.withText("4")))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            instrumentation.waitForIdleSync()
+            openCustom()
+            amount().perform(androidx.test.espresso.action.ViewActions.replaceText("0"))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).check(
+                androidx.test.espresso.assertion.ViewAssertions.matches(
+                    org.hamcrest.Matchers.not(androidx.test.espresso.matcher.ViewMatchers.isEnabled())))
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
+            scenario.onActivity { it.findViewById<Button>(R.id.saveButton).performClick() }
+            drain()
+            assertEquals("weeks:4", events().single { it.id == event.id }.repeatRule.storageKey)
+        }
+    }
+
     @Test fun namedTagPrefillCanBeRemovedAndCancelDoesNotCommitStagedChoices() {
         val original = (repository.loadResult() as CountdownLoadResult.Success).document
         val tag = com.santiagorodriguez.countaway.model.EventTag(UUID.randomUUID().toString(), "Lunar test")

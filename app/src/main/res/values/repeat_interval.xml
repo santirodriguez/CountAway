@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="intervalNumber" type="id" />
+    <string name="repeat_custom">Custom…</string>
+    <string name="interval_every">Repeat every</string>
+    <string name="interval_days">Days</string>
+    <string name="interval_weeks">Weeks</string>
+    <string name="interval_months">Months</string>
+    <string name="interval_years">Years</string>
+    <string name="interval_unit">Time unit</string>
+    <string name="interval_range">Enter 1–%1$d</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_n_days">Every %1$d days</string>
+    <string name="repeat_n_weeks">Every %1$d weeks</string>
+    <string name="repeat_n_months">Every %1$d months</string>
+    <string name="repeat_n_years">Every %1$d years</string>
+    <string name="interval_backup">Restoring a backup with this interval requires CountAway 1.3.2 or later.</string>
+</resources>

@@ -25,6 +25,36 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class CountdownStorageContractInstrumentedTest {
+    @Test fun customIntervalsAreAtomicAndOnlyUpgradeWhenNeeded() = withIsolatedRepository { _, repository ->
+        val basic = event("basic", "Before").copy(repeatRule = RepeatRule.WEEKLY)
+        val archived = event("custom", "Cycle").copy(archived = true, note = "記録",
+            eventTime = java.time.LocalTime.of(18, 47), eventZone = java.time.ZoneId.of("Europe/Madrid"),
+            repeatRule = RepeatRule.every(4, com.santiagorodriguez.countaway.model.RepeatUnit.WEEKS))
+        val old = CountdownStorageCodec.encode(listOf(basic))
+        assertEquals(8, JSONObject(old).getInt("schemaVersion"))
+        repository.importPayload(old)
+        assertEquals(old, repository.exportPayload())
+        val mixed = listOf(basic, archived)
+        val payload = CountdownStorageCodec.encode(mixed)
+        assertEquals(12, JSONObject(payload).getInt("schemaVersion"))
+        assertEquals(2, repository.previewImport(payload))
+        assertEquals(2, repository.importPayload(payload))
+        assertEquals(mixed, successfulEvents(repository.loadResult()))
+        assertEquals(mixed, CountdownStorageCodec.decodeForImport(repository.exportPayload()))
+        for (invalid in listOf(JSONObject(payload).put("schemaVersion", 11).toString(),
+                JSONObject(payload).put("schemaVersion", 13).toString(),
+                payload.replace("weeks:4", "weeks:0"), payload.replace("weeks:4", "weeks:53"))) {
+            assertTrue(runCatching { repository.importPayload(invalid) }.exceptionOrNull() is CountdownDataException)
+            assertEquals(payload, repository.exportPayload())
+        }
+        val changed = archived.copy(repeatRule = RepeatRule.MONTHLY)
+        assertFalse(EventRevision.of(archived) == EventRevision.of(changed))
+        assertEquals(CountdownMutationResult.APPLIED, repository.saveEvent(archived, changed))
+        assertEquals(10, JSONObject(repository.exportPayload()).getInt("schemaVersion"))
+        assertEquals(CountdownMutationResult.APPLIED, repository.deleteEvent(changed))
+        assertEquals(old, repository.exportPayload())
+    }
+
     @Test fun timedHistorySurvivesModeChangesAndRejectsIncompleteTimestamps() {
         val start = java.time.ZonedDateTime.parse("2026-12-01T08:00Z")
         val source = event("timer", "Test").copy(countMode = CountMode.COUNT_UP,

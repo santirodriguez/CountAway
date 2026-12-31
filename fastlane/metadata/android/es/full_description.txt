@@ -8,7 +8,7 @@ Ajustá la opacidad del fondo de cada widget, incluido Próximos, del 0 % al 100
 
 Consultá el calendario mensual, organizá eventos con etiquetas de colores, agregá notas personales y archivá eventos. Con Próximos podés ver varias cuentas regresivas juntas o filtrar por etiqueta.
 
-Los eventos de cuenta regresiva pueden repetirse cada semana, cada mes o cada año. Las repeticiones mensuales mantienen el día original cuando existe y usan el último día válido en los meses más cortos. Los recordatorios locales opcionales pueden avisarte el mismo día o 1, 3 o 7 días antes.
+Elegí cada cuántos días, semanas, meses o años se repite una cuenta regresiva y revisá las próximas tres fechas. Las repeticiones mensuales mantienen el día original cuando existe y usan el último día válido en los meses más cortos. Los recordatorios locales opcionales pueden avisarte el mismo día o 1, 3 o 7 días antes.
 
 Desde Inicio podés reiniciar un contador ascendente y deshacer el cambio. Sin hora, el contador vuelve a empezar hoy. Con hora, empieza en el minuto actual y cada día de la meta equivale a 24 horas. Compartí eventos como imágenes locales, importá o exportá copias JSON manualmente y elegí entre English, Español, Català, 简体中文, 日本語 o el idioma del sistema.
 

@@ -47,6 +47,7 @@ import com.santiagorodriguez.countaway.model.EventIcon
 import com.santiagorodriguez.countaway.model.EventType
 import com.santiagorodriguez.countaway.model.ReminderOption
 import com.santiagorodriguez.countaway.model.RepeatRule
+import com.santiagorodriguez.countaway.model.RepeatUnit
 import com.santiagorodriguez.countaway.notification.ArrivalNotificationPolicy
 import com.santiagorodriguez.countaway.notification.ArrivalNotificationScheduler
 import com.santiagorodriguez.countaway.share.EventShareLauncher
@@ -113,7 +114,7 @@ class EditorActivity : BaseActivity() {
     private var iconDialog: AlertDialog? = null
     private var dateDialog: DatePickerDialog? = null
     private var timeDialog: TimePickerDialog? = null
-    private var suppressRepeatSelection = false
+    private var intervalPicker: RepeatIntervalDialog? = null
     private var suppressReminderSelection = false
     private var editorInitialized = false
     private var editorBusy = true
@@ -166,6 +167,7 @@ class EditorActivity : BaseActivity() {
         shareButton = findViewById(R.id.shareButton)
         deleteButton = findViewById(R.id.deleteButton)
         repeatSpinner = findViewById(R.id.repeatSpinner)
+        repeatSpinner.isSaveEnabled = false
         reminderSpinner = findViewById(R.id.reminderSpinner)
         scheduleSummary = findViewById(R.id.editorScheduleSummary)
         progressSection = findViewById(R.id.editorProgressSection)
@@ -321,6 +323,7 @@ class EditorActivity : BaseActivity() {
         editorInitialized = true
         temporalInvalidationController.reschedule()
         consumeOperation()
+        savedInstanceState?.getBundle("intervalDraft")?.let { showIntervalPicker(it) }
         if (pendingCountUpConfirmation && !editorBusy) {
             dialogFocus.capture(modeButton)
             showCountUpConfirmation()
@@ -375,7 +378,8 @@ class EditorActivity : BaseActivity() {
             outState.putString(STATE_TIME_ZONE, selectedTimeZone?.id)
             outState.putString(STATE_TYPE, selectedType.name)
             outState.putString(STATE_ICON, selectedIcon.name)
-            outState.putString(STATE_REPEAT_RULE, selectedRepeatRule.name)
+            outState.putString(STATE_REPEAT_RULE, selectedRepeatRule.storageKey)
+            intervalPicker?.let { outState.putBundle("intervalDraft", it.save()) }
             outState.putString(STATE_REMINDER, selectedReminder.name)
             outState.putString(STATE_COUNT_MODE, selectedCountMode.name)
             outState.putString(STATE_PRESET, selectedPreset?.name)
@@ -399,10 +403,11 @@ class EditorActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
-        listOfNotNull(modeDialog, iconDialog, dateDialog, timeDialog).forEach {
+        listOfNotNull(modeDialog, iconDialog, dateDialog, timeDialog, intervalPicker?.dialog).forEach {
             it.setOnDismissListener(null)
             it.dismiss()
         }
+        intervalPicker = null
         modeDialog = null
         iconDialog = null
         dateDialog = null
@@ -532,9 +537,7 @@ class EditorActivity : BaseActivity() {
         if (mode == CountMode.COUNT_UP) {
             selectedRepeatRule = RepeatRule.NONE
             selectedReminder = ReminderOption.OFF
-            suppressRepeatSelection = true
-            repeatSpinner.setSelection(RepeatRule.entries.indexOf(RepeatRule.NONE))
-            suppressRepeatSelection = false
+            configureRepeatSpinner()
         }
         renderMode()
         renderTypeGrid()
@@ -545,30 +548,47 @@ class EditorActivity : BaseActivity() {
     }
 
     private fun configureRepeatSpinner() {
-        repeatSpinner.adapter = EditorOptionAdapter(this, RepeatRule.entries.map(::repeatLabel), R.drawable.editor_repeat)
-        suppressRepeatSelection = true
-        repeatSpinner.setSelection(RepeatRule.entries.indexOf(selectedRepeatRule))
-        suppressRepeatSelection = false
+        val options = RepeatRule.entries + listOfNotNull(selectedRepeatRule.takeIf { it.isCustom })
+        val labels = options.map { repeatLabel(it) } + getString(R.string.repeat_custom)
+        repeatSpinner.onItemSelectedListener = null
+        repeatSpinner.adapter = EditorOptionAdapter(this, labels, R.drawable.editor_repeat)
+        repeatSpinner.setSelection(options.indexOf(selectedRepeatRule))
         repeatSpinner.onItemSelectedListener = SimpleItemSelectedListener { position ->
-            if (suppressRepeatSelection || selectedCountMode == CountMode.COUNT_UP) return@SimpleItemSelectedListener
-            val next = RepeatRule.entries.getOrNull(position) ?: return@SimpleItemSelectedListener
-            if (next == selectedRepeatRule) return@SimpleItemSelectedListener
-            selectedRepeatRule = next
-            val snapshot = CountdownTime.snapshot()
-            val today = reminderToday(snapshot.now)
-            refreshReminderSpinner(today)
-            handleReminderSelectionEffect(ReminderEditorPolicy.repeatChangeEffect(
-                existingEvent = existingEvent, selectedDate = selectedDate, selectedReminder = selectedReminder,
-                selectedRepeatRule = selectedRepeatRule, today = today,
-            ), today)
+            if (selectedCountMode == CountMode.COUNT_UP || position != repeatSpinner.selectedItemPosition) {
+                return@SimpleItemSelectedListener
+            }
+            if (position == options.size) {
+                // Custom is an action. Keep the last confirmed value on cancel or rotation.
+                repeatSpinner.setSelection(options.indexOf(selectedRepeatRule))
+                showIntervalPicker(null)
+            } else options.getOrNull(position)?.let(::selectRepeatRule)
         }
     }
 
-    private fun repeatLabel(repeatRule: RepeatRule): String = when (repeatRule) {
-        RepeatRule.NONE -> getString(R.string.repeat_never)
-        RepeatRule.WEEKLY -> getString(R.string.repeat_weekly)
-        RepeatRule.MONTHLY -> getString(R.string.repeat_monthly)
-        RepeatRule.YEARLY -> getString(R.string.repeat_yearly)
+    private fun showIntervalPicker(state: Bundle?) {
+        if (editorBusy || intervalPicker != null || selectedCountMode == CountMode.COUNT_UP) return
+        dialogFocus.capture(repeatSpinner)
+        val picker = RepeatIntervalDialog(this, selectedRepeatRule, selectedDate, selectedTime,
+            selectedTimeZone, state, ::selectRepeatRule)
+        intervalPicker = picker
+        picker.dialog.setOnDismissListener {
+            intervalPicker = null
+            if (!isFinishing && !isDestroyed) dialogFocus.restore(repeatSpinner)
+        }
+        picker.dialog.show()
+    }
+
+    private fun selectRepeatRule(next: RepeatRule) {
+        if (next == selectedRepeatRule) return
+        val rebuild = next.isCustom || selectedRepeatRule.isCustom || repeatSpinner.selectedItemPosition != RepeatRule.entries.indexOf(next)
+        selectedRepeatRule = next
+        if (rebuild) configureRepeatSpinner()
+        val today = reminderToday(CountdownTime.snapshot().now)
+        refreshReminderSpinner(today)
+        handleReminderSelectionEffect(ReminderEditorPolicy.repeatChangeEffect(
+            existingEvent = existingEvent, selectedDate = selectedDate, selectedReminder = selectedReminder,
+            selectedRepeatRule = selectedRepeatRule, today = today,
+        ), today)
     }
 
     private fun configureReminderSpinner() {
@@ -1289,7 +1309,7 @@ class EditorActivity : BaseActivity() {
             EventIcon.entries.firstOrNull { it.name == raw }?.let { selectedIcon = it }
         }
         state.getString(STATE_REPEAT_RULE)?.let { raw ->
-            RepeatRule.entries.firstOrNull { it.name == raw }?.let { selectedRepeatRule = it }
+            RepeatRule.fromStorageKey(raw.lowercase())?.let { selectedRepeatRule = it }
         }
         state.getString(STATE_REMINDER)?.let { raw ->
             ReminderOption.entries.firstOrNull { it.name == raw }?.let { selectedReminder = it }
@@ -1396,10 +1416,10 @@ class EditorActivity : BaseActivity() {
                 lines += getString(R.string.schedule_next_reminder, date.format(formatter))
             }
         }
-        if (selectedRepeatRule == RepeatRule.MONTHLY && selectedDate.dayOfMonth >= 29) {
+        if (selectedRepeatRule.unit == RepeatUnit.MONTHS && selectedDate.dayOfMonth >= 29) {
             lines += getString(R.string.schedule_month_end_note)
         }
-        if (selectedRepeatRule == RepeatRule.YEARLY && selectedDate.monthValue == 2 && selectedDate.dayOfMonth == 29) {
+        if (selectedRepeatRule.unit == RepeatUnit.YEARS && selectedDate.monthValue == 2 && selectedDate.dayOfMonth == 29) {
             lines += getString(R.string.schedule_leap_day_note)
         }
         scheduleSummary.text = lines.joinToString("\n")

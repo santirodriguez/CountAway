@@ -118,7 +118,7 @@ Use the public 1.3.1 APK for each of the four upgrade cases. Also exercise these
 1. Start a timed count-up in the past. Set a goal, enable recording, reset twice at least one minute apart and undo the second reset. Verify the start, goal and first interval.
 2. Remove the time, set the start to yesterday and reset to today. Add a time again. Verify that both intervals retain their original precision.
 3. Export and reimport on a disposable installation. Check the event ID, zone, goal, recording flag and ordered history, including both UTC offsets for each timed interval. Verify malformed intervals fail without changing saved data.
-4. Check the smallest applicable schema. Timed progress or a retained timed interval requires 11. Otherwise use 10 for organization data, 9 for date-only progress or 8 for basic events. Removing an event time alone does not downgrade a backup containing timed intervals.
+4. Check the smallest applicable schema. Custom recurrence requires 12, including archived events. Test a manual and an automatic restore, then remove the last custom rule and verify the minimum schema again. Without custom recurrence, timed progress or a retained timed interval requires 11. Otherwise use 10 for organization data, 9 for date-only progress or 8 for basic events. Removing an event time alone does not downgrade a backup containing timed intervals.
 
 The debug instrumentation tests exercise mixed history, validation, revision checks, time removal and Undo. Record signed UI coverage separately.
 

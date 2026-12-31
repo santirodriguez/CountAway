@@ -281,6 +281,30 @@ class AutoBackupEngineInstrumentedTest {
     }
 
     @SdkSuppress(minSdkVersion = 29)
+    @Test fun verifiedCopiesRestoreBothSidesOfAnIntervalChange() = isolated { owned ->
+        val basic = sample.copy(countMode = CountMode.COUNT_DOWN)
+        val custom = basic.copy(repeatRule = com.santiagorodriguez.countaway.model.RepeatRule.every(
+            3, com.santiagorodriguez.countaway.model.RepeatUnit.MONTHS))
+        repository.importPayload(CountdownStorageCodec.encode(listOf(basic)))
+        val target = AutoBackupStore.Destination(AutoBackupStore.Kind.DEFAULT_DOWNLOADS)
+        assertTrue(AutoBackupEngine.enable(context, target).created)
+        val before = AutoBackupStore.read(context).owned.single()
+        owned += before.uri
+        repository.importPayload(CountdownStorageCodec.encode(listOf(custom)))
+        assertTrue(AutoBackupEngine.backupNow(context).created)
+        val copies = AutoBackupStore.read(context).owned
+        owned += copies.map { it.uri }
+        val after = copies.single { it.uri != before.uri }
+        for ((copy, expected) in listOf(before to basic, after to custom)) {
+            val uri = Uri.parse(copy.uri)
+            assertTrue(AutoBackupFiles.verify(context, uri, copy.sha256))
+            val payload = context.contentResolver.openInputStream(uri)!!.use(CountdownStorageCodec::readUtf8Payload)
+            repository.importPayload(payload)
+            assertEquals(listOf(expected), (repository.loadResult() as CountdownLoadResult.Success).events)
+        }
+    }
+
+    @SdkSuppress(minSdkVersion = 29)
     @Test fun colorOnlyChangeCreatesVerifiedRestorableSnapshot() = isolated { owned ->
         val tag = EventTag("t", "Travel", "#013BCD")
         val item = sample.copy(tagIds = setOf(tag.id), note = "Private 🌎", archived = true)

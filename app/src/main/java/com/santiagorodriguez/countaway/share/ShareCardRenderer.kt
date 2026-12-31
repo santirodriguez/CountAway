@@ -12,6 +12,7 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
 import com.santiagorodriguez.countaway.R
+import com.santiagorodriguez.countaway.ui.repeatLabel
 import com.santiagorodriguez.countaway.countdown.CountdownStatus
 import com.santiagorodriguez.countaway.countdown.EventCountResolver
 import com.santiagorodriguez.countaway.model.CountMode
@@ -57,7 +58,7 @@ internal object ShareCardContentFactory {
                 countMode, eventTime, eventZone, now)
             return ShareCardContent(EventIconPresentation.drawableRes(icon), title,
                 timed.primary, timed.secondary, timed.timestamp,
-                if (countMode == CountMode.COUNT_UP) null else repeatLabelRes(repeatRule)?.let(context::getString),
+                if (countMode == CountMode.COUNT_UP) null else repeatRule.takeUnless { it == RepeatRule.NONE }?.let { context.repeatLabel(it) },
                 timed.date)
         }
         val value = EventCountResolver.resolve(date, repeatRule, countMode, today)
@@ -82,7 +83,7 @@ internal object ShareCardContentFactory {
             primaryText = primaryText,
             secondaryText = secondaryText,
             dateText = EventCountText.date(context, value.displayDate, countMode, FormatStyle.LONG),
-            recurrenceText = if (countMode == CountMode.COUNT_UP) null else repeatLabelRes(repeatRule)?.let(context::getString),
+            recurrenceText = if (countMode == CountMode.COUNT_UP) null else repeatRule.takeUnless { it == RepeatRule.NONE }?.let { context.repeatLabel(it) },
             date = value.displayDate,
         )
     }
@@ -101,13 +102,6 @@ internal object ShareCardContentFactory {
         val value = EventCountResolver.resolve(date, repeatRule, countMode, today)
         return context.getString(R.string.share_countdown_format, title,
             EventCountText.status(context, value), EventCountText.date(context, value.displayDate, countMode, FormatStyle.LONG))
-    }
-
-    private fun repeatLabelRes(repeatRule: RepeatRule): Int? = when (repeatRule) {
-        RepeatRule.NONE -> null
-        RepeatRule.WEEKLY -> R.string.repeat_weekly
-        RepeatRule.MONTHLY -> R.string.repeat_monthly
-        RepeatRule.YEARLY -> R.string.repeat_yearly
     }
 }
 

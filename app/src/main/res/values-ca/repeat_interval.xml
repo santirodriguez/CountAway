@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="repeat_custom">Personalitzada…</string>
+    <string name="interval_every">Repeteix cada</string>
+    <string name="interval_days">Dies</string>
+    <string name="interval_weeks">Setmanes</string>
+    <string name="interval_months">Mesos</string>
+    <string name="interval_years">Anys</string>
+    <string name="interval_unit">Unitat de temps</string>
+    <string name="interval_range">Introdueix un valor d’1 a %1$d</string>
+    <string name="repeat_daily">Cada dia</string>
+    <string name="repeat_n_days">Cada %1$d dies</string>
+    <string name="repeat_n_weeks">Cada %1$d setmanes</string>
+    <string name="repeat_n_months">Cada %1$d mesos</string>
+    <string name="repeat_n_years">Cada %1$d anys</string>
+    <string name="interval_backup">Per restaurar una còpia amb aquest interval et cal la versió 1.3.2 o posterior.</string>
+</resources>
