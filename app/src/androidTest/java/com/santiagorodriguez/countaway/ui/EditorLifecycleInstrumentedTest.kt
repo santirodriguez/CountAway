@@ -35,7 +35,7 @@ class EditorLifecycleInstrumentedTest {
     private val repository = CountdownRepository(context)
 
     @Test fun customRepeatKeepsDraftAndDoesNotApplyCancelledEdits() = withFixture { original ->
-        val event = fixture()
+        val event = fixture().copy(date = LocalDate.now().plusDays(1))
         repository.save(original + event)
         ActivityScenario.launch<EditorActivity>(Intent(context, EditorActivity::class.java)
             .putExtra(EditorActivity.EXTRA_EVENT_ID, event.id)).use { scenario ->
@@ -54,6 +54,18 @@ class EditorLifecycleInstrumentedTest {
             drain()
             amount().check(androidx.test.espresso.assertion.ViewAssertions.matches(
                 androidx.test.espresso.matcher.ViewMatchers.withText("4")))
+            lateinit var expected: String
+            scenario.onActivity { activity ->
+                val format = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                    .withLocale(activity.resources.configuration.locales[0])
+                val dates = listOf(0L, 28L, 56L).joinToString("\n") { event.date.plusDays(it).format(format) }
+                expected = activity.getString(R.string.interval_preview,
+                    activity.resources.getQuantityString(R.plurals.repeat_n_weeks, 4, 4), dates)
+            }
+            onView(androidx.test.espresso.matcher.ViewMatchers.withText(expected)).inRoot(isDialog())
+                .check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                    androidx.test.espresso.matcher.ViewMatchers.isDisplayed()))
+            DialogEvidenceCapture.save(instrumentation, "repeat-four-weeks")
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             instrumentation.waitForIdleSync()
             openCustom()

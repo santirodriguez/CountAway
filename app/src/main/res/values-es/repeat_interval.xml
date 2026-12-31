@@ -9,9 +9,26 @@
     <string name="interval_unit">Unidad de tiempo</string>
     <string name="interval_range">Ingresá un valor de 1 a %1$d</string>
     <string name="repeat_daily">Todos los días</string>
-    <string name="repeat_n_days">Cada %1$d días</string>
-    <string name="repeat_n_weeks">Cada %1$d semanas</string>
-    <string name="repeat_n_months">Cada %1$d meses</string>
-    <string name="repeat_n_years">Cada %1$d años</string>
+    <plurals name="repeat_n_days">
+        <item quantity="one">Cada %1$d día</item>
+        <item quantity="many">Cada %1$d días</item>
+        <item quantity="other">Cada %1$d días</item>
+    </plurals>
+    <plurals name="repeat_n_weeks">
+        <item quantity="one">Cada %1$d semana</item>
+        <item quantity="many">Cada %1$d semanas</item>
+        <item quantity="other">Cada %1$d semanas</item>
+    </plurals>
+    <plurals name="repeat_n_months">
+        <item quantity="one">Cada %1$d mes</item>
+        <item quantity="many">Cada %1$d meses</item>
+        <item quantity="other">Cada %1$d meses</item>
+    </plurals>
+    <plurals name="repeat_n_years">
+        <item quantity="one">Cada %1$d año</item>
+        <item quantity="many">Cada %1$d años</item>
+        <item quantity="other">Cada %1$d años</item>
+    </plurals>
     <string name="interval_backup">Para restaurar una copia con este intervalo necesitás la versión 1.3.2 o posterior.</string>
+    <string name="interval_preview">%1$s\n%2$s</string>
 </resources>

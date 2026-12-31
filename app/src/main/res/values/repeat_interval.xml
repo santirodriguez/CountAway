@@ -10,9 +10,22 @@
     <string name="interval_unit">Time unit</string>
     <string name="interval_range">Enter 1–%1$d</string>
     <string name="repeat_daily">Daily</string>
-    <string name="repeat_n_days">Every %1$d days</string>
-    <string name="repeat_n_weeks">Every %1$d weeks</string>
-    <string name="repeat_n_months">Every %1$d months</string>
-    <string name="repeat_n_years">Every %1$d years</string>
+    <plurals name="repeat_n_days">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="repeat_n_weeks">
+        <item quantity="one">Every %1$d week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="repeat_n_months">
+        <item quantity="one">Every %1$d month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="repeat_n_years">
+        <item quantity="one">Every %1$d year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
     <string name="interval_backup">Restoring a backup with this interval requires CountAway 1.3.2 or later.</string>
+    <string name="interval_preview">%1$s\n%2$s</string>
 </resources>

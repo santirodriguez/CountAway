@@ -9,9 +9,18 @@
     <string name="interval_unit">时间单位</string>
     <string name="interval_range">请输入 1 至 %1$d 之间的整数</string>
     <string name="repeat_daily">每天</string>
-    <string name="repeat_n_days">每 %1$d 天</string>
-    <string name="repeat_n_weeks">每 %1$d 周</string>
-    <string name="repeat_n_months">每 %1$d 个月</string>
-    <string name="repeat_n_years">每 %1$d 年</string>
+    <plurals name="repeat_n_days">
+        <item quantity="other">每 %1$d 天</item>
+    </plurals>
+    <plurals name="repeat_n_weeks">
+        <item quantity="other">每 %1$d 周</item>
+    </plurals>
+    <plurals name="repeat_n_months">
+        <item quantity="other">每 %1$d 个月</item>
+    </plurals>
+    <plurals name="repeat_n_years">
+        <item quantity="other">每 %1$d 年</item>
+    </plurals>
     <string name="interval_backup">恢复含此间隔的备份需要 1.3.2 或更高版本。</string>
+    <string name="interval_preview">%1$s\n%2$s</string>
 </resources>

@@ -31,12 +31,17 @@ internal fun Context.repeatLabel(rule: RepeatRule): String = when (rule) {
     RepeatRule.WEEKLY -> getString(R.string.repeat_weekly)
     RepeatRule.MONTHLY -> getString(R.string.repeat_monthly)
     RepeatRule.YEARLY -> getString(R.string.repeat_yearly)
-    else -> getString(when (requireNotNull(rule.unit)) {
-        RepeatUnit.DAYS -> if (rule.interval == 1) R.string.repeat_daily else R.string.repeat_n_days
-        RepeatUnit.WEEKS -> R.string.repeat_n_weeks
-        RepeatUnit.MONTHS -> R.string.repeat_n_months
-        RepeatUnit.YEARS -> R.string.repeat_n_years
-    }, rule.interval)
+    else -> customIntervalLabel(rule)
+}
+
+private fun Context.customIntervalLabel(rule: RepeatRule): String {
+    if (rule.unit == RepeatUnit.DAYS && rule.interval == 1) return getString(R.string.repeat_daily)
+    return resources.getQuantityString(when (requireNotNull(rule.unit)) {
+        RepeatUnit.DAYS -> R.plurals.repeat_n_days
+        RepeatUnit.WEEKS -> R.plurals.repeat_n_weeks
+        RepeatUnit.MONTHS -> R.plurals.repeat_n_months
+        RepeatUnit.YEARS -> R.plurals.repeat_n_years
+    }, rule.interval, rule.interval)
 }
 
 internal class RepeatIntervalDialog(
@@ -125,7 +130,8 @@ internal class RepeatIntervalDialog(
             val dates = generateSequence(first) {
                 CountdownOccurrenceResolver.nextOccurrenceOnOrAfter(anchor, choice, it.plusDays(1))
             }.take(3)
-            preview.text = context.repeatLabel(choice) + "\n" + dates.joinToString("\n") { it.format(format) }
+            preview.text = context.getString(R.string.interval_preview, context.repeatLabel(choice),
+                dates.joinToString("\n") { it.format(format) })
         }
         number.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
