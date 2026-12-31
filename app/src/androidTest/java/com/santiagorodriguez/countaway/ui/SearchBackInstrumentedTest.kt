@@ -73,21 +73,16 @@ class SearchBackInstrumentedTest {
                 if (cycle == 10) {
                     Espresso.onView(withId(R.id.homeSearchClose)).perform(click())
                 } else {
-                    // An IME can consume Back before the first resize is visible on older Android.
-                    // Synchronize with window events, not just the app's main queue.
-                    if (Build.VERSION.SDK_INT < 33) {
-                        instrumentation.uiAutomation.waitForIdle(250L, 5_000L)
-                        instrumentation.waitForIdleSync()
+                    if (cycle == 0 && Build.VERSION.SDK_INT == 33) {
+                        await(scenario, "visible search keyboard") { it.imeVisible() }
                     }
                     val keyboard = imeVisible(scenario)
-                    android.util.Log.i("SearchBack", "cycle=$cycle keyboard=$keyboard")
                     instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-                    instrumentation.waitForIdleSync()
-                    // Before API 33 the IME can consume Back before the Activity.
-                    var stillOpen = false
-                    scenario.onActivity { stillOpen = it.findViewById<View>(R.id.homeSearchRow).isShown }
-                    if (Build.VERSION.SDK_INT < 33 && stillOpen && keyboard) {
-                        await(scenario, "IME dismissal") { !it.imeVisible() }
+                    if (keyboard) {
+                        await(scenario, "keyboard dismissed without losing the query") {
+                            !it.imeVisible() && it.findViewById<View>(R.id.homeSearchRow).isShown &&
+                                it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "zzz_none"
+                        }
                         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                     }
                 }
@@ -138,29 +133,39 @@ class SearchBackInstrumentedTest {
     }
 
     @Test fun archivedMatchesRequireOptInAndBackRestoresTheOriginalSearch() {
-        repository.save(listOf(events.first(), events.last().copy(archived = true, note = "private")))
+        repository.save(listOf(events.first(), events.last().copy(title = "Ola", archived = true, note = "private")))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             drain()
             for (month in listOf(false, true)) {
-                fun action(activity: MainActivity): View? = if (month) {
-                    activity.findViewById<ListView>(R.id.monthAgenda).findViewWithTag("calendar-archive-search")
-                } else activity.findViewById(R.id.searchArchived)
-                scenario.onActivity {
-                    if (month) it.findViewById<View>(R.id.viewCalendar).performClick()
-                    it.findViewById<View>(R.id.homeSearchButton).performClick()
-                    val input = it.findViewById<EditText>(R.id.homeSearchInput)
-                    input.setText("private")
-                    assertFalse(action(it)?.isShown == true)
-                    input.setText("Exam")
-                }
-                Espresso.closeSoftKeyboard()
-                await(scenario, "archived match") {
-                    val button = action(it) as? TextView
-                    button != null && button.isShown && button.isLaidOut &&
-                        button.text.toString() == it.getString(R.string.org_search_archived, 1) && !it.imeVisible()
+                if (month) Espresso.onView(withId(R.id.viewCalendar)).perform(click())
+                Espresso.onView(withId(R.id.homeSearchButton)).perform(readyTap("open-search", traceTouch = true))
+                val field = Espresso.onView(withId(R.id.homeSearchInput))
+                field.perform(replaceText("private"))
+                scenario.onActivity { assertFalse(it.findViewById<View>(R.id.searchArchived).isShown) }
+                field.perform(replaceText("ola"))
+                await(scenario, "archive action entirely above the keyboard") {
+                    val button = it.findViewById<TextView>(R.id.searchArchived)
+                    val visible = android.graphics.Rect()
+                    val frame = android.graphics.Rect()
+                    it.window.decorView.getWindowVisibleDisplayFrame(frame)
+                    val xy = IntArray(2)
+                    button.getLocationOnScreen(xy)
+                    it.hasWindowFocus() && button.isShown && button.isLaidOut && !button.isLayoutRequested &&
+                        button.getGlobalVisibleRect(visible) && visible.height() == button.height &&
+                        visible.width() == button.width && xy[1] + button.height <= frame.bottom &&
+                        button.text.toString() == it.getString(R.string.org_search_archived, 1) &&
+                        (Build.VERSION.SDK_INT != 33 || it.imeVisible())
                 }
                 capture(scenario, if (month) "archive-month" else "archive-list")
-                scenario.onActivity { assertTrue(action(it)!!.performClick()) }
+                Espresso.onView(withId(R.id.searchArchived)).perform(click())
+                await(scenario, "compact archive toolbar") {
+                    val row = it.findViewById<View>(R.id.homeScopeRow)
+                    !it.imeVisible() && row.isShown && row.isLaidOut &&
+                        it.findViewById<View>(R.id.homeFilterSlot).parent === row &&
+                        !it.findViewById<View>(R.id.homeNavigation).isShown &&
+                        it.findViewById<ListView>(R.id.countdownList).childCount == 1
+                }
+                if (!month) capture(scenario, "archive-result")
                 scenario.recreate()
                 await(scenario, "archive after recreation") {
                     val list = it.findViewById<ListView>(R.id.countdownList)
@@ -168,10 +173,13 @@ class SearchBackInstrumentedTest {
                         (list.getItemAtPosition(0) as CountdownEvent).archived
                 }
                 scenario.onActivity { it.findViewById<EditText>(R.id.homeSearchInput).setText("changed") }
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                Espresso.closeSoftKeyboard()
+                if (month) Espresso.onView(withId(R.id.homeSearchClose)).perform(click())
+                else instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 await(scenario, "original query and view") {
-                    it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "Exam" &&
-                        action(it)?.isShown == true
+                    it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "ola" &&
+                        it.findViewById<View>(R.id.searchArchived).isShown &&
+                        it.findViewById<View>(if (month) R.id.viewCalendar else R.id.viewList).isSelected
                 }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 await(scenario, "original home") {
@@ -257,7 +265,10 @@ class SearchBackInstrumentedTest {
                 input.getGlobalVisibleRect(android.graphics.Rect())
         }
         Espresso.onView(withId(R.id.homeSearchInput)).perform(replaceText("zzz_none"))
-        if (hideKeyboard) Espresso.closeSoftKeyboard()
+        if (hideKeyboard) {
+            Espresso.closeSoftKeyboard()
+            await(scenario, "keyboard closed") { !it.imeVisible() }
+        }
     }
 
     private fun MainActivity.imeVisible(): Boolean {

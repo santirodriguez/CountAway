@@ -161,6 +161,7 @@
             android:background="@drawable/home_selector">
 
             <LinearLayout
+                android:id="@+id/homeTabs"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="horizontal">
@@ -185,6 +186,7 @@
                     android:src="@drawable/ic_home_calendar"
                     android:tooltipText="@string/month_calendar" />
                 <FrameLayout
+                    android:id="@+id/homeFilterSlot"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1">
@@ -359,7 +361,7 @@
                     style="@style/Widget.CountAway.Button.Secondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="6dp"
                     android:minHeight="48dp"
                     android:visibility="gone" />
             </LinearLayout>

@@ -183,7 +183,7 @@ jobs:
           adb shell am instrument -w -e class "$package.ui.SearchBackInstrumentedTest" \
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
           missing=0
-          for state in empty restored archive-month archive-list; do
+          for state in empty restored archive-month archive-list archive-result; do
             if ! adb exec-out run-as "$package" cat "files/search-$state.png" > "search-evidence/$state.png" ||
                ! file "search-evidence/$state.png" | grep -q "PNG image data"; then
               echo "Missing search capture: $state" >&2
