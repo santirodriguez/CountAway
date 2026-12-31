@@ -1,6 +1,12 @@
 package com.santiagorodriguez.countaway.ui
 
 import android.content.Intent
+import android.content.res.Configuration
+import android.view.ContextThemeWrapper
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.Button
 import android.widget.EditText
 import androidx.test.espresso.Espresso.onView
@@ -33,6 +39,35 @@ class EditorLifecycleInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val repository = CountdownRepository(context)
+
+    @Test fun intervalFieldsReflowForLargeTextAndReturnToOneRow() = instrumentation.runOnMainSync {
+        for (locale in listOf("en", "es", "ca", "ja", "zh-Hans")) {
+            val config = Configuration(context.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(locale))
+                fontScale = 2f
+            }
+            val themed = ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_CountAway)
+            val amount = EditText(themed).apply { textSize = 18f; setText("365") }
+            val units = Spinner(themed, Spinner.MODE_DROPDOWN).apply {
+                adapter = ArrayAdapter(themed, R.layout.editor_spinner_item,
+                    listOf(R.string.interval_days, R.string.interval_weeks, R.string.interval_months,
+                        R.string.interval_years).map { themed.getString(it) })
+            }
+            val fields = IntervalFields(themed, amount, units)
+            for (width in listOf(180, 480, 180)) {
+                val px = (width * themed.resources.displayMetrics.density).toInt()
+                fields.measure(View.MeasureSpec.makeMeasureSpec(px, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                fields.layout(0, 0, px, fields.measuredHeight)
+                val box = fields.getChildAt(1)
+                assertEquals(locale, if (width == 180) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL,
+                    fields.orientation)
+                assertTrue(locale, box.top >= amount.bottom || box.left >= amount.right)
+                assertTrue(locale, box.right <= px && box.bottom <= fields.height)
+                assertTrue(locale, amount.width >= amount.paint.measureText("365"))
+            }
+        }
+    }
 
     @Test fun customRepeatKeepsDraftAndDoesNotApplyCancelledEdits() = withFixture { original ->
         val event = fixture().copy(date = LocalDate.now().plusDays(1))

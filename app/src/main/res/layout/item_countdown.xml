@@ -70,8 +70,8 @@
         android:fontFeatureSettings="tnum"
         android:includeFontPadding="false"
         android:textSize="12sp"
-        android:maxLines="1"
-        android:ellipsize="end"
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
         android:visibility="gone" />
 
     <View
