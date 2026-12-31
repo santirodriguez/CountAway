@@ -249,6 +249,10 @@ class SearchBackInstrumentedTest {
                     it.findViewById<EditText>(R.id.homeSearchInput).text.toString() == "zzz_none" &&
                     it.findViewById<View>(R.id.emptyTitle).isShown
             }
+            // Rotation can post a deferred IME restore after the first landscape layout.
+            // Start from a confirmed visible keyboard before requesting dismissal.
+            Espresso.onView(withId(R.id.homeSearchInput)).perform(click())
+            awaitKeyboard(scenario, true, "landscape search")
             hideKeyboardForSetup(scenario)
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "original row") {

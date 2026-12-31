@@ -1358,6 +1358,9 @@ jobs:
           adb shell dumpsys package "${PACKAGE_ID}"             > "acceptance-evidence/signed-package-api-${API_LEVEL}.txt"
           adb uninstall "${PACKAGE_ID}"
 
+          # Search Back assertions require a visible software keyboard even with a hardware keyboard.
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          test "$(adb shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')" = 1
           TEST_STATUS=0
           ./gradlew connectedDebugAndroidTest --stacktrace || TEST_STATUS=$?
           # AGP may uninstall after connected tests; rerun only image-producing fixtures

@@ -323,6 +323,20 @@ jobs:
                 echo "Broadcast idle timed out, retrying once" | tee -a "$receipt"
                 timeout 60s adb shell am wait-for-broadcast-idle >> "$receipt" 2>&1
               }
+            else
+              # Oreo lacks wait-for-broadcast-idle. Starting instrumentation force-stops
+              # the app, so let the system repopulate RemoteViews after replacement.
+              # The host test below remains authoritative even on unfamiliar dump formats.
+              receipt=layout-evidence/widget-upgrade/package-replacement-views.txt
+              for attempt in {1..30}; do
+                sleep 1
+                adb shell dumpsys appwidget > "$receipt"
+                if awk -v pkg="$PACKAGE" '
+                  /provider=/ { ours = index($0, pkg) != 0 }
+                  ours && /views=android.widget.RemoteViews@/ { ready++ }
+                  END { exit !(ready >= 7) }
+                ' "$receipt"; then break; fi
+              done
             fi
             if ! check_widget_upgrade after 21; then
               adb logcat -d > layout-evidence/widget-upgrade/after-logcat.txt || true
@@ -337,6 +351,9 @@ jobs:
               test "$(grep -c '\.png$' "layout-evidence/widget-upgrade/$stage-manifest.txt")" = 7
             done
           fi
+          # Search Back assertions require a visible software keyboard even with a hardware keyboard.
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          test "$(adb shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')" = 1
           # Fail fast on the real system SAF-picker contract before the long suite.
           if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "36" ]; then
             adb shell am instrument -w \
