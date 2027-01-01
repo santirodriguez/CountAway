@@ -204,8 +204,8 @@ class CountdownWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val size = WidgetSize.fromDimensions(widthDp, heightDp)
             val event = (renderData as? WidgetRenderData.Ready)?.resolve(configuration)
-            val appearance = configuration?.appearance ?: WidgetAppearance.SYSTEM
-            val background = configuration?.background ?: WidgetBackground.CLASSIC
+            val style = configuration.styleOrDefaults(context)
+            val (appearance, background) = style
             val customization = if (event != null) configuration?.customization ?: WidgetCustomization.DEFAULT
                 else WidgetCustomization(solidRgb = configuration?.customization?.solidRgb)
             val theme = WidgetThemeResolver.resolve(context, appearance, background, customization)

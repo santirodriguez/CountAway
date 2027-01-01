@@ -272,7 +272,15 @@ class ReleaseScreenshotReviewInstrumentedTest {
                 notes += "status=NOT_CAPTURED; reason=launcher_pin_request_unsupported"
                 return
             }
-            shell("wm density 280")
+            // Fit two timed widgets around a centered one-cell day count.
+            shell("wm density 340")
+            val wallpaper = shell(
+                "am broadcast --user current --include-stopped-packages --receiver-foreground " +
+                    "-a countaway.REVIEW_SLED -n ${instrumentation.context.packageName}/" +
+                    "com.santiagorodriguez.countaway.ui.ReviewWallpaperReceiver"
+            )
+            notes += "wallpaper=$wallpaper"
+            check("sled-installed-" in wallpaper) { "Review wallpaper was not installed" }
             locale.applicationLocales = LocaleList.forLanguageTags(androidLanguage())
             prefs.edit().putString("theme", "DARK").remove("language").commit()
             val today = LocalDate.now(zone)
@@ -304,36 +312,39 @@ class ReleaseScreenshotReviewInstrumentedTest {
             }
             val classicProvider = ComponentName(app,
                 com.santiagorodriguez.countaway.widget.CountdownWidgetProvider::class.java)
-            val digits = WidgetCustomization(countRgb = 0x10213B, opacity = 0, numbersOnly = true)
-            val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes) { activity ->
-                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.DARK, WidgetBackground.MONOGRAM, digits))
-            })
-            widgets.save(dayId, day.id, WidgetAppearance.DARK, WidgetBackground.MONOGRAM,
-                WidgetEventSelection.FIXED, customization = digits)
-            check(widgets.get(dayId)?.customization == digits)
-            notes += "widget_id=$dayId format=days numbers_only=true opacity=0"
-            com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(app, manager, dayId)
             val timeProvider = ComponentName(app, TimeWidgetProvider::class.java)
-            val timedIds = listOf(
-                Triple(timed, TimeWidgetFormat.DAYS_HOURS, WidgetBackground.HORIZON),
-                Triple(weekend, TimeWidgetFormat.HOURS, WidgetBackground.SUNSET),
-                Triple(born, TimeWidgetFormat.FULL_COUNTER, WidgetBackground.FOREST),
-            ).map { (sample, format, background) ->
+            fun pinTime(sample: CountdownEvent, format: TimeWidgetFormat, background: WidgetBackground,
+                        appearance: WidgetAppearance): Int {
                 val id = requireNotNull(requestLauncherWidget(timeProvider, notes) {
                     manager.requestPinAppWidget(timeProvider, null, null)
                 }) { "Launcher did not bind ${format.key}" }
                 val customization = if (format == TimeWidgetFormat.HOURS) {
-                    WidgetCustomization(countRgb = 0xB7D8D5, solidRgb = 0x000000, showIcon = false, showTitle = false, opacity = 65)
+                    WidgetCustomization(countRgb = 0x12334A, solidRgb = 0xFFF6DF, showIcon = false, showTitle = false, opacity = 88)
                 } else WidgetCustomization.DEFAULT
-                widgets.save(id, sample.id, WidgetAppearance.DARK, background, WidgetEventSelection.FIXED,
+                widgets.save(id, sample.id, appearance, background, WidgetEventSelection.FIXED,
                     format, customization)
                 TimeWidgetProvider.updateWidget(app, manager, id)
                 val configured = requireNotNull(widgets.get(id))
                 check(configured.timeFormat == format && configured.eventId == sample.id &&
                     configured.customization == customization)
                 notes += "widget_id=$id format=${format.key} opacity=${customization.opacity}"
-                id
+                return id
             }
+            val concertId = pinTime(timed, TimeWidgetFormat.DAYS_HOURS, WidgetBackground.MONOGRAM, WidgetAppearance.DARK)
+            val digits = WidgetCustomization(countRgb = 0xFFFFFF, opacity = 0, numbersOnly = true)
+            val dayId = requireNotNull(requestLauncherWidget(classicProvider, notes) { activity ->
+                WidgetPinning.request(activity, day, WidgetStyleSelection(WidgetAppearance.LIGHT, WidgetBackground.MONOGRAM, digits))
+            })
+            widgets.save(dayId, day.id, WidgetAppearance.LIGHT, WidgetBackground.MONOGRAM,
+                WidgetEventSelection.FIXED, customization = digits)
+            check(widgets.get(dayId)?.customization == digits)
+            notes += "widget_id=$dayId format=days numbers_only=true opacity=0"
+            com.santiagorodriguez.countaway.widget.CountdownWidgetProvider.updateWidget(app, manager, dayId)
+            val timedIds = listOf(
+                concertId,
+                pinTime(weekend, TimeWidgetFormat.HOURS, WidgetBackground.SUNSET, WidgetAppearance.LIGHT),
+                pinTime(born, TimeWidgetFormat.FULL_COUNTER, WidgetBackground.FOREST, WidgetAppearance.DARK),
+            )
             // Use the public pin flow and wait for its callback before capturing the launcher.
             val provider = ComponentName(app, UpcomingProvider::class.java)
             val style = UpcomingStyle(appearance = WidgetAppearance.LIGHT)

@@ -77,7 +77,7 @@ internal class TagDialogs(
     private fun builder(title: Int) = AlertDialog.Builder(host).setTitle(title)
         .setNegativeButton(R.string.action_cancel, null)
 
-    private fun rows(labels: List<CharSequence>, counts: Map<Int, Int> = emptyMap(), checked: Int = -1) =
+    private fun rows(labels: List<CharSequence>, counts: Map<Int, Int> = emptyMap(), checked: Int = -1, groupEnd: Int = -1) =
         object : ArrayAdapter<CharSequence>(host, android.R.layout.simple_list_item_1, labels) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = convertView as? LinearLayout ?: LinearLayout(parent.context).apply {
@@ -103,6 +103,8 @@ internal class TagDialogs(
                     text = total?.toString()
                 }
                 val label = row.getChildAt(0) as TextView
+                row.setPadding(dp(20), dp(if (position == groupEnd) 16 else 8), dp(20), dp(8))
+                label.typeface = if (position < groupEnd) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
                 val selected = checked == position
                 label.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
                     if (selected) R.drawable.ic_backup_check_circle else 0, 0)
@@ -114,29 +116,25 @@ internal class TagDialogs(
             }
         }
 
+    private data class FilterChoice(
+        val label: CharSequence, val total: Int, val id: String? = null, val archived: Boolean = false,
+    )
+
     fun filters(filter: String?, archive: Boolean, select: (String?, Boolean) -> Unit) {
         val active = document.events.filterNot { it.archived }
         val counts = active.asSequence().flatMap { it.tagIds.asSequence() }.groupingBy { it }.eachCount()
-        val labels = mutableListOf<CharSequence>(text(R.string.org_all), text(R.string.org_untagged))
-        val totals = mutableMapOf(0 to active.size, 1 to active.count { it.tagIds.isEmpty() })
-        tags.forEach { tag ->
-            totals[labels.size] = counts[tag.id] ?: 0
-            labels.add(tagLabel(listOf(tag)))
+        val choices = buildList {
+            add(FilterChoice(text(R.string.org_all), active.size))
+            add(FilterChoice(text(R.string.org_archived), document.events.size - active.size, archived = true))
+            add(FilterChoice(text(R.string.org_untagged), active.count { it.tagIds.isEmpty() }, HomeEventSearch.UNTAGGED))
+            tags.forEach { tag -> add(FilterChoice(tagLabel(listOf(tag)), counts[tag.id] ?: 0, tag.id)) }
         }
-        totals[labels.size] = document.events.size - active.size
-        labels.add(text(R.string.org_archived))
-        val checked = when {
-            archive -> labels.lastIndex
-            filter == HomeEventSearch.UNTAGGED -> 1
-            else -> tags.indexOfFirst { it.id == filter }.takeIf { it >= 0 }?.plus(2) ?: 0
-        }
-        builder(R.string.org_filters).setAdapter(rows(labels, totals, checked)) { _, i ->
-            when (i) {
-                0 -> select(null, false)
-                1 -> select(HomeEventSearch.UNTAGGED, false)
-                labels.lastIndex -> select(null, true)
-                else -> select(tags[i - 2].id, false)
-            }
+        val checked = choices.indexOfFirst { it.archived == archive && it.id == filter }
+        val totals = choices.indices.associateWith { choices[it].total }
+        val adapter = rows(choices.map { it.label }, totals, checked, choices.indexOfFirst { it.id != null })
+        builder(R.string.org_filters).setAdapter(adapter) { _, i ->
+            val choice = choices[i]
+            select(choice.id, choice.archived)
         }.setNeutralButton(R.string.org_manage) { _, _ -> manage() }.show()
     }
 

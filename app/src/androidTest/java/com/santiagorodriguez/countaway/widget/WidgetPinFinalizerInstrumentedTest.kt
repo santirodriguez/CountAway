@@ -56,6 +56,11 @@ class WidgetPinFinalizerInstrumentedTest {
                 )
                 assertEquals(style.copy(customization = WidgetCustomization.DEFAULT), defaultsPreferences.get())
 
+                val newer = WidgetStyleSelection(WidgetAppearance.LIGHT, WidgetBackground.CLASSIC)
+                defaultsPreferences.save(newer)
+                assertEquals(WidgetPinFinalizeResult.ALREADY_MATCHING, WidgetPinFinalizer.finalize(context, appWidgetId, snapshot))
+                assertEquals(newer, defaultsPreferences.get())
+
                 val edited = style.customization.copy(showIcon = false)
                 widgetPreferences.save(appWidgetId, event.id, style.appearance, style.background,
                     WidgetEventSelection.FIXED, customization = edited)
@@ -65,6 +70,31 @@ class WidgetPinFinalizerInstrumentedTest {
                 widgetPreferences.remove(appWidgetId)
                 defaultsPreferences.save(originalDefaults)
                 WidgetUpdateScheduler.cancel(context)
+            }
+        }
+    }
+
+    @Test
+    fun archivedEventRejectsLatePinWithoutChangingExistingWidgetsOrDefaults() {
+        withIsolatedContext { context ->
+            val id = 841_004
+            val item = event("archived").copy(archived = true)
+            CountdownRepository(context).save(listOf(item))
+            val prefs = WidgetPreferences(context)
+            val defaults = WidgetDefaultsPreferences(context)
+            val before = defaults.get()
+            val request = WidgetPinRequestSnapshot.create(item.id, WidgetStyleSelection(background = WidgetBackground.PULSE))
+            prefs.remove(id)
+            try {
+                assertEquals(WidgetPinFinalizeResult.EVENT_MISSING, WidgetPinFinalizer.finalize(context, id, request))
+                assertNull(prefs.get(id))
+                prefs.save(id, item.id, WidgetAppearance.LIGHT, WidgetBackground.CLASSIC, WidgetEventSelection.FIXED)
+                val existing = prefs.get(id)
+                WidgetPinFinalizer.finalize(context, id, request)
+                assertEquals(existing, prefs.get(id))
+                assertEquals(before, defaults.get())
+            } finally {
+                prefs.remove(id)
             }
         }
     }

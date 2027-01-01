@@ -8,7 +8,7 @@ Ajusta l’opacitat del fons de cada giny, inclòs Propers, del 0 % al 100 %. El
 
 Consulta el calendari mensual, organitza els esdeveniments amb etiquetes de colors, afegeix notes personals i arxiva esdeveniments. Amb Propers pots veure diversos comptes enrere alhora o filtrar-los per etiqueta.
 
-Els esdeveniments de compte enrere es poden repetir cada setmana, cada mes o cada any. Les repeticions mensuals mantenen el dia original quan existeix i fan servir l’últim dia vàlid als mesos més curts. Els recordatoris locals opcionals poden avisar-te el mateix dia o 1, 3 o 7 dies abans.
+Tria cada quants dies, setmanes, mesos o anys es repeteix un compte enrere i consulta les tres dates següents. Les repeticions mensuals mantenen el dia original quan existeix i fan servir l’últim dia vàlid als mesos més curts. Els recordatoris locals opcionals poden avisar-te el mateix dia o 1, 3 o 7 dies abans.
 
 Des de la pantalla inicial pots reiniciar un comptador ascendent i desfer el canvi. Sense hora, torna a començar avui. Amb hora, comença al minut actual i cada dia de l’objectiu equival a 24 hores. Comparteix esdeveniments com a imatges locals, importa o exporta còpies JSON manualment i tria entre English, Español, Català, 简体中文, 日本語 o l'idioma del sistema.
 

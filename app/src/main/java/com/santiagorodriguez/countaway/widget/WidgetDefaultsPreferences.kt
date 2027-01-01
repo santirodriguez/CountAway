@@ -1,10 +1,11 @@
 package com.santiagorodriguez.countaway.widget
 
 import android.content.Context
+import com.santiagorodriguez.countaway.ui.ThemeManager
 
 data class WidgetStyleSelection(
     val appearance: WidgetAppearance = WidgetAppearance.SYSTEM,
-    val background: WidgetBackground = WidgetBackground.CLASSIC,
+    val background: WidgetBackground = WidgetBackground.MONOGRAM,
     val customization: WidgetCustomization = WidgetCustomization.DEFAULT,
 ) {
     companion object {
@@ -13,10 +14,9 @@ data class WidgetStyleSelection(
 }
 
 internal object WidgetStyleSelectionResolver {
-    fun initial(
-        existing: WidgetStyleSelection?,
-        defaults: WidgetStyleSelection,
-    ): WidgetStyleSelection = existing ?: defaults
+    inline fun initial(existing: WidgetConfiguration?, defaults: () -> WidgetStyleSelection): WidgetStyleSelection =
+        if (existing == null) defaults()
+        else WidgetStyleSelection(existing.appearance, existing.background, existing.customization)
 
     fun restore(
         baseline: WidgetStyleSelection,
@@ -30,16 +30,31 @@ internal object WidgetStyleSelectionResolver {
     )
 }
 
+internal fun WidgetConfiguration?.styleOrDefaults(context: Context): WidgetStyleSelection =
+    WidgetStyleSelectionResolver.initial(this) { WidgetDefaultsPreferences(context).get() }
+
 class WidgetDefaultsPreferences(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences(
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(
         FILE_NAME,
         Context.MODE_PRIVATE,
     )
 
-    fun get(): WidgetStyleSelection = WidgetStyleSelection(
-        appearance = WidgetAppearance.fromStorageKey(preferences.getString(KEY_APPEARANCE, null)),
-        background = WidgetBackground.fromStorageKey(preferences.getString(KEY_BACKGROUND, null)),
-    )
+    // Only new instances inherit the app choice. A stored SYSTEM follows the device.
+    fun get(): WidgetStyleSelection {
+        val appearance = preferences.getString(KEY_APPEARANCE, null)
+        val background = preferences.getString(KEY_BACKGROUND, null)
+        return WidgetStyleSelection(
+            appearance = if (appearance != null) WidgetAppearance.fromStorageKey(appearance)
+                else when (ThemeManager.savedTheme(appContext)) {
+                    ThemeManager.AppTheme.DARK -> WidgetAppearance.DARK
+                    ThemeManager.AppTheme.LIGHT -> WidgetAppearance.LIGHT
+                    ThemeManager.AppTheme.SYSTEM, null -> WidgetAppearance.SYSTEM
+                },
+            background = if (background == null) WidgetStyleSelection.FACTORY.background
+                else WidgetBackground.fromStorageKey(background),
+        )
+    }
 
     fun save(selection: WidgetStyleSelection) {
         preferences.edit()

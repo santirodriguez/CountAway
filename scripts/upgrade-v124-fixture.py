@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic schema-8 through schema-10 evidence for public APK upgrades.
+"""Deterministic schema-8 through schema-11 evidence for public APK upgrades.
 
 The signed release-candidate workflow imports this fixture through CountAway's
 public backup UI, then exports pre/post-upgrade backups. This tool compares
@@ -11,7 +11,8 @@ import argparse
 import json
 from pathlib import Path
 
-PREVIOUS_PUBLIC_VERSION = "1.2.4"
+PREVIOUS_PUBLIC_VERSION = "1.3.1"
+SUPPORTED_SCHEMAS = (8, 9, 10, 11)
 SCHEMA_VERSION = 8
 
 EVENTS = (
@@ -70,7 +71,9 @@ EVENTS = (
 
 def expected_payload(schema: int = SCHEMA_VERSION) -> dict:
     events = [dict(e) for e in EVENTS]
-    if schema in (9, 10):
+    if type(schema) is not int or schema not in SUPPORTED_SCHEMAS:
+        raise ValueError("Only public schemas 8 through 11 are supported")
+    if schema >= 9:
         def extra(index: int, title: str, date: str, **fields) -> dict:
             return {**EVENTS[0], "id": f"a5167e10-0000-4000-8000-{index:012d}",
                     "title": title, "date": date, **fields}
@@ -86,10 +89,8 @@ def expected_payload(schema: int = SCHEMA_VERSION) -> dict:
                             {"start": "2026-09-11", "end": "2026-10-05"}],
             }),
         ])
-    elif schema != 8:
-        raise ValueError("Only public schemas 8, 9 and 10 are supported")
     payload = {"schemaVersion": schema, "events": events}
-    if schema == 10:
+    if schema >= 10:
         payload["tags"] = [
             {"id": "travel", "name": "Viajes", "color": "#008C85"},
             {"id": "family", "name": "家族"},
@@ -98,11 +99,31 @@ def expected_payload(schema: int = SCHEMA_VERSION) -> dict:
         events[0].update(tagIds=["family", "travel"], note="Café · 東京 🌎\nSegundo día")
         events[4].update(skippedReminderDate="2024-02-28")
         events[6].update(archived=True, tagIds=["travel"], note="Arxiu")
+    if schema == 11:
+        # One hour on the New York clock spans two elapsed hours across the fall transition.
+        events[3].update(date="2025-11-02", eventTime="02:30", tagIds=["travel"],
+                         note="First hour · segunda vuelta", progress={
+            "recording": True, "goalDays": 365,
+            "history": [{"start": "2025-11-02", "end": "2025-11-02",
+                         "startAt": "2025-11-02T01:30-04:00", "endAt": "2025-11-02T02:30-05:00"}],
+        })
+        # Removing the current time must not erase an earlier timed interval.
+        events[7].update(archived=True, tagIds=["family"], note="記録 · Arxiu")
+        events[7]["progress"]["history"][0].update(
+            startAt="2026-10-05T18:47-03:00", endAt="2026-10-20T08:05-03:00")
     return payload
 
 
 def read_json(path: Path) -> dict:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    def unique_fields(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate backup field: {key}")
+            result[key] = value
+        return result
+
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     if not isinstance(data, dict):
         raise ValueError("Backup root must be an object")
     return data
@@ -129,7 +150,8 @@ def assert_exact_events(payload: dict, label: str, schema: int = SCHEMA_VERSION)
         # JSON booleans must not compare equal to integers in progress fields.
         if json.dumps(by_id[event_id], sort_keys=True) != json.dumps(event, sort_keys=True):
             diffs = sorted(set(by_id[event_id]) | set(event))
-            differing = [key for key in diffs if by_id[event_id].get(key) != event.get(key)]
+            differing = [key for key in diffs if key not in by_id[event_id] or key not in event
+                         or json.dumps(by_id[event_id][key], sort_keys=True) != json.dumps(event[key], sort_keys=True)]
             raise ValueError(f"{label}: altered stored values for {event['title']}: {differing}")
     return by_id
 
@@ -151,7 +173,7 @@ def main() -> int:
     check.add_argument("after", type=Path)
     check.add_argument("--predecessor", default=PREVIOUS_PUBLIC_VERSION)
     for command in (generate, check):
-        command.add_argument("--schema", type=int, choices=(8, 9, 10), default=SCHEMA_VERSION)
+        command.add_argument("--schema", type=int, choices=SUPPORTED_SCHEMAS, default=SCHEMA_VERSION)
     args = parser.parse_args()
     payload = expected_payload(args.schema)
     try:

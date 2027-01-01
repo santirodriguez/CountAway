@@ -99,18 +99,7 @@ class WidgetConfigActivity : BaseActivity() {
 
         val existing = WidgetPreferences(applicationContext).get(appWidgetId)
         isNewWidget = existing == null
-        val existingStyle = existing?.let { configuration ->
-            WidgetStyleSelection(
-                appearance = configuration.appearance,
-                background = configuration.background,
-                customization = configuration.customization,
-            )
-        }
-        val defaults = WidgetDefaultsPreferences(applicationContext).get()
-        val baselineStyle = WidgetStyleSelectionResolver.initial(
-            existing = existingStyle,
-            defaults = defaults,
-        )
+        val baselineStyle = existing.styleOrDefaults(applicationContext)
 
         if (savedInstanceState == null) {
             selectedEventId = existing?.eventId

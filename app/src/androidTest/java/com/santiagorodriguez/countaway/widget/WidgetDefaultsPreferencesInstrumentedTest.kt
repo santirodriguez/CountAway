@@ -14,11 +14,25 @@ class WidgetDefaultsPreferencesInstrumentedTest {
         context.getSharedPreferences("countaway_widget_defaults", Context.MODE_PRIVATE)
 
     @Test
-    fun missingDefaultsUseFactoryStyle() {
+    fun newWidgetsRespectExplicitThemeAndRememberedStyle() {
+        val ui = context.getSharedPreferences("countaway_ui", Context.MODE_PRIVATE)
+        val previous = ui.getString("theme", null)
+        val defaults = WidgetDefaultsPreferences(context)
         rawPreferences.edit().clear().commit()
         try {
-            assertEquals(WidgetStyleSelection.FACTORY, WidgetDefaultsPreferences(context).get())
+            ui.edit().remove("theme").commit()
+            assertEquals(WidgetStyleSelection.FACTORY, defaults.get())
+            for (mode in WidgetAppearance.entries) {
+                ui.edit().putString("theme", mode.name).commit()
+                assertEquals(WidgetStyleSelection(mode, WidgetBackground.MONOGRAM), defaults.get())
+                assertEquals(UpcomingStyle(appearance = mode, background = WidgetBackground.MONOGRAM),
+                    UpcomingStyle.forNewWidget(context))
+            }
+            defaults.save(WidgetStyleSelection(WidgetAppearance.SYSTEM, WidgetBackground.CLASSIC))
+            assertEquals(WidgetAppearance.SYSTEM, defaults.get().appearance)
+            assertEquals(WidgetBackground.CLASSIC, UpcomingStyle.forNewWidget(context).background)
         } finally {
+            ui.edit().putString("theme", previous).commit()
             rawPreferences.edit().clear().commit()
         }
     }
@@ -67,7 +81,7 @@ class WidgetDefaultsPreferencesInstrumentedTest {
             assertEquals(
                 WidgetStyleSelection(
                     appearance = WidgetAppearance.DARK,
-                    background = WidgetBackground.CLASSIC,
+                    background = WidgetBackground.MONOGRAM,
                 ),
                 WidgetDefaultsPreferences(context).get(),
             )

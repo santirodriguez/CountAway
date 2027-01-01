@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-Python tests for schema-8 through schema-10 signed-upgrade evidence comparison."""
+"""Pure-Python tests for schema-8 through schema-11 signed-upgrade evidence comparison."""
 from __future__ import annotations
 
 import copy
@@ -62,7 +62,7 @@ class UpgradeV124FixtureTest(unittest.TestCase):
                               str(self.before), str(generated)], capture_output=True, text=True)
         self.assertEqual(0, run.returncode, run.stderr)
         self.assertIn("ids_and_values=preserved", run.stdout)
-        self.assertIn("predecessor=1.2.4", run.stdout)
+        self.assertIn("predecessor=1.3.1", run.stdout)
         current = subprocess.run([sys.executable, str(SCRIPT), "verify",
                                   str(self.before), str(generated), "--predecessor", "1.2.5"],
                                  capture_output=True, text=True)
@@ -115,6 +115,43 @@ class UpgradeV124FixtureTest(unittest.TestCase):
                 self.write_pair(*pair)
                 with self.assertRaises(ValueError):
                     fixture.verify(self.before, self.after, 10)
+
+    def test_schema11_preserves_timed_history_even_after_removing_time(self):
+        original = fixture.expected_payload(11)
+        timed, archived = (original["events"][i] for i in (3, 7))
+        self.assertEqual("America/New_York", timed["eventZone"])
+        self.assertEqual("02:30", timed["eventTime"])
+        self.assertTrue(archived["archived"])
+        self.assertNotIn("eventTime", archived)
+        self.assertNotIn("eventZone", archived)
+        self.assertEqual("2026-10-05T18:47-03:00", archived["progress"]["history"][0]["startAt"])
+        self.write_pair(original, original)
+        fixture.verify(self.before, self.after, 11)
+        for mutate in (
+            lambda e: e[3].update(eventZone="UTC"),
+            lambda e: e[3]["progress"].update(goalDays=365.0),
+            lambda e: e[3]["progress"].update(recording=1),
+            lambda e: e[3]["progress"]["history"][0].update(endAt="2025-11-02T02:30-04:00"),
+            lambda e: e[7]["progress"]["history"][0].pop("startAt"),
+            lambda e: e[7]["progress"]["history"].reverse(),
+            lambda e: e[7].update(eventTime=None),
+            lambda e: e[7].update(id=e[3]["id"]),
+            lambda e: e[7].pop("archived"),
+            lambda e: e[7].pop("tagIds"),
+            lambda e: e[7].pop("note"),
+            lambda e: e[4].pop("skippedReminderDate"),
+        ):
+            changed = copy.deepcopy(original)
+            mutate(changed["events"])
+            for pair in ((changed, original), (original, changed), (changed, changed)):
+                self.write_pair(*pair)
+                with self.assertRaises(ValueError):
+                    fixture.verify(self.before, self.after, 11)
+
+    def test_duplicate_fields_cannot_hide_corruption(self):
+        self.before.write_text(self.before.read_text().replace('"id":', '"id":"wrong","id":', 1))
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            fixture.verify(self.before, self.after)
 
     def test_identity_changes_fail_closed(self):
         for damage in ("missing", "different", "duplicated"):

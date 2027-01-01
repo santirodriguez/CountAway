@@ -133,6 +133,25 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      - name: Prepare the API 33 backup upgrade from the published source
+        if: github.ref == 'refs/heads/release/1.3.2'
+        run: |
+          set -euo pipefail
+          baseline=5aeabb9f82be91d2aa345c3b54d53be3a4ffba93
+          previous="$RUNNER_TEMP/countaway-backup-predecessor"
+          git fetch --no-tags origin "$baseline"
+          git worktree add --detach "$previous" "$baseline"
+          mkdir backup-upgrade-evidence
+          git rev-parse HEAD > backup-upgrade-evidence/source-sha.txt
+          git -C "$previous" rev-parse HEAD > backup-upgrade-evidence/predecessor-sha.txt
+          test "$(cat backup-upgrade-evidence/predecessor-sha.txt)" = "$baseline"
+          for root in "$previous" .; do
+            cp scripts/BackupUpgradeInstrumentedTest.kt "$root/app/src/androidTest/java/"
+          done
+          mkdir -p "$previous/app/src/androidTest/assets"
+          python3 -B scripts/upgrade-v124-fixture.py generate "$previous/app/src/androidTest/assets/upgrade-11.json" --schema 11
+          cd "$previous"
+          ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Build search regression tests
         run: |
           set -euo pipefail
@@ -144,6 +163,9 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           package=com.santiagorodriguez.countaway
+          if [[ "$GITHUB_REF" == refs/heads/release/1.3.2 ]]; then
+            bash scripts/check-backup-upgrade.sh
+          fi
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell settings put secure show_ime_with_hard_keyboard 1
@@ -160,11 +182,16 @@ jobs:
           receipt=search-evidence/instrumentation.txt
           adb shell am instrument -w -e class "$package.ui.SearchBackInstrumentedTest" \
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$receipt"
-          for state in empty restored; do
-            adb exec-out run-as "$package" cat "files/search-$state.png" > "search-evidence/$state.png"
-            file "search-evidence/$state.png" | grep -q "PNG image data"
+          missing=0
+          for state in empty restored archive-month archive-list archive-result; do
+            if ! adb exec-out run-as "$package" cat "files/search-$state.png" > "search-evidence/$state.png" ||
+               ! file "search-evidence/$state.png" | grep -q "PNG image data"; then
+              echo "Missing search capture: $state" >&2
+              missing=1
+            fi
           done
-          grep -Eq '^OK \(5 tests\)$' "$receipt"
+          test "$missing" -eq 0
+          grep -Eq '^OK \(6 tests\)$' "$receipt"
           ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt" || exit 1
           SCRIPT
       - name: Run focused search checks (API 33)
@@ -177,6 +204,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash .search-back.sh
+      - name: Upload API 33 debug upgrade evidence
+        if: always() && github.ref == 'refs/heads/release/1.3.2'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CountAway-backup-upgrade-api33-${{ github.sha }}
+          path: backup-upgrade-evidence/
+          if-no-files-found: error
       - name: Upload search evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -189,7 +223,8 @@ jobs:
     name: Android contracts (API ${{ matrix.api }})
     needs: [render-evidence-preflight, time-picker-preflight]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # API 36 also runs reboot, reinstall and five localized launcher sessions.
+    timeout-minutes: ${{ matrix.api == 36 && 40 || 30 }}
     env:
       CAPTURE_STORE_SCREENSHOTS: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_store_screenshots && 'true' || 'false' }}
     strategy:
@@ -212,6 +247,9 @@ jobs:
             base=$(git hash-object -w -t tree /dev/null)
           fi
           changed=$(git diff --name-only "$base" HEAD -- .github/workflows/android.yml \
+            app/src/androidTest/AndroidManifest.xml \
+            app/src/androidTest/assets/sled.webp \
+            app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReviewWallpaperReceiver.java \
             app/src/androidTest/java/com/santiagorodriguez/countaway/ui/ReleaseScreenshotReviewInstrumentedTest.kt \
             app/src/androidTest/java/com/santiagorodriguez/countaway/widget/WidgetUpgradeInstrumentedTest.kt)
           if [ -n "$changed" ]; then
@@ -227,10 +265,10 @@ jobs:
       - name: Build instrumentation tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Build the published widget-upgrade predecessor
-        if: github.ref == 'refs/heads/release/1.3.1'
+        if: github.ref == 'refs/heads/release/1.3.2'
         run: |
           set -euo pipefail
-          baseline=2c86ac82a679d86c99ef82ee5c27fc5d70ced200
+          baseline=5aeabb9f82be91d2aa345c3b54d53be3a4ffba93
           git fetch --no-tags origin "$baseline"
           git worktree add --detach "$RUNNER_TEMP/countaway-predecessor" "$baseline"
           test "$(git -C "$RUNNER_TEMP/countaway-predecessor" rev-parse HEAD)" = "$baseline"
@@ -266,7 +304,7 @@ jobs:
               grep -Eq '^OK \(1 test\)' "$receipt" || return
               ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$receipt"
             }
-            check_widget_upgrade before 19
+            check_widget_upgrade before 20
             adb exec-out run-as "$PACKAGE" tar -C files -cf - widget-upgrade/before \
               > layout-evidence/widget-upgrade/before.tar
           fi
@@ -285,8 +323,22 @@ jobs:
                 echo "Broadcast idle timed out, retrying once" | tee -a "$receipt"
                 timeout 60s adb shell am wait-for-broadcast-idle >> "$receipt" 2>&1
               }
+            else
+              # Oreo lacks wait-for-broadcast-idle. Starting instrumentation force-stops
+              # the app, so let the system repopulate RemoteViews after replacement.
+              # The host test below remains authoritative even on unfamiliar dump formats.
+              receipt=layout-evidence/widget-upgrade/package-replacement-views.txt
+              for attempt in {1..30}; do
+                sleep 1
+                adb shell dumpsys appwidget > "$receipt"
+                if awk -v pkg="$PACKAGE" '
+                  /provider=/ { ours = index($0, pkg) != 0 }
+                  ours && /views=android.widget.RemoteViews@/ { ready++ }
+                  END { exit !(ready >= 7) }
+                ' "$receipt"; then break; fi
+              done
             fi
-            if ! check_widget_upgrade after 20; then
+            if ! check_widget_upgrade after 21; then
               adb logcat -d > layout-evidence/widget-upgrade/after-logcat.txt || true
               adb shell dumpsys activity broadcasts > layout-evidence/widget-upgrade/after-broadcasts.txt || true
               exit 1
@@ -299,6 +351,9 @@ jobs:
               test "$(grep -c '\.png$' "layout-evidence/widget-upgrade/$stage-manifest.txt")" = 7
             done
           fi
+          # Search Back assertions require a visible software keyboard even with a hardware keyboard.
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          test "$(adb shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')" = 1
           # Fail fast on the real system SAF-picker contract before the long suite.
           if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "36" ]; then
             adb shell am instrument -w \
@@ -615,6 +670,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "$GITHUB_SHA" > preview/source-sha.txt
           (cd preview && sha256sum *.apk > SHA256SUMS)
+      - name: Record independent unsigned rebuild for branch review
+        if: github.ref == 'refs/heads/release/1.3.2'
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease --no-build-cache --stacktrace
+          sha256sum app/build/outputs/apk/release/app-release-unsigned.apk > preview/unsigned-rebuild.txt
       - name: Upload isolated preview
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -692,6 +753,16 @@ jobs:
 
       - name: Validate
         run: ./gradlew test lint assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease --stacktrace
+
+      - name: Record release payload for comparison
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          sha256sum "$apk" > ci-evidence/unsigned-apk.txt
+          stat -c%s "$apk" > ci-evidence/unsigned-apk-bytes.txt
+          "$tools/aapt2" dump permissions "$apk" > ci-evidence/apk-permissions.txt
+          test -s app/build/outputs/mapping/release/mapping.txt
 
       - name: Validate Play-readiness bundle
         run: |

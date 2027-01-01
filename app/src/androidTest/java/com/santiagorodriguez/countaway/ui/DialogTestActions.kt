@@ -14,7 +14,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
 import java.util.concurrent.CountDownLatch
 
-/** Observe the real window transition, then inject one touchscreen gesture through Espresso. */
+/** Observe the real window transition, then dispatch one gesture to the focused window. */
 internal fun readyTap(label: String, traceTouch: Boolean = false) = object : ViewAction {
     override fun getConstraints() = isAssignableFrom(View::class.java)
     override fun getDescription() = "Tap $label once in a focused, laid-out window"
@@ -88,7 +88,6 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
             }
             false
         }
-        // Submit DOWN and UP together with one short gesture timeline.
         val end = SystemClock.uptimeMillis()
         val start = end - 40L
         fun event(at: Long, action: Int) = MotionEvent.obtain(start, at, action,
@@ -98,7 +97,14 @@ internal fun readyTap(label: String, traceTouch: Boolean = false) = object : Vie
         val down = event(start, MotionEvent.ACTION_DOWN)
         val up = event(end, MotionEvent.ACTION_UP)
         try {
-            check(controller.injectMotionEventSequence(listOf(down, up))) { "Injection failed: " + state() }
+            // Test hit detection in the actual focused window without relying on
+            // emulator routing during IME transitions. Never replay missed input.
+            val origin = IntArray(2)
+            root.getLocationOnScreen(origin)
+            for (touch in listOf(down, up)) {
+                touch.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
+                check(root.dispatchTouchEvent(touch)) { "Window rejected input: " + state() }
+            }
             val deliveryDeadline = SystemClock.uptimeMillis() + 3000L
             while (ups == 0 && cancels == 0 && SystemClock.uptimeMillis() < deliveryDeadline) {
                 controller.loopMainThreadForAtLeast(16L)

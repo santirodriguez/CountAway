@@ -91,7 +91,7 @@ internal fun Activity.showWidgetStylePicker(
         addView(choices)
     }
     panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-    val first = listOf(WidgetBackground.CLASSIC, WidgetBackground.MONOGRAM)
+    val first = listOf(WidgetBackground.MONOGRAM, WidgetBackground.CLASSIC)
     (first + WidgetBackground.entries.filterNot { it in first }).forEach { style ->
         val selected = style == selection.background && selection.customization.solidRgb == null
         choices.addView(widgetStyleCard(selection, style, selected) {

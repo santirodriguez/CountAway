@@ -24,7 +24,7 @@ internal enum class WidgetFamily(val key: String, val providerClass: Class<*>, v
     fun provider(context: Context) = ComponentName(context, providerClass)
 
     fun accepts(event: CountdownEvent): Boolean =
-        this == DAYS || (event.eventTime != null && event.eventZone != null)
+        !event.archived && (this == DAYS || (event.eventTime != null && event.eventZone != null))
 
     companion object {
         fun fromKey(key: String?): WidgetFamily? = if (key == null) DAYS else entries.firstOrNull { it.key == key }

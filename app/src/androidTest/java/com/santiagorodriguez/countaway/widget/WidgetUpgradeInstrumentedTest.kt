@@ -78,7 +78,7 @@ class WidgetUpgradeInstrumentedTest {
 
     private val tag = EventTag("family", "Familia", "#008C85")
     private val upcoming = UpcomingStyle(filter = tag.id, appearance = WidgetAppearance.DARK,
-        layout = UpcomingOptions(UpcomingDesign.AGENDA, header = false, date = true))
+        background = WidgetBackground.CLASSIC, layout = UpcomingOptions(UpcomingDesign.AGENDA, header = false, date = true))
 
     @Test
     @IsolatedStoreScreenshot

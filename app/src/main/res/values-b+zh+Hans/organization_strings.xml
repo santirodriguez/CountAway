@@ -1,7 +1,7 @@
 <resources>
     <string name="backup_import_conflict">预览后数据已更改。请重新选择备份并确认。</string>
     <string name="org_filters">筛选</string>
-    <string name="org_all">全部事件</string>
+    <string name="org_all">未归档事件</string>
     <string name="org_untagged">无标签</string>
     <string name="org_tags">标签</string>
     <string name="org_create">新建标签</string>
@@ -24,7 +24,13 @@
     <string name="org_archive">归档</string>
     <string name="org_archived">已归档</string>
     <string name="org_restore">恢复</string>
-    <string name="org_archive_info">提醒将暂停。直接关联此事件的小组件仍会显示。</string>
+    <string name="org_archive_info">可在“筛选”→“已归档”中找到此事件。直接关联此事件的小组件仍会显示。</string>
+    <string name="org_archive_pause">提醒将暂停。</string>
+    <string name="org_reminder_paused">此事件已归档，提醒已暂停。</string>
+    <string name="org_search_archived">搜索已归档事件（%1$d）</string>
+    <string name="org_archive_empty">暂无已归档事件</string>
+    <string name="org_archive_help">打开事件的 ⋮ 菜单，选择“归档”。</string>
+    <string name="org_all_archived">所有事件均已归档</string>
     <string name="org_empty">暂无事件</string>
     <string name="org_saved">已归档：%1$s</string>
     <string name="org_save_first">请先保存更改。</string>

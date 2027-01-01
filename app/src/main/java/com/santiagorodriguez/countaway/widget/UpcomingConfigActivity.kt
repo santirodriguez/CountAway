@@ -48,7 +48,8 @@ open class UpcomingConfigActivity : BaseActivity() {
             return
         }
         val initial = UpcomingStyle.decode(state?.getString("style"))
-            ?: (if (pin) null else UpcomingProvider.style(this, id)) ?: UpcomingStyle()
+            ?: (if (pin) null else UpcomingProvider.style(this, id))
+            ?: UpcomingStyle.forNewWidget(this)
         filter = initial.filter
         val scroll = ScrollView(this).apply { setBackgroundColor(getColor(R.color.background)) }
         setContentView(scroll)

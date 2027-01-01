@@ -232,21 +232,30 @@ tap_document_file CountAway-upgrade-v124.json
         self.assertEqual(1, state.get('file_taps'))
         self.assertIn(['shell', 'input', 'keyevent', 'KEYCODE_BACK'], state['commands'])
 
-    def test_signed_upgrade_keeps_three_independent_evidence_sets(self):
+    def test_signed_predecessor_matches_public_release(self):
+        for key, value, count in (
+            ("PREVIOUS_PUBLIC_VERSION", "1.3.1", 2),
+            ("PREVIOUS_PUBLIC_APK_BYTES", "982166", 2),
+            ("PREVIOUS_PUBLIC_VERSION_CODE", "20", 1),
+            ("PREVIOUS_PUBLIC_APK_SHA256", "bbcebbbf4ea3518a84288606793f8f8a3ba978f9d3b2e2df65f0fb1b652d5457", 1),
+        ):
+            self.assertEqual(count, self.source.count(f'{key}: "{value}"'))
+
+    def test_signed_upgrade_keeps_four_independent_evidence_sets(self):
         driver = self.source.split('          run_upgrade_case() {', 1)[1].split(
             '          if [[ "${API_LEVEL}" == "33" ]]; then', 1)[0]
         calls = [line.strip() for line in self.source.splitlines()
                  if line.strip().startswith('run_upgrade_case ')]
-        self.assertEqual(['run_upgrade_case 10', 'run_upgrade_case 9', 'run_upgrade_case 8'], calls)
+        self.assertEqual(['run_upgrade_case 11', 'run_upgrade_case 10', 'run_upgrade_case 9', 'run_upgrade_case 8'], calls)
         harness = r"""
 set -euo pipefail
 mkdir -p candidate acceptance-evidence
 API_LEVEL=33
 RUNNER_TEMP=.
-PREVIOUS_PUBLIC_VERSION=1.3.0
-PREVIOUS_PUBLIC_VERSION_CODE=19
-VERSION=1.3.1
-VERSION_CODE=20
+PREVIOUS_PUBLIC_VERSION=1.3.1
+PREVIOUS_PUBLIC_VERSION_CODE=20
+VERSION=1.3.2
+VERSION_CODE=21
 PACKAGE_ID=app
 PREVIOUS_APK=old.apk
 CANDIDATE_APK=new.apk
@@ -258,9 +267,9 @@ adb() {
         "install -r") test "$(cat installed)" = old && echo new > installed ;;
         "shell dumpsys")
             if [[ "$(cat installed)" == old ]]; then
-                echo 'versionName=1.3.0 versionCode=19'
+                printf '  versionName=1.3.1\n  versionCode=20 minSdk=26\n'
             else
-                echo 'versionName=1.3.1 versionCode=20'
+                printf '  versionName=1.3.2\n  versionCode=21 minSdk=26\n'
             fi ;;
         "shell pidof") echo 4242 ;;
         "uninstall app") rm installed ;;
@@ -276,21 +285,31 @@ export_upgrade_snapshot() {
 }
 run_upgrade_case() {
 """ + driver + '\n'.join(calls)
-        for damage in ('none', '10', '9', '8'):
+        for damage in ('none', '11', '10', '9', '8', 'old-version', 'candidate-code'):
             with self.subTest(damage=damage), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
                 (root / 'scripts').symlink_to(ROOT / 'scripts', target_is_directory=True)
-                result = subprocess.run(['bash', '-c', harness], cwd=root, capture_output=True,
+                script = harness
+                if damage == 'old-version':
+                    script = script.replace('versionName=1.3.1', 'versionName=1.3.10')
+                elif damage == 'candidate-code':
+                    script = script.replace('versionCode=21 minSdk', 'versionCode=210 minSdk')
+                result = subprocess.run(['bash', '-c', script], cwd=root, capture_output=True,
                                         text=True, env={**os.environ, 'DAMAGE': damage})
                 if damage != 'none':
                     self.assertNotEqual(0, result.returncode)
+                    if damage in ('old-version', 'candidate-code'):
+                        self.assertNotIn('Checking public upgrade with schema 10', result.stdout)
+                        self.assertFalse((root / 'acceptance-evidence/schema-11/verified.txt').exists())
+                        continue
                     self.assertIn('upgrade_fixture=BLOCKED', result.stderr)
                     if damage == '9':
                         self.assertNotIn('Checking public upgrade with schema 8', result.stdout)
                     continue
                 self.assertEqual(0, result.returncode, result.stderr)
-                for version in (8, 9, 10):
+                for version in (8, 9, 10, 11):
                     evidence = root / 'acceptance-evidence' / f'schema-{version}'
+                    self.assertIn(f'predecessor=1.3.1 schema={version} ', (evidence / 'verified.txt').read_text())
                     for stage in ('before', 'after'):
                         data = json.loads((evidence / f'upgrade-{stage}-data-api-33.json').read_text())
                         self.assertEqual(version, data['schemaVersion'])

@@ -44,6 +44,7 @@ internal class HomeCalendar(
         private set
     private var querying = false
     private var emptyScope = R.string.month_empty
+
     private var openList: (() -> Unit)? = null
     private var events = emptyList<CountdownEvent>()
     private var month: YearMonth? = null

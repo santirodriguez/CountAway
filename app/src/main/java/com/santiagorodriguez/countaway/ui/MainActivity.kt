@@ -63,11 +63,12 @@ class MainActivity : BaseActivity() {
     private var searchTokens = emptyList<String>()
     private var homeAnchor: HomeListAnchor? = null
     private var searchBack: OnBackInvokedCallback? = null
-    private var searchBackPriority: Int? = null
+    private var searchFeedback = false
     private var homeEvents: List<CountdownEvent>? = null
     private var document = com.santiagorodriguez.countaway.model.CountdownDocument(emptyList())
     private var filterId: String? = null
     private var archive = false
+    private var archiveReturnQuery: String? = null
     private lateinit var calendar: HomeCalendar
     private var monthly = false
     private var listReturn: HomeListAnchor? = null
@@ -114,7 +115,7 @@ class MainActivity : BaseActivity() {
         // Empty, filtered and populated lists need the same usable viewport.
         val wide = height < dp(480) && innerWidth >= dp(438)
         // 208dp tools + 176dp logo + 56dp Add + 48dp gaps + 200dp navigation.
-        val unified = wide && !searching && innerWidth >= dp(688)
+        val unified = wide && !searching && !archive && innerWidth >= dp(688)
         val shareActions = wide && !unified && !searching && (!monthly || archive)
         val compact = wide || (populated && height < dp(640) && !searching && !monthly && !archive)
         if (compact == compactHome && wide == wideHome && shareActions == inlineLogo && unified == unifiedHome) return
@@ -175,7 +176,7 @@ class MainActivity : BaseActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
                 ))
             }
-            val pad = dp(if (wide) 12 else 28)
+            val pad = dp(if (searchFeedback || wide) 12 else 28)
             findViewById<View>(R.id.emptyContent).setPadding(pad, pad, pad, pad)
         }
         fun top(view: View, margin: Int, heightDp: Int? = null) {
@@ -268,6 +269,7 @@ class MainActivity : BaseActivity() {
         }
         filterId = savedInstanceState?.getString("filter_id")
         archive = savedInstanceState?.getBoolean("archive") == true
+        archiveReturnQuery = savedInstanceState?.getString("archive_return_query")
         filterButton = findViewById(R.id.homeFilter)
         scope = findViewById(R.id.homeScope)
         adapter.onSectionsChanged = ::refreshScopeTitle
@@ -328,6 +330,7 @@ class MainActivity : BaseActivity() {
         }
         outState.putString("filter_id", filterId)
         outState.putBoolean("archive", archive)
+        outState.putString("archive_return_query", archiveReturnQuery)
         outState.putBoolean(STATE_SEARCH_OPEN, searching)
         if (searching) outState.putString(STATE_SEARCH_QUERY, searchInput.text.toString())
         homeAnchor?.let {
@@ -421,7 +424,7 @@ class MainActivity : BaseActivity() {
                 }
             }
         }
-        findViewById<View>(R.id.homeSearchClose).setOnClickListener { closeSearch() }
+        findViewById<View>(R.id.homeSearchClose).setOnClickListener { handleHomeBack() }
         findViewById<View>(R.id.homeSearchClear).setOnClickListener {
             searchInput.text.clear()
             searchInput.requestFocus()
@@ -454,25 +457,20 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.homeBrandLogo).visibility = if (searching || (monthly && !archive)) View.GONE else View.VISIBLE
         findViewById<View>(R.id.homeSearchRow).visibility = if (searching) View.VISIBLE else View.GONE
         findViewById<View>(R.id.homeSearchClear).visibility = if (searchInput.text.isEmpty()) View.INVISIBLE else View.VISIBLE
-        updateSearchBack(noMatches = false)
+        findViewById<View>(R.id.homeSearchClose).contentDescription =
+            getString(if (archiveReturnQuery != null) R.string.org_search else R.string.home_search_close)
+        updateSearchBack()
     }
 
-    private fun updateSearchBack(noMatches: Boolean) {
+    private fun updateSearchBack() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        // Back dismisses an empty search and its keyboard together, including
-        // while the IME is being restored. Keep normal editing keyboard-first.
-        val priority = when {
-            !searching && !archive -> null
-            noMatches -> OnBackInvokedDispatcher.PRIORITY_OVERLAY
-            else -> OnBackInvokedDispatcher.PRIORITY_DEFAULT
-        }
-        if (priority == searchBackPriority) return
-        unregisterSearchBack()
-        if (priority != null) {
+        if (!searching && !archive) {
+            unregisterSearchBack()
+        } else if (searchBack == null) {
+            // The IME must get first refusal even when the active result set is empty.
             val callback = OnBackInvokedCallback { handleHomeBack() }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(priority, callback)
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
             searchBack = callback
-            searchBackPriority = priority
         }
     }
 
@@ -480,7 +478,39 @@ class MainActivity : BaseActivity() {
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(searchInput.windowToken, 0)
     }
 
+    private fun openArchivedSearch() {
+        hideSearchKeyboard()
+        searchInput.clearFocus()
+        archiveReturnQuery = searchInput.text.toString()
+        archive = true
+        listReturn = null
+        showSearchState()
+        showHomeResults()
+        countdownList.setSelectionFromTop(0, 0)
+        scope.requestFocus()
+    }
+
+    private fun returnFromArchivedSearch() {
+        val query = archiveReturnQuery ?: return
+        hideSearchKeyboard()
+        searchInput.clearFocus()
+        archiveReturnQuery = null
+        archive = false
+        listReturn = null
+        searchTokens = HomeEventSearch.tokens(query)
+        searchInput.setText(query)
+        searchInput.setSelection(query.length)
+        showSearchState()
+        showHomeResults()
+        val shortcut = findViewById<View>(R.id.searchArchived)
+        if (shortcut.isShown) shortcut.requestFocus()
+    }
+
     private fun closeSearch() {
+        if (archiveReturnQuery != null) {
+            archive = false
+            archiveReturnQuery = null
+        }
         hideSearchKeyboard()
         searchInput.clearFocus()
         searching = false
@@ -501,7 +531,6 @@ class MainActivity : BaseActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             searchBack?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
             searchBack = null
-            searchBackPriority = null
         }
     }
 
@@ -514,6 +543,7 @@ class MainActivity : BaseActivity() {
     // Dispatch by the current screen, even if a newer device delivers legacy Back.
     private fun handleHomeBack(): Boolean {
         when {
+            archiveReturnQuery != null -> returnFromArchivedSearch()
             searching -> closeSearch()
             archive -> selectScope(null, false)
             else -> return false
@@ -558,10 +588,44 @@ class MainActivity : BaseActivity() {
         if (title.text != label) title.text = label
     }
 
+    private fun setSearchFeedback(active: Boolean) {
+        if (searchFeedback == active) return
+        searchFeedback = active
+        fun dp(value: Int) = Math.round(value * resources.displayMetrics.density)
+        val card = emptyState.layoutParams as android.widget.FrameLayout.LayoutParams
+        card.gravity = if (active) android.view.Gravity.TOP else android.view.Gravity.CENTER
+        emptyState.layoutParams = card
+        emptyState.scrollTo(0, 0)
+        val pad = dp(if (active || wideHome) 12 else 28)
+        findViewById<View>(R.id.emptyContent).setPadding(pad, pad, pad, pad)
+        val title = emptyTitle.layoutParams as LinearLayout.LayoutParams
+        title.topMargin = if (active) 0 else dp(14)
+        emptyTitle.layoutParams = title
+        emptyTitle.textSize = if (active) 16f else 21f
+    }
+
+    private fun arrangeArchiveFilter(archived: Boolean) {
+        // Keep the original control, badge, listener and accessibility identity.
+        val slot = findViewById<View>(R.id.homeFilterSlot)
+        val row = findViewById<LinearLayout>(R.id.homeScopeRow)
+        val tabs = findViewById<LinearLayout>(R.id.homeTabs)
+        val target = if (archived) row else tabs
+        if (slot.parent === target) return
+        (slot.parent as LinearLayout).removeView(slot)
+        val size = Math.round(48 * resources.displayMetrics.density)
+        if (archived) row.addView(slot, 0, LinearLayout.LayoutParams(size, size))
+        else tabs.addView(slot, tabs.indexOfChild(findViewById<View>(R.id.homeWidgetsDivider)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        findViewById<View>(R.id.homeNavigation).visibility = if (archived) View.GONE else View.VISIBLE
+        row.setBackgroundResource(if (archived) R.drawable.home_selector else 0)
+        row.setPaddingRelative(0, 0, if (archived) size / 4 else 0, 0)
+    }
+
     private fun renderViewMode(ready: Boolean) {
+        arrangeArchiveFilter(ready && archive)
         val calendarVisible = ready && monthly && !archive
-        findViewById<View>(R.id.homeListPane).visibility = if (calendarVisible) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.monthAgenda).visibility = if (calendarVisible) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.homeListPane).visibility = if (calendarVisible && !searchFeedback) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.monthAgenda).visibility = if (calendarVisible && !searchFeedback) View.VISIBLE else View.GONE
         findViewById<View>(R.id.homeMarker).visibility = if (ready && !archive) View.VISIBLE else View.INVISIBLE
         for (id in intArrayOf(R.id.viewList, R.id.viewCalendar)) {
             findViewById<ImageButton>(id).apply {
@@ -574,6 +638,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun selectScope(id: String?, archived: Boolean) {
+        if (archive == archived && filterId == id) return
+        if (archiveReturnQuery != null && !archived && id == null) {
+            returnFromArchivedSearch()
+            return
+        }
         if (archive != archived && searching) closeSearch()
         archive = archived
         filterId = id
@@ -615,14 +684,26 @@ class MainActivity : BaseActivity() {
             0, 0, if (label != null) R.drawable.ic_home_search_clear else 0, 0,
         )
         scope.contentDescription = if (label != null) "$label, " + getString(R.string.org_clear) else scope.text
-        scope.setOnClickListener { selectScope(null, label == null && onlyArchived) }
+        scope.setOnClickListener {
+            if (archiveReturnQuery != null) returnFromArchivedSearch()
+            else selectScope(null, label == null && onlyArchived)
+        }
         val visible = HomeEventSearch.filter(events, searchTokens, names, filterId, archive)
         val actionVisibility = if (archive) View.GONE else View.VISIBLE
-        addCountdownButton.visibility = actionVisibility
+        addCountdownButton.visibility = if (searching) View.GONE else actionVisibility
         findViewById<View>(R.id.homeWidgets).visibility = actionVisibility
         findViewById<View>(R.id.homeWidgetsDivider).visibility = actionVisibility
         val noMatches = searching && searchTokens.isNotEmpty() && visible.isEmpty()
-        updateSearchBack(noMatches)
+        val archivedCount = if (noMatches && !archive && filterId == null) {
+            HomeEventSearch.filter(events, searchTokens, names, archive = true).size
+        } else 0
+        val shortcut = if (archivedCount > 0) getString(R.string.org_search_archived, archivedCount) else null
+        setSearchFeedback(noMatches)
+        findViewById<Button>(R.id.searchArchived).apply {
+            visibility = if (shortcut != null) View.VISIBLE else View.GONE
+            text = shortcut
+            setOnClickListener { openArchivedSearch() }
+        }
         emptyStateIcon.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyDescription.visibility = if (noMatches) View.GONE else View.VISIBLE
         emptyTitle.accessibilityLiveRegion = if (noMatches) View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -630,16 +711,22 @@ class MainActivity : BaseActivity() {
         emptyTitle.setText(if (noMatches) R.string.home_search_empty else R.string.empty_title)
         emptyDescription.setText(R.string.empty_description)
         if (visible.isEmpty() && !noMatches && (label != null || onlyArchived)) {
-            emptyTitle.setText(R.string.org_empty)
-            emptyDescription.visibility = View.GONE
+            emptyTitle.setText(when {
+                archive -> R.string.org_archive_empty
+                label == null -> R.string.org_all_archived
+                else -> R.string.org_empty
+            })
+            emptyDescription.visibility = if (archive) View.VISIBLE else View.GONE
+            if (archive) emptyDescription.setText(R.string.org_archive_help)
             emptyStateIcon.visibility = View.GONE
         }
         renderViewMode(true)
         submitHomeRows(visible, today)
         if (monthly && !archive) {
             clockHandler.removeCallbacks(clockTick)
-            calendar.show(visible, today, searching && searchTokens.isNotEmpty(), when {
-                label != null || onlyArchived -> R.string.org_empty
+            if (!noMatches) calendar.show(visible, today, searching && searchTokens.isNotEmpty(), when {
+                label != null -> R.string.org_empty
+                onlyArchived -> R.string.org_all_archived
                 events.isEmpty() -> R.string.empty_title
                 else -> R.string.month_empty
             }, ::showFilteredList)
@@ -700,10 +787,12 @@ class MainActivity : BaseActivity() {
             }
             is CountdownLoadResult.Failure -> {
                 updateHomeSpacing(false)
+                setSearchFeedback(false)
                 renderViewMode(false)
                 filterButton.isEnabled = false
                 scope.visibility = View.GONE
                 findViewById<View>(R.id.homeScopeRow).visibility = View.GONE
+                findViewById<View>(R.id.searchArchived).visibility = View.GONE
                 homeEvents = null
                 homeDate = null
                 emptyDescription.visibility = View.VISIBLE

@@ -25,6 +25,18 @@ class HomeEventSearchTest {
         assertEquals(emptyList<String>(), matches("カ"))
     }
 
+    @Test fun archivedMatchesCombineTitlesAndTagsAtTheCollectionLimit() {
+        val items = List(10000) { index ->
+            events.first().copy(id = index.toString(), archived = index % 2 == 0,
+                tagIds = setOf("tag-" + index % 100), note = "secret")
+        }
+        val tags = (0 until 100).associate { "tag-$it" to if (it == 98) "Café 東京" else "Other" }
+        fun archived(query: String) = HomeEventSearch.filter(items, HomeEventSearch.tokens(query), tags, archive = true)
+        assertEquals(100, archived("roma cafe 東京").size)
+        assertEquals(0, archived("secret").size)
+        assertEquals(5000, archived("").size)
+    }
+
     @Test fun whitespaceOnlyReturnsTheOriginalList() {
         assertSame(events, HomeEventSearch.filter(events, HomeEventSearch.tokens("　 \t")))
     }

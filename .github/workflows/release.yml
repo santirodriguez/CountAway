@@ -36,8 +36,8 @@ jobs:
       BUNDLETOOL_SHA256: "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
       EXPECTED_SIGNING_CERT_SHA256: "dfbf9e4ba5b71bc4f7e70ee58f514410f90fb1aee9e9ebe522af68ad93cad42a"
       PACKAGE_ID: "com.santiagorodriguez.countaway"
-      PREVIOUS_PUBLIC_VERSION: "1.3.0"
-      PREVIOUS_PUBLIC_APK_BYTES: "961574"
+      PREVIOUS_PUBLIC_VERSION: "1.3.1"
+      PREVIOUS_PUBLIC_APK_BYTES: "982166"
     outputs:
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -780,10 +780,10 @@ jobs:
       VERSION: ${{ needs.build-signed-apk.outputs.version }}
       VERSION_CODE: ${{ needs.build-signed-apk.outputs.version_code }}
       SOURCE_SHA: ${{ needs.build-signed-apk.outputs.source_sha }}
-      PREVIOUS_PUBLIC_VERSION: "1.3.0"
-      PREVIOUS_PUBLIC_VERSION_CODE: "19"
-      PREVIOUS_PUBLIC_APK_SHA256: "3e70773cd1d06a3b44a661e238ba9c757ed36c75dc8a6f6a37fca9ff5c66f59b"
-      PREVIOUS_PUBLIC_APK_BYTES: "961574"
+      PREVIOUS_PUBLIC_VERSION: "1.3.1"
+      PREVIOUS_PUBLIC_VERSION_CODE: "20"
+      PREVIOUS_PUBLIC_APK_SHA256: "bbcebbbf4ea3518a84288606793f8f8a3ba978f9d3b2e2df65f0fb1b652d5457"
+      PREVIOUS_PUBLIC_APK_BYTES: "982166"
 
     steps:
       - name: Checkout exact candidate source
@@ -1272,7 +1272,7 @@ jobs:
 
             adb shell dumpsys package "${PACKAGE_ID}" \
               > "acceptance-evidence/upgrade-before-package-api-${API_LEVEL}.txt"
-            grep -Fq "versionName=${PREVIOUS_PUBLIC_VERSION}" \
+            grep -Eq "^[[:space:]]*versionName=${PREVIOUS_PUBLIC_VERSION//./[.]}[[:space:]]*$" \
               "acceptance-evidence/upgrade-before-package-api-${API_LEVEL}.txt"
             grep -Eq "versionCode=${PREVIOUS_PUBLIC_VERSION_CODE}([[:space:]]|$)" \
               "acceptance-evidence/upgrade-before-package-api-${API_LEVEL}.txt"
@@ -1281,7 +1281,7 @@ jobs:
             # Verify the installed package identity before checking its UI.
             adb shell dumpsys package "${PACKAGE_ID}" \
               > "acceptance-evidence/upgrade-installed-package-api-${API_LEVEL}.txt"
-            grep -Fq "versionName=${VERSION}" \
+            grep -Eq "^[[:space:]]*versionName=${VERSION//./[.]}[[:space:]]*$" \
               "acceptance-evidence/upgrade-installed-package-api-${API_LEVEL}.txt"
             grep -Eq "versionCode=${VERSION_CODE}([[:space:]]|$)" \
               "acceptance-evidence/upgrade-installed-package-api-${API_LEVEL}.txt"
@@ -1300,7 +1300,7 @@ jobs:
             python3 scripts/upgrade-v124-fixture.py verify \
               "acceptance-evidence/upgrade-before-data-api-${API_LEVEL}.json" \
               "acceptance-evidence/upgrade-after-data-api-${API_LEVEL}.json" \
-              --predecessor "${PREVIOUS_PUBLIC_VERSION}" --schema "$schema"
+              --predecessor "${PREVIOUS_PUBLIC_VERSION}" --schema "$schema" | tee "$evidence/verified.txt"
 
             PID="$(adb shell pidof "${PACKAGE_ID}" | tr -d '\r')"
             if [[ -z "${PID}" ]]; then
@@ -1311,7 +1311,7 @@ jobs:
 
             adb shell dumpsys package "${PACKAGE_ID}" \
               > "acceptance-evidence/upgrade-after-package-api-${API_LEVEL}.txt"
-            grep -Fq "versionName=${VERSION}" \
+            grep -Eq "^[[:space:]]*versionName=${VERSION//./[.]}[[:space:]]*$" \
               "acceptance-evidence/upgrade-after-package-api-${API_LEVEL}.txt"
             grep -Eq "versionCode=${VERSION_CODE}([[:space:]]|$)" \
               "acceptance-evidence/upgrade-after-package-api-${API_LEVEL}.txt"
@@ -1337,6 +1337,7 @@ jobs:
             test "$(stat -c%s "${PREVIOUS_APK}")" = "${PREVIOUS_PUBLIC_APK_BYTES}"
 
             # Fresh install per schema. Leave the historical schema-8 receipts at their original paths.
+            run_upgrade_case 11
             run_upgrade_case 10
             run_upgrade_case 9
             run_upgrade_case 8
@@ -1357,6 +1358,9 @@ jobs:
           adb shell dumpsys package "${PACKAGE_ID}"             > "acceptance-evidence/signed-package-api-${API_LEVEL}.txt"
           adb uninstall "${PACKAGE_ID}"
 
+          # Search Back assertions require a visible software keyboard even with a hardware keyboard.
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          test "$(adb shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')" = 1
           TEST_STATUS=0
           ./gradlew connectedDebugAndroidTest --stacktrace || TEST_STATUS=$?
           # AGP may uninstall after connected tests; rerun only image-producing fixtures

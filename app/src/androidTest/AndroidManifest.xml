@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only the test APK can install the disposable emulator's review wallpaper. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <application>
+        <receiver
+            android:name="com.santiagorodriguez.countaway.ui.ReviewWallpaperReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

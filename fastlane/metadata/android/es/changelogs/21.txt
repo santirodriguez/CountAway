@@ -1,0 +1,5 @@
+Elegí cada cuántos días, semanas, meses o años se repite un evento. Podés ver las próximas tres fechas antes de guardar.
+
+En Filtros ahora ves cuántos eventos tenés activos y cuántos archivados.
+
+Si tu búsqueda solo encuentra eventos archivados, podés verlos sin volver a escribir nada. Con Atrás volvés a la búsqueda original.

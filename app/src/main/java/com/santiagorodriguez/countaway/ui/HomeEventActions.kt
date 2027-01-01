@@ -2,6 +2,7 @@ package com.santiagorodriguez.countaway.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -23,6 +24,7 @@ import com.santiagorodriguez.countaway.data.EventRevision
 import com.santiagorodriguez.countaway.data.EventTransport
 import com.santiagorodriguez.countaway.data.RetainedOperation
 import com.santiagorodriguez.countaway.model.CountdownEvent
+import com.santiagorodriguez.countaway.model.ReminderOption
 import com.santiagorodriguez.countaway.share.EventShareLauncher
 import com.santiagorodriguez.countaway.countdown.TimedProgress
 import java.time.LocalDate
@@ -140,7 +142,7 @@ internal class HomeEventActions(
             val change = DateTransition(event, event.copy(archived = !event.archived), false)
             if (event.archived) startDateChange(change)
             else {
-                val dialog = AlertDialog.Builder(activity).setTitle(archiveLabel).setMessage(R.string.org_archive_info)
+                val dialog = AlertDialog.Builder(activity).setTitle(archiveLabel).setMessage(activity.archiveMessage(event))
                     .setNegativeButton(R.string.action_cancel, null)
                     .setPositiveButton(archiveLabel) { _, _ -> startDateChange(change) }.create()
                 confirmation = dialog
@@ -402,4 +404,9 @@ internal class HomeEventActions(
             }
         }
     }
+}
+
+internal fun Context.archiveMessage(event: CountdownEvent): String = buildString {
+    append(getString(R.string.org_archive_info))
+    if (event.reminder != ReminderOption.OFF) appendLine().append(getString(R.string.org_archive_pause))
 }

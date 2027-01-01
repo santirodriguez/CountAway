@@ -1,7 +1,7 @@
 <resources>
     <string name="backup_import_conflict">Les dades han canviat des de la previsualització. Torna a triar la còpia per revisar-la.</string>
     <string name="org_filters">Filtres</string>
-    <string name="org_all">Tots els esdeveniments</string>
+    <string name="org_all">Esdeveniments actius</string>
     <string name="org_untagged">Sense etiquetes</string>
     <string name="org_tags">Etiquetes</string>
     <string name="org_create">Etiqueta nova</string>
@@ -26,7 +26,13 @@
     <string name="org_archive">Arxiva</string>
     <string name="org_archived">Arxivats</string>
     <string name="org_restore">Restaura</string>
-    <string name="org_archive_info">Els recordatoris es posen en pausa. Els ginys vinculats directament a aquest esdeveniment continuen visibles.</string>
+    <string name="org_archive_info">El trobaràs a Filtres → Arxivats. Els ginys vinculats directament a aquest esdeveniment continuaran visibles.</string>
+    <string name="org_archive_pause">Els recordatoris es posaran en pausa.</string>
+    <string name="org_reminder_paused">Els recordatoris estan en pausa mentre l’esdeveniment estigui arxivat.</string>
+    <string name="org_search_archived">Cerca a Arxivats (%1$d)</string>
+    <string name="org_archive_empty">No hi ha esdeveniments arxivats</string>
+    <string name="org_archive_help">Obre el menú ⋮ d’un esdeveniment i tria Arxiva.</string>
+    <string name="org_all_archived">Tots els esdeveniments estan arxivats</string>
     <string name="org_empty">No hi ha esdeveniments</string>
     <string name="org_saved">Arxivat: %1$s</string>
     <string name="org_save_first">Desa els canvis abans de continuar.</string>

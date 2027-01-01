@@ -208,7 +208,7 @@ class CountdownEventAdapter(
             value.countUpState != null -> HomeEventText.startDate(context, value)
             event.repeatRule == RepeatRule.NONE -> context.getString(R.string.event_meta, eventType, formattedDate)
             else -> context.getString(R.string.event_meta_repeating, eventType, formattedDate,
-                context.getString(repeatLabelRes(event.repeatRule)))
+                context.repeatLabel(event.repeatRule))
         }
         val goalDate = event.progress.goalDate(event.date)
         val timedGoal = event.progress.goalDays?.let { timed?.target?.plusHours(it * 24L) }
@@ -353,12 +353,5 @@ class CountdownEventAdapter(
             current = current.parent as? View
         }
         return true
-    }
-
-    private fun repeatLabelRes(repeatRule: RepeatRule): Int = when (repeatRule) {
-        RepeatRule.NONE -> R.string.repeat_never
-        RepeatRule.WEEKLY -> R.string.repeat_weekly
-        RepeatRule.MONTHLY -> R.string.repeat_monthly
-        RepeatRule.YEARLY -> R.string.repeat_yearly
     }
 }
